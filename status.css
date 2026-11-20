@@ -1,0 +1,50 @@
+/* One status set: a colour (with a pattern while in progress) plus a glyph and a word.
+   Each look is a class for pages and a host attribute for <piperun-status>. */
+.st-pass,
+:host([look="pass"]) {
+  background: var(--pass);
+  color: var(--on-status);
+}
+.st-fail,
+:host([look="fail"]) {
+  background: var(--fail);
+  color: var(--on-status);
+}
+.st-failing,
+:host([look="failing"]) {
+  background: repeating-linear-gradient(135deg, var(--fail) 0 8px, var(--fail-2) 8px 16px);
+  color: var(--on-status);
+}
+.st-err,
+:host([look="err"]) {
+  background: var(--err);
+  color: var(--on-status);
+}
+.st-lost,
+:host([look="lost"]) {
+  background: repeating-linear-gradient(135deg, var(--err) 0 5px, var(--err-2) 5px 10px);
+  color: var(--on-status);
+}
+.st-run,
+:host([look="run"]) {
+  background: repeating-linear-gradient(135deg, var(--run) 0 8px, var(--run-2) 8px 16px);
+  color: var(--on-status);
+}
+.st-wait,
+:host([look="wait"]) {
+  background: transparent;
+  color: var(--fg);
+  box-shadow: inset 0 0 0 2px var(--muted);
+}
+.st-ask,
+:host([look="ask"]) {
+  background: var(--ask);
+  color: var(--on-status);
+}
+.st-paused,
+.st-skip,
+:host([look="paused"]),
+:host([look="skip"]) {
+  background: var(--paused);
+  color: var(--on-status);
+}

@@ -1,0 +1,30 @@
+import type { IconName } from "./icons";
+
+// Look is how a state shows: its class in status.css and its glyph.
+export type Look = { cls: string; icon: IconName };
+
+const looks: Record<string, Look> = {
+  passed: { cls: "st-pass", icon: "pass" },
+  failed: { cls: "st-fail", icon: "fail" },
+  failing: { cls: "st-failing", icon: "fail" },
+  errored: { cls: "st-err", icon: "err" },
+  crashed: { cls: "st-lost", icon: "lost" },
+  interrupted: { cls: "st-lost", icon: "lost" },
+  lost: { cls: "st-lost", icon: "lost" },
+  running: { cls: "st-run", icon: "run" },
+  expanding: { cls: "st-run", icon: "run" },
+  waiting: { cls: "st-wait", icon: "wait" },
+  asks: { cls: "st-ask", icon: "ask" },
+  paused: { cls: "st-paused", icon: "pause" },
+  skipped: { cls: "st-skip", icon: "skip" },
+  superseded: { cls: "st-skip", icon: "skip" },
+  stopped: { cls: "st-paused", icon: "stop" },
+  stopping: { cls: "st-run", icon: "stop" },
+  unchanged: { cls: "st-skip", icon: "skip" },
+};
+
+// The states piperun knows; any other shows as waiting.
+export const statuses = Object.keys(looks);
+
+export const look = (status: string): Look =>
+  (Object.hasOwn(looks, status) ? looks[status] : undefined) ?? { cls: "st-wait", icon: "wait" };

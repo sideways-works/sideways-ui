@@ -1,0 +1,63 @@
+/* piperun's design tokens: the light theme on :root, the dark one under [data-theme="dark"]. */
+:root {
+  --bg: #fff4e2;
+  --fg: #15110d;
+  --muted: #5c5248;
+  --panel: #fffaf1;
+  --line: #e6d8c2;
+  --sel: #f3e6cf;
+  --stack1: #d9c7ac;
+  --stack2: #eadcc6;
+  --bar: #15110d;
+  --bar-fg: #fff4e2;
+  --term: #1a1714;
+  --term-fg: #fff4e2;
+  --term-muted: #b9ad9f;
+  --bad-line: #3a1424;
+  --pass: #8fd400;
+  --fail: #ff5fa2;
+  --fail-2: #ff8fbf;
+  --err: #ff7a1a;
+  --err-2: #ffb27a;
+  --run: #fed700;
+  --run-2: #e8c500;
+  --ask: #5bb8f0;
+  --paused: #b9ad9f;
+  --grape: #a98bf5;
+  --on-status: #15110d;
+  /* The focus ring's two tones, the same in both themes. */
+  --ring: #15110d;
+  --ring-halo: #fff4e2;
+
+  --type-display: "Bricolage Grotesque Variable", "Arial Narrow", sans-serif;
+  --type-sans: "Instrument Sans Variable", system-ui, sans-serif;
+  --type-mono: "Martian Mono", ui-monospace, Menlo, monospace;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-8: 2rem;
+
+  --rule: 2px;
+  --round-none: 0;
+  --round-pill: 2147483647px;
+  --lift: 4px 4px 0 var(--stack1);
+  --target: 2.5rem;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --bg: #151312;
+  --fg: #fff4e2;
+  --muted: #b9ad9f;
+  --panel: #211e1b;
+  --line: #2e2a26;
+  --sel: #2b2724;
+  --stack1: #4a443d;
+  --stack2: #2e2a26;
+  --bar: #0c0b0a;
+  --term: #0c0b0a;
+  color-scheme: dark;
+}

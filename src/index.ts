@@ -1,0 +1,73 @@
+import tokensCSS from "../tokens.css?inline";
+import { define } from "./base";
+import { PiperunButton } from "./button";
+import { PiperunChart } from "./chart";
+import { PiperunDialog } from "./dialog";
+import { PiperunEmpty } from "./empty";
+import { PiperunField } from "./field";
+import { PiperunIcon } from "./icon";
+import { PiperunPager } from "./pager";
+import { PiperunSpark } from "./spark";
+import { PiperunStatus } from "./status";
+import { PiperunTable } from "./table";
+import { PiperunTabs } from "./tabs";
+
+export { adopt, define } from "./base";
+export type { ButtonVariant } from "./button";
+export type { Line, ZoomEvent } from "./chart";
+export type { CloseEvent } from "./dialog";
+export { type IconName, iconNames } from "./icons";
+export { type Look, look, statuses } from "./looks";
+export type { PageEvent } from "./pager";
+export { label as labelTable, stackCSS } from "./table";
+export type { SelectEvent } from "./tabs";
+export {
+  PiperunButton,
+  PiperunChart,
+  PiperunDialog,
+  PiperunEmpty,
+  PiperunField,
+  PiperunIcon,
+  PiperunPager,
+  PiperunSpark,
+  PiperunStatus,
+  PiperunTable,
+  PiperunTabs,
+};
+
+// The custom properties tokens.css defines, for passing a page's values on.
+export const tokens: string[] = [
+  ...new Set([...tokensCSS.matchAll(/(--[a-z0-9-]+)\s*:/g)].map((m) => m[1] ?? "")),
+];
+
+export const elements = {
+  "piperun-button": PiperunButton,
+  "piperun-chart": PiperunChart,
+  "piperun-dialog": PiperunDialog,
+  "piperun-empty": PiperunEmpty,
+  "piperun-field": PiperunField,
+  "piperun-icon": PiperunIcon,
+  "piperun-pager": PiperunPager,
+  "piperun-spark": PiperunSpark,
+  "piperun-status": PiperunStatus,
+  "piperun-table": PiperunTable,
+  "piperun-tabs": PiperunTabs,
+} as const;
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "piperun-button": PiperunButton;
+    "piperun-chart": PiperunChart;
+    "piperun-dialog": PiperunDialog;
+    "piperun-empty": PiperunEmpty;
+    "piperun-field": PiperunField;
+    "piperun-icon": PiperunIcon;
+    "piperun-pager": PiperunPager;
+    "piperun-spark": PiperunSpark;
+    "piperun-status": PiperunStatus;
+    "piperun-table": PiperunTable;
+    "piperun-tabs": PiperunTabs;
+  }
+}
+
+for (const [name, ctor] of Object.entries(elements)) define(name, ctor);
