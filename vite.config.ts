@@ -6,37 +6,54 @@ const read = (name: string) => readFileSync(new URL(name, import.meta.url), "utf
 
 // One self-contained module (uPlot inside, its licence beside it) and one
 // stylesheet: the npm package and what the gateway serves at /ui/ are the
-// same files.
-export default defineConfig({
-  build: {
-    outDir: "dist",
-    emptyOutDir: true,
-    target: "es2022",
-    minify: true,
-    lib: { entry: "src/index.ts", formats: ["es"], fileName: () => "piperun-ui.js" },
-  },
-  plugins: [
-    {
-      name: "piperun-ui-files",
-      generateBundle() {
-        this.emitFile({
-          type: "asset",
-          fileName: "piperun-ui.css",
-          source: `${read("./tokens.css")}\n${read("./status.css")}`,
-        });
-        this.emitFile({
-          type: "asset",
-          fileName: "LICENSE.uplot.txt",
-          source: readFileSync(createRequire(import.meta.url).resolve("uplot/LICENSE"), "utf8"),
-        });
-      },
-    },
-  ],
+// same files. The react mode adds the React helper, a module of its own
+// with React left to the extension that imports it.
+export default defineConfig(({ mode }) => ({
+  build:
+    mode === "react"
+      ? {
+          outDir: "dist",
+          emptyOutDir: false,
+          target: "es2022",
+          minify: true,
+          lib: { entry: "src/react/index.tsx", formats: ["es"], fileName: () => "react.js" },
+          rolldownOptions: { external: [/^react($|\/)/, /^react-dom($|\/)/] },
+        }
+      : {
+          outDir: "dist",
+          emptyOutDir: true,
+          target: "es2022",
+          minify: true,
+          lib: { entry: "src/index.ts", formats: ["es"], fileName: () => "piperun-ui.js" },
+        },
+  plugins:
+    mode === "react"
+      ? []
+      : [
+          {
+            name: "piperun-ui-files",
+            generateBundle() {
+              this.emitFile({
+                type: "asset",
+                fileName: "piperun-ui.css",
+                source: `${read("./tokens.css")}\n${read("./status.css")}`,
+              });
+              this.emitFile({
+                type: "asset",
+                fileName: "LICENSE.uplot.txt",
+                source: readFileSync(
+                  createRequire(import.meta.url).resolve("uplot/LICENSE"),
+                  "utf8",
+                ),
+              });
+            },
+          },
+        ],
   test: {
     name: "ui",
     environment: "happy-dom",
     css: true,
     setupFiles: ["test/setup.ts"],
-    include: ["test/**/*.test.ts"],
+    include: ["test/**/*.test.{ts,tsx}"],
   },
-});
+}));

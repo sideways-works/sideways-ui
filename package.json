@@ -1,6 +1,6 @@
 {
   "name": "@sideways-works/piperun-ui",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "piperun's design tokens and components as framework-neutral web components",
   "license": "Apache-2.0",
   "repository": {
@@ -22,6 +22,11 @@
       "source": "./src/index.ts",
       "default": "./dist/piperun-ui.js"
     },
+    "./react": {
+      "types": "./dist/react/index.d.ts",
+      "source": "./src/react/index.tsx",
+      "default": "./dist/react.js"
+    },
     "./tokens.css": "./tokens.css",
     "./status.css": "./status.css",
     "./piperun-ui.css": "./dist/piperun-ui.css"
@@ -30,11 +35,27 @@
     "registry": "https://npm.pkg.github.com"
   },
   "scripts": {
-    "build": "vite build && tsc -p tsconfig.build.json",
+    "build": "vite build && vite build --mode react && tsc -p tsconfig.build.json",
     "test": "vitest run"
   },
+  "peerDependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
+  },
   "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
     "happy-dom": "^21.0.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "typescript": "^7.0.2",
     "uplot": "^1.6.32",
     "vite": "^8.3.8",

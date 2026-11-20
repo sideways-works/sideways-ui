@@ -1,0 +1,203 @@
+import { act, useEffect, useState } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import "../src/index";
+import type { PageEvent } from "../src/index";
+import {
+  defineReactElement,
+  type ElementProps,
+  type Host,
+  HostLink,
+  useLang,
+  usePiperun,
+} from "../src/react";
+
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+
+const shadow = (el: Element) => {
+  if (!el.shadowRoot) throw new Error(`${el.localName} has no shadow root`);
+  return el.shadowRoot;
+};
+
+async function mount(name: string, host?: Host, attrs: Record<string, string> = {}) {
+  const el = document.createElement(name) as HTMLElement & { piperun: Host };
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  if (host) el.piperun = host;
+  await act(async () => {
+    document.body.append(el);
+  });
+  return el;
+}
+
+afterEach(async () => {
+  await act(async () => {
+    document.body.innerHTML = "";
+  });
+});
+
+function Greeting({ attrs }: ElementProps) {
+  const lang = useLang();
+  return (
+    <p>
+      {lang}:{attrs.who ?? "nobody"}
+    </p>
+  );
+}
+defineReactElement("test-greeting", Greeting, { attributes: ["who"], css: "p { color: red; }" });
+
+const gone = vi.fn();
+function Watch() {
+  const [n] = useState(() => Math.random());
+  useEffect(() => gone, []);
+  return <span>{n}</span>;
+}
+defineReactElement("test-watch", Watch);
+
+const moves: number[] = [];
+function Paged() {
+  const [page, setPage] = useState(1);
+  return (
+    <piperun-pager
+      page={page}
+      pages={3}
+      label="Runs, by page"
+      previous="Previous"
+      next="Next"
+      summary={`Page ${page} of 3`}
+      onpiperun-page={(e: PageEvent) => {
+        e.preventDefault();
+        moves.push(e.detail.page);
+        if (e.detail.page < 3) setPage(e.detail.page);
+      }}
+    />
+  );
+}
+defineReactElement("test-paged", Paged);
+
+function Links() {
+  const host = usePiperun();
+  return (
+    <HostLink to="/builds/a" className="x">
+      {host.navigate ? "in page" : "loads"}
+    </HostLink>
+  );
+}
+defineReactElement("test-links", Links);
+
+describe("defineReactElement", () => {
+  it("renders into a shadow root with its styles and the host's language", async () => {
+    const el = await mount("test-greeting", { lang: "de-AT" }, { who: "w1" });
+    expect(shadow(el).querySelector("p")?.textContent).toBe("de:w1");
+    expect(shadow(el).adoptedStyleSheets.length).toBe(1);
+  });
+
+  it("renders again when the host or an observed attribute changes", async () => {
+    const el = await mount("test-greeting", { lang: "en" });
+    await act(async () => {
+      el.piperun = { lang: "fr" };
+      el.setAttribute("who", "w2");
+    });
+    expect(shadow(el).textContent).toBe("fr:w2");
+  });
+
+  it("falls back to the document's language without a host", async () => {
+    document.documentElement.lang = "he";
+    const el = await mount("test-greeting");
+    expect(shadow(el).textContent).toBe("he:nobody");
+    document.documentElement.lang = "";
+  });
+
+  it("takes a host set before the element was defined", async () => {
+    const early = document.createElement("test-later") as HTMLElement & { piperun: Host };
+    early.piperun = { lang: "fr" };
+    defineReactElement("test-later", Greeting);
+    await act(async () => {
+      document.body.append(early);
+    });
+    expect(shadow(early).textContent).toBe("fr:nobody");
+  });
+
+  it("unmounts when it leaves the page, and survives a move", async () => {
+    gone.mockClear();
+    const el = await mount("test-watch");
+    const first = shadow(el).textContent;
+    const box = document.createElement("div");
+    document.body.append(box);
+    await act(async () => {
+      box.append(el);
+    });
+    expect(shadow(el).textContent).toBe(first);
+    expect(gone).not.toHaveBeenCalled();
+    await act(async () => {
+      el.remove();
+    });
+    expect(gone).toHaveBeenCalledOnce();
+    expect(shadow(el).childNodes.length).toBe(0);
+  });
+
+  it("keeps a name another module defined first", () => {
+    const ctor = customElements.get("test-greeting");
+    expect(defineReactElement("test-greeting", () => null)).toBe(ctor);
+  });
+
+  it("renders into the element itself when asked", async () => {
+    defineReactElement("test-light", Greeting, { shadow: false });
+    const el = await mount("test-light", { lang: "en" });
+    expect(el.shadowRoot).toBeNull();
+    expect(el.textContent).toBe("en:nobody");
+  });
+});
+
+describe("piperun's elements in JSX", () => {
+  it("sets properties, and hears a pager's move, which a listener can cancel", async () => {
+    moves.length = 0;
+    const el = await mount("test-paged");
+    const pager = shadow(el).querySelector("piperun-pager");
+    if (!pager) throw new Error("no pager");
+    expect(pager.page).toBe(1);
+    expect(pager.getAttribute("label")).toBe("Runs, by page");
+    const next = shadow(pager).querySelector<HTMLButtonElement>("button[part~='next']");
+    await act(async () => next?.click());
+    expect(pager.page).toBe(2);
+    expect(shadow(pager).textContent).toContain("Page 2 of 3");
+    await act(async () => next?.click());
+    expect(moves).toEqual([2, 3]);
+    expect(pager.page).toBe(2);
+  });
+
+  it("gives a status its state", async () => {
+    defineReactElement("test-status", () => (
+      <piperun-status status="failed">Failed</piperun-status>
+    ));
+    const el = await mount("test-status");
+    const status = shadow(el).querySelector("piperun-status");
+    expect(status?.status).toBe("failed");
+    expect(status?.textContent).toBe("Failed");
+  });
+});
+
+describe("HostLink", () => {
+  it("moves the page with the host on a plain click", async () => {
+    const navigate = vi.fn();
+    const el = await mount("test-links", { navigate });
+    const a = shadow(el).querySelector("a");
+    expect(a?.getAttribute("href")).toBe("/builds/a");
+    expect(a?.className).toBe("x");
+    const plain = new MouseEvent("click", { bubbles: true, cancelable: true, composed: true });
+    await act(async () => a?.dispatchEvent(plain));
+    expect(navigate).toHaveBeenCalledWith("/builds/a");
+    expect(plain.defaultPrevented).toBe(true);
+    const tab = new MouseEvent("click", { bubbles: true, cancelable: true, ctrlKey: true });
+    await act(async () => a?.dispatchEvent(tab));
+    expect(navigate).toHaveBeenCalledOnce();
+    expect(tab.defaultPrevented).toBe(false);
+  });
+
+  it("is a plain link without a host", async () => {
+    const el = await mount("test-links");
+    const a = shadow(el).querySelector("a");
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    a?.addEventListener("click", (e) => e.preventDefault());
+    await act(async () => a?.dispatchEvent(click));
+    expect(a?.textContent).toBe("loads");
+  });
+});
