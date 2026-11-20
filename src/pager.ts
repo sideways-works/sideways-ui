@@ -8,9 +8,9 @@ nav {
 }
 button {
   min-height: 2.5rem; min-width: 6rem; border: 2px solid currentColor;
-  padding-inline: 0.75rem; font-weight: 600; cursor: pointer;
+  padding-inline: 0.75rem; font-weight: 600;
 }
-button:disabled { border-color: var(--line); color: var(--muted); cursor: default; }
+button:disabled { border-color: var(--line); color: var(--muted); }
 `;
 
 export type PageEvent = CustomEvent<{ page: number }>;
