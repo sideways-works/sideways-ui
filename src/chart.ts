@@ -45,10 +45,11 @@ const props = ["x", "lines", "format", "at", "tick", "range", "floor", "ceiling"
 // and the values at that moment. Dragging across it picks a range
 // (piperun-zoom); a double click asks to zoom back out (piperun-reset). On
 // a touch screen, which never hovers, the axes always show and a tap or a
-// slide shows the values. Data and formatting are properties: x (Unix
+// slide shows the values; with the axes attribute they always show, for a
+// chart read at a glance. Data and formatting are properties: x (Unix
 // seconds), lines, range, format, at, tick, floor, ceiling.
 export class PiperunChart extends Base {
-  static observedAttributes = ["label", "capacity", "sync", "floor", "ceiling"];
+  static observedAttributes = ["label", "capacity", "sync", "floor", "ceiling", "axes"];
 
   #x: number[] = [];
   #lines: Line[] = [];
@@ -238,7 +239,8 @@ export class PiperunChart extends Base {
     // moves; the hovered chart draws them, and every chart on a touch screen.
     const touch = matchMedia("(hover: none)").matches;
     let hovered = false;
-    const shown = () => (hovered || touch ? muted : "transparent");
+    // read when drawn: React sets the axes attribute after the chart is built
+    const shown = () => (hovered || touch || this.hasAttribute("axes") ? muted : "transparent");
     const axis = {
       stroke: shown,
       grid: { stroke: `${muted}22`, width: 1 },
