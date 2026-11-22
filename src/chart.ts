@@ -27,12 +27,33 @@ figcaption { margin-bottom: 0.25rem; font-size: 0.875rem; line-height: calc(1.25
   background-color: color-mix(in oklab, var(--line) 40%, transparent);
 }
 .plot .u-select { border-inline: 2px solid var(--fg); }
+.ends {
+  display: flex; justify-content: space-between; gap: 1rem; margin-top: 0.25rem;
+  font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.ends[hidden] { display: none; }
 .tip {
   pointer-events: none; position: absolute; top: 2rem; z-index: 20; min-width: 10rem;
   border: 2px solid var(--fg); background: var(--panel); padding: 0.375rem 0.625rem;
   font-size: 0.75rem; line-height: calc(1 / 0.75); box-shadow: 4px 4px 0 var(--stack1);
 }
 `;
+
+// nice are the steps a glance reads easily: 1, 2, 5 at every power of ten,
+// and the quarter hours, minutes and hours of a duration in seconds.
+const nice = [15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 21600, 43200, 86400];
+
+// niceStep is the largest easily read step at most half of top.
+function niceStep(top: number): number {
+  if (!(top > 0)) return 0;
+  const half = top / 2;
+  let best = 0;
+  for (let p = 10 ** Math.floor(Math.log10(half)) / 10; p <= half; p *= 10) {
+    for (const m of [1, 2, 5]) if (m * p <= half) best = Math.max(best, m * p);
+  }
+  for (const n of nice) if (n <= half) best = Math.max(best, n);
+  return best;
+}
 
 // touched is the chart a finger last picked: only it shows its values.
 let touched: PiperunChart | null = null;
@@ -45,9 +66,11 @@ const props = ["x", "lines", "format", "at", "tick", "range", "floor", "ceiling"
 // and the values at that moment. Dragging across it picks a range
 // (piperun-zoom); a double click asks to zoom back out (piperun-reset). On
 // a touch screen, which never hovers, the axes always show and a tap or a
-// slide shows the values; with the axes attribute they always show, for a
-// chart read at a glance. Data and formatting are properties: x (Unix
-// seconds), lines, range, format, at, tick, floor, ceiling.
+// slide shows the values. With the axes attribute the chart is one read at
+// a glance: the values axis always shows two or three easily read marks,
+// and under the plot only the first and the last moment are named. Data
+// and formatting are properties: x (Unix seconds), lines, range, format,
+// at, tick, floor, ceiling.
 export class PiperunChart extends Base {
   static observedAttributes = ["label", "capacity", "sync", "floor", "ceiling", "axes"];
 
@@ -111,6 +134,7 @@ export class PiperunChart extends Base {
   #capacity = h("span", { class: "capacity", part: "capacity" });
   #box = h("div", { class: "plot", dir: "ltr", role: "img", part: "plot" });
   #tip = h("div", { class: "tip", "data-tip": "", hidden: true, part: "tip" });
+  #ends = h("div", { class: "ends", part: "ends", hidden: true }, h("span"), h("span"));
   #plot: uPlot | null = null;
   #built = "";
   #queued = false;
@@ -126,6 +150,7 @@ export class PiperunChart extends Base {
         { part: "figure" },
         h("figcaption", {}, this.#title, this.#capacity),
         this.#box,
+        this.#ends,
         this.#tip,
       ),
     );
@@ -188,6 +213,7 @@ export class PiperunChart extends Base {
         this.sync,
         document.documentElement.dataset.theme ?? "",
         this.#scheme?.matches ?? "",
+        this.hasAttribute("axes"),
       ].join("|");
       if (!this.#plot || key !== this.#built) {
         this.#destroy();
@@ -195,6 +221,7 @@ export class PiperunChart extends Base {
         this.#built = key;
       }
       this.#plot?.setData(this.#data());
+      this.#nameEnds();
       const r = this.range;
       if (r) this.#plot?.setScale("x", { min: r[0], max: r[1] });
     });
@@ -210,6 +237,20 @@ export class PiperunChart extends Base {
 
   hideTip(): void {
     this.#tip.hidden = true;
+  }
+
+  // nameEnds names the first and the last moment under a chart read at a
+  // glance, lined up with the plot.
+  #nameEnds(): void {
+    const glance = this.hasAttribute("axes");
+    this.#ends.hidden = !glance;
+    if (!glance || !this.#plot) return;
+    const [first, last] = [this.x[0], this.x.at(-1)];
+    const [a, b] = Array.from(this.#ends.children);
+    const name = this.tick ?? this.at;
+    if (a) a.textContent = first === undefined ? "" : name(first);
+    if (b) b.textContent = last === undefined || last === first ? "" : name(last);
+    this.#ends.style.paddingInlineStart = `${this.#plot.over.offsetLeft}px`;
   }
 
   #data(): uPlot.AlignedData {
@@ -239,8 +280,9 @@ export class PiperunChart extends Base {
     // moves; the hovered chart draws them, and every chart on a touch screen.
     const touch = matchMedia("(hover: none)").matches;
     let hovered = false;
-    // read when drawn: React sets the axes attribute after the chart is built
-    const shown = () => (hovered || touch || this.hasAttribute("axes") ? muted : "transparent");
+    // the axes attribute rebuilds the plot: React sets it after the chart is built
+    const glance = this.hasAttribute("axes");
+    const shown = () => (hovered || touch || glance ? muted : "transparent");
     const axis = {
       stroke: shown,
       grid: { stroke: `${muted}22`, width: 1 },
@@ -299,6 +341,8 @@ export class PiperunChart extends Base {
         axes: [
           {
             ...axis,
+            // a chart read at a glance names its ends under the plot instead
+            show: !glance,
             space: 80,
             size: 24,
             values: (_u, vals) => vals.map((v) => (this.tick ?? this.at)(v)),
@@ -320,7 +364,10 @@ export class PiperunChart extends Base {
             splits: (u) => {
               const top = u.scales.y?.max ?? 0;
               const cap = this.ceiling;
-              return cap ? [0, cap / 2, cap] : [0, top / 2, top];
+              if (cap) return [0, cap / 2, cap];
+              const step = glance ? niceStep(top) : 0;
+              if (step > 0) return [0, step, ...(2 * step <= top ? [2 * step] : [])];
+              return [0, top / 2, top];
             },
             values: (_u, vals) => {
               // Marks the unit rounds to the same text show once, never as bare numbers.
@@ -393,7 +440,10 @@ export class PiperunChart extends Base {
     });
     this.#plot = u;
 
-    this.#resize = new ResizeObserver(() => u.setSize({ width: el.clientWidth, height: 120 }));
+    this.#resize = new ResizeObserver(() => {
+      u.setSize({ width: el.clientWidth, height: 120 });
+      this.#nameEnds();
+    });
     this.#resize.observe(el);
   }
 }

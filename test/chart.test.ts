@@ -61,3 +61,13 @@ it("asks to zoom out on a double click", async () => {
   el.shadowRoot?.querySelector(".u-over")?.dispatchEvent(new MouseEvent("dblclick"));
   expect(reset).toHaveBeenCalledOnce();
 });
+
+it("read at a glance, it names only its first and last moment", async () => {
+  const el = chart();
+  el.setAttribute("axes", "");
+  await tick();
+  await tick();
+  const ends = (el.shadowRoot as ShadowRoot).querySelector(".ends") as HTMLElement;
+  expect(ends.hidden).toBe(false);
+  expect(Array.from(ends.children).map((s) => s.textContent)).toEqual(["at 100", "at 120"]);
+});
