@@ -1,8 +1,17 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
+import { searchForWorkspaceRoot } from "vite";
 import { defineConfig } from "vitest/config";
 
 const read = (name: string) => readFileSync(new URL(name, import.meta.url), "utf8");
+
+// Vite serves the workspace, and the one that holds node_modules when it links elsewhere.
+const modules = join(import.meta.dirname, "..", "node_modules");
+const served = [
+  searchForWorkspaceRoot(import.meta.dirname),
+  ...(existsSync(modules) ? [dirname(realpathSync(modules))] : []),
+];
 
 // One self-contained module (uPlot inside, its licence beside it) and one
 // stylesheet: the npm package and what the gateway serves at /ui/ are the
@@ -49,6 +58,7 @@ export default defineConfig(({ mode }) => ({
             },
           },
         ],
+  server: { fs: { allow: served } },
   test: {
     name: "ui",
     environment: "happy-dom",
