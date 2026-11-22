@@ -3,9 +3,11 @@ import { Base, h } from "./base";
 const css = `
 :host { display: block; }
 nav {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.75rem;
   padding: 0.75rem 1rem; font-size: 0.875rem; line-height: calc(1.25 / 0.875);
 }
+nav[hidden] { display: none; }
+[part~="summary"] { text-align: center; }
 button {
   min-height: 2.5rem; min-width: 6rem; border: 2px solid currentColor;
   padding-inline: 0.75rem; font-weight: 600;
