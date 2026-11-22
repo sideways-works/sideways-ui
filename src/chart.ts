@@ -315,7 +315,8 @@ export class PiperunChart extends Base {
       {
         width: el.clientWidth,
         height: 120,
-        padding: [8, 4, 0, 4],
+        // with no time axis under it, the lowest value mark keeps its room
+        padding: [8, 4, glance ? 8 : 0, 4],
         cursor: {
           // Only the moment is shared; a level line across other charts means nothing.
           y: false,
