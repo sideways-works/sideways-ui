@@ -71,3 +71,18 @@ it("read at a glance, it names only its first and last moment", async () => {
   expect(ends.hidden).toBe(false);
   expect(Array.from(ends.children).map((s) => s.textContent)).toEqual(["at 100", "at 120"]);
 });
+
+it("on a right-to-left page, its ends still read left to right", async () => {
+  document.documentElement.dir = "rtl";
+  try {
+    const el = chart();
+    el.setAttribute("axes", "");
+    await tick();
+    await tick();
+    const ends = (el.shadowRoot as ShadowRoot).querySelector(".ends") as HTMLElement;
+    expect(ends.getAttribute("dir")).toBe("ltr");
+    expect(ends.firstElementChild?.textContent).toBe("at 100");
+  } finally {
+    document.documentElement.dir = "";
+  }
+});

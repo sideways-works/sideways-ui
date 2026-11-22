@@ -134,7 +134,8 @@ export class PiperunChart extends Base {
   #capacity = h("span", { class: "capacity", part: "capacity" });
   #box = h("div", { class: "plot", dir: "ltr", role: "img", part: "plot" });
   #tip = h("div", { class: "tip", "data-tip": "", hidden: true, part: "tip" });
-  #ends = h("div", { class: "ends", part: "ends", hidden: true }, h("span"), h("span"));
+  // time runs left to right on every page, as in the plot above it
+  #ends = h("div", { class: "ends", part: "ends", dir: "ltr", hidden: true }, h("span"), h("span"));
   #plot: uPlot | null = null;
   #built = "";
   #queued = false;
@@ -250,7 +251,7 @@ export class PiperunChart extends Base {
     const name = this.tick ?? this.at;
     if (a) a.textContent = first === undefined ? "" : name(first);
     if (b) b.textContent = last === undefined || last === first ? "" : name(last);
-    this.#ends.style.paddingInlineStart = `${this.#plot.over.offsetLeft}px`;
+    this.#ends.style.paddingLeft = `${this.#plot.over.offsetLeft}px`;
   }
 
   #data(): uPlot.AlignedData {
