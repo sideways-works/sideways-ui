@@ -40,6 +40,12 @@ const attacks: Record<string, string> = {
   "code language class": '```" onmouseover="alert(1)\nx\n```',
   "srcset outside image":
     '<picture><source srcset="https://evil.example/a.png 1x"><img src="https://evil.example/b.png"></picture>',
+  // markup that reads one way to the sanitizer and another to the browser's parser
+  "mutation through MathML": "<math><mtext><table><mglyph><style><img src=x onerror=alert(1)>",
+  "mutation through an SVG style": "<svg><style><img src=x onerror=alert(1)></style></svg>",
+  "mutation through noscript": '<noscript><p title="</noscript><img src=x onerror=alert(1)>">',
+  "mutation through nested forms":
+    "<form><math><mtext></form><form><mglyph><style></math><img src onerror=alert(1)>",
 };
 
 const forbidden = new Set([
