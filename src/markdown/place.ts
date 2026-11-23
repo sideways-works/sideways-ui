@@ -114,3 +114,18 @@ export function rehypePlace({ context: c, proxy }: PlaceOptions) {
     );
   };
 }
+
+// rehypePictures keeps a picture's image its direct child, unwrapping the
+// link the image plugin puts around it: a browser chooses among a
+// picture's sources only for an image right inside it.
+export function rehypePictures() {
+  return (tree: Root) => {
+    visit(tree, "element", (node: Element) => {
+      if (node.tagName !== "picture") return;
+      node.children = node.children.map((k) => {
+        const only = k.type === "element" && k.tagName === "a" ? k.children : [];
+        return only.length === 1 && only[0]?.type === "element" ? only[0] : k;
+      });
+    });
+  };
+}

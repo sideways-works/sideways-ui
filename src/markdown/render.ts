@@ -16,7 +16,7 @@ import { type PluggableList, unified } from "unified";
 import { visit } from "unist-util-visit";
 import { type MarkdownContext, referenceURL } from "./context";
 import { idPrefix } from "./ids";
-import { rehypePlace } from "./place";
+import { rehypePictures, rehypePlace } from "./place";
 
 export type RenderOptions = {
   context?: MarkdownContext;
@@ -109,6 +109,7 @@ export async function render(source: string, o: RenderOptions = {}): Promise<Roo
     [rehypeGithubLink, { internal: [], rel }],
     [rehypePlace, { context: c, proxy }],
     [rehypeGithubImage, { toProxyUrl, rel }],
+    rehypePictures,
   );
   const processor = unified().use(remarkParse).use(plugins);
   let tree = (await processor.run(processor.parse(source))) as Root;

@@ -43,11 +43,21 @@ export function scheme(root: ParentNode, dark: boolean): void {
   for (const img of root.querySelectorAll<HTMLImageElement>("img[data-only]")) {
     img.hidden = (img.dataset.only === "dark") !== dark;
   }
-  for (const s of root.querySelectorAll<HTMLSourceElement>("picture source[media]")) {
-    const media = s.dataset.media ?? s.getAttribute("media") ?? "";
-    s.dataset.media = media;
-    const m = /prefers-color-scheme:\s*(dark|light)/.exec(media);
-    if (m) s.media = (m[1] === "dark") === dark ? "all" : "not all";
+  for (const picture of root.querySelectorAll("picture")) {
+    let changed = false;
+    for (const s of picture.querySelectorAll<HTMLSourceElement>("source[media]")) {
+      const media = s.dataset.media ?? s.getAttribute("media") ?? "";
+      s.dataset.media = media;
+      const m = /prefers-color-scheme:\s*(dark|light)/.exec(media);
+      const want = m && ((m[1] === "dark") === dark ? "all" : "not all");
+      if (want && s.media !== want) {
+        s.media = want;
+        changed = true;
+      }
+    }
+    // a browser picks a picture's source again only for a new image
+    const img = picture.querySelector("img");
+    if (changed && img) img.replaceWith(img.cloneNode(true));
   }
 }
 
@@ -102,6 +112,8 @@ async function mermaid(root: ParentNode, dark: boolean, font: string): Promise<v
   m.initialize({
     startOnLoad: false,
     securityLevel: "strict",
+    // mermaid draws with ELK unless told otherwise, which piperun leaves out
+    layout: "dagre",
     theme: dark ? "dark" : "default",
     fontFamily: font,
   });
@@ -117,7 +129,9 @@ async function mermaid(root: ParentNode, dark: boolean, font: string): Promise<v
       const label = figure.querySelector("svg")?.getAttribute("aria-roledescription");
       if (label) figure.setAttribute("aria-label", label);
       pre.replaceWith(figure);
-    } catch {}
+    } catch (err) {
+      console.warn("piperun-markdown: a diagram stays as its code", err);
+    }
   }
 }
 

@@ -1,9 +1,12 @@
 // copyText puts text on the clipboard. The clipboard API exists only on a
-// secure origin; on plain http a hidden field is selected and copied.
+// secure origin and may be refused; then a hidden field is selected and
+// copied.
 export async function copyText(text: string): Promise<void> {
   if (window.isSecureContext && navigator.clipboard?.writeText) {
-    await navigator.clipboard.writeText(text);
-    return;
+    try {
+      await navigator.clipboard.writeText(text);
+      return;
+    } catch {}
   }
   const field = document.createElement("textarea");
   field.value = text;
