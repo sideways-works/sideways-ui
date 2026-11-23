@@ -128,6 +128,15 @@ async function mermaid(root: ParentNode, dark: boolean, font: string): Promise<v
       figure.className = "mermaid";
       figure.setAttribute("role", "img");
       figure.innerHTML = svg;
+      // clicks off: a node's link becomes a group, placed where the link was
+      for (const a of figure.querySelectorAll("a")) {
+        const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        for (const at of [...a.attributes]) {
+          if (!/(^|:)href$|^target$/.test(at.name)) g.setAttribute(at.name, at.value);
+        }
+        g.append(...a.childNodes);
+        a.replaceWith(g);
+      }
       const label = figure.querySelector("svg")?.getAttribute("aria-roledescription");
       if (label) figure.setAttribute("aria-label", label);
       pre.replaceWith(figure);
