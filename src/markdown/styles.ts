@@ -85,7 +85,7 @@ pre code { font-size: 100%; padding: 0; background: none; white-space: pre; }
 @media (hover: none) { .copy { opacity: 1; } }
 .mermaid { display: flex; justify-content: center; overflow: auto; }
 .mermaid svg { max-width: 100%; height: auto; }
-math[display="block"] { display: block; margin: 0 0 1rem; overflow-x: auto; }
+math[display="block"] { display: block; display: block math; margin: 0 0 1rem; overflow-x: auto; }
 .footnotes { font-size: 0.75rem; color: var(--muted); border-top: var(--rule) solid var(--line); }
 .footnotes ol { padding-inline-start: 1rem; }
 .footnotes li:target, :target { outline: 2px dashed var(--ask); }
