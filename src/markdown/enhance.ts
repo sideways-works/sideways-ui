@@ -114,6 +114,8 @@ async function mermaid(root: ParentNode, dark: boolean, font: string): Promise<v
     securityLevel: "strict",
     // mermaid draws with ELK unless told otherwise, which piperun leaves out
     layout: "dagre",
+    // labels as SVG text: a label's HTML is never markup
+    htmlLabels: false,
     theme: dark ? "dark" : "default",
     fontFamily: font,
   });

@@ -143,7 +143,7 @@ export class PiperunMarkdown extends Base {
         });
         if (run !== this.#run) return;
         adopt(this.root, [m.syntaxCSS]);
-        body.append(m.toDom(tree, { fragment: true }));
+        body.append(m.toFragment(tree));
         const font = getComputedStyle(this).fontFamily;
         await m.enhance(body, { labels: this.#labels, dark: this.#dark, font });
         if (run !== this.#run) return;

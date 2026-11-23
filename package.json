@@ -56,7 +56,6 @@
     "@wooorm/starry-night": "3.11.0",
     "happy-dom": "^21.0.4",
     "hast-util-from-html": "2.1.0",
-    "hast-util-to-dom": "4.0.1",
     "hast-util-to-html": "9.0.7",
     "hast-util-to-string": "3.0.1",
     "katex": "0.19.1",
