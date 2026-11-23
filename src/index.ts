@@ -6,6 +6,7 @@ import { PiperunDialog } from "./dialog";
 import { PiperunEmpty } from "./empty";
 import { PiperunField } from "./field";
 import { PiperunIcon } from "./icon";
+import { PiperunMarkdown } from "./markdown";
 import { PiperunPager } from "./pager";
 import { PiperunSpark } from "./spark";
 import { PiperunStatus } from "./status";
@@ -15,9 +16,18 @@ import { PiperunTabs } from "./tabs";
 export { adopt, define } from "./base";
 export type { ButtonVariant } from "./button";
 export type { Line, ZoomEvent } from "./chart";
+export { copyText } from "./clipboard";
 export type { CloseEvent } from "./dialog";
 export { type IconName, iconNames } from "./icons";
 export { type Look, look, statuses } from "./looks";
+export {
+  type Forge,
+  fetchSigner,
+  forgeOf,
+  type ImageSigner,
+  type MarkdownContext,
+  type MarkdownLabels,
+} from "./markdown";
 export type { PageEvent } from "./pager";
 export { label as labelTable, stackCSS } from "./table";
 export type { SelectEvent } from "./tabs";
@@ -28,6 +38,7 @@ export {
   PiperunEmpty,
   PiperunField,
   PiperunIcon,
+  PiperunMarkdown,
   PiperunPager,
   PiperunSpark,
   PiperunStatus,
@@ -47,6 +58,7 @@ export const elements = {
   "piperun-empty": PiperunEmpty,
   "piperun-field": PiperunField,
   "piperun-icon": PiperunIcon,
+  "piperun-markdown": PiperunMarkdown,
   "piperun-pager": PiperunPager,
   "piperun-spark": PiperunSpark,
   "piperun-status": PiperunStatus,
@@ -62,6 +74,7 @@ declare global {
     "piperun-empty": PiperunEmpty;
     "piperun-field": PiperunField;
     "piperun-icon": PiperunIcon;
+    "piperun-markdown": PiperunMarkdown;
     "piperun-pager": PiperunPager;
     "piperun-spark": PiperunSpark;
     "piperun-status": PiperunStatus;

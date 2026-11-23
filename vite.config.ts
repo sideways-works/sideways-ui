@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { searchForWorkspaceRoot } from "vite";
 import { defineConfig } from "vitest/config";
+import { licenceFile, markdownBuild } from "./markdown.vite.ts";
 
 const read = (name: string) => readFileSync(new URL(name, import.meta.url), "utf8");
 
@@ -18,6 +19,8 @@ const served = [
 // same files. The react mode adds the React helper, a module of its own
 // with React left to the extension that imports it.
 export default defineConfig(({ mode }) => ({
+  // chunks load beside the module, wherever it is served
+  base: "./",
   build:
     mode === "react"
       ? {
@@ -39,6 +42,8 @@ export default defineConfig(({ mode }) => ({
     mode === "react"
       ? []
       : [
+          ...markdownBuild(),
+          licenceFile(),
           {
             name: "piperun-ui-files",
             generateBundle() {

@@ -10,12 +10,14 @@ import type {
   PiperunEmpty,
   PiperunField,
   PiperunIcon,
+  PiperunMarkdown,
   PiperunPager,
   PiperunSpark,
   PiperunStatus,
   PiperunTable,
   PiperunTabs,
 } from "../index";
+import type { ImageSigner, MarkdownContext, MarkdownLabels } from "../markdown";
 import type { PageEvent } from "../pager";
 import type { SelectEvent } from "../tabs";
 
@@ -66,6 +68,17 @@ export type PiperunElements = {
   "piperun-empty": PiperunProps<PiperunEmpty, { loading?: boolean; delay?: number }>;
   "piperun-field": PiperunProps<PiperunField, { label?: string; hint?: string; error?: string }>;
   "piperun-icon": PiperunProps<PiperunIcon, { name?: IconName; size?: number }>;
+  "piperun-markdown": PiperunProps<
+    PiperunMarkdown,
+    {
+      source?: string;
+      context?: MarkdownContext;
+      labels?: Partial<MarkdownLabels>;
+      inline?: boolean;
+      signer?: ImageSigner;
+      "onpiperun-rendered"?: (e: CustomEvent) => void;
+    }
+  >;
   "piperun-pager": PiperunProps<
     PiperunPager,
     {
