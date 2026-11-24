@@ -15,6 +15,11 @@
   background: repeating-linear-gradient(135deg, var(--fail) 0 8px, var(--fail-2) 8px 16px);
   color: var(--on-status);
 }
+.st-warn,
+:host([look="warn"]) {
+  background: var(--warn);
+  color: var(--on-status);
+}
 .st-err,
 :host([look="err"]) {
   background: var(--err);

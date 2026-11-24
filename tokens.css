@@ -19,6 +19,8 @@
   --fail-2: #ff8fbf;
   --err: #ff7a1a;
   --err-2: #ffb27a;
+  /* Amber, between the running yellow and the errored orange, and apart from both in lightness. */
+  --warn: #ffb000;
   --run: #fed700;
   --run-2: #e8c500;
   --ask: #5bb8f0;
@@ -59,5 +61,6 @@
   --stack2: #2e2a26;
   --bar: #0c0b0a;
   --term: #0c0b0a;
+  --warn: #ffb81f;
   color-scheme: dark;
 }

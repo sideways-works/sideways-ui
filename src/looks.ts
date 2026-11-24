@@ -5,6 +5,7 @@ export type Look = { cls: string; icon: IconName };
 
 const looks: Record<string, Look> = {
   passed: { cls: "st-pass", icon: "pass" },
+  warned: { cls: "st-warn", icon: "warn" },
   failed: { cls: "st-fail", icon: "fail" },
   failing: { cls: "st-failing", icon: "fail" },
   errored: { cls: "st-err", icon: "err" },
@@ -25,6 +26,9 @@ const looks: Record<string, Look> = {
 
 // The states piperun knows; any other shows as waiting.
 export const statuses = Object.keys(looks);
+
+// succeeded is a state that counts as a success: passed, or warned.
+export const succeeded = (status: string) => status === "passed" || status === "warned";
 
 export const look = (status: string): Look =>
   (Object.hasOwn(looks, status) ? looks[status] : undefined) ?? { cls: "st-wait", icon: "wait" };

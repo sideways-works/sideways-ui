@@ -19,7 +19,7 @@ export type { Line, ZoomEvent } from "./chart";
 export { copyText } from "./clipboard";
 export type { CloseEvent } from "./dialog";
 export { type IconName, iconNames } from "./icons";
-export { type Look, look, statuses } from "./looks";
+export { type Look, look, statuses, succeeded } from "./looks";
 export {
   type Forge,
   fetchSigner,
