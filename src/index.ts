@@ -29,6 +29,7 @@ export {
   type MarkdownLabels,
 } from "./markdown";
 export type { PageEvent } from "./pager";
+export { type ShowsEvent, shows, showsEvent } from "./shows";
 export { label as labelTable, stackCSS } from "./table";
 export type { SelectEvent } from "./tabs";
 export {

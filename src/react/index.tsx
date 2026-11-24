@@ -4,12 +4,24 @@ import {
   createContext,
   type MouseEvent,
   useContext,
+  useEffect,
 } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { adopt } from "../base";
+import { shows } from "../shows";
 import type { PiperunElements } from "./elements";
 
+export { type ShowsEvent, shows, showsEvent } from "../shows";
 export type * from "./elements";
+
+// useShows tells piperun whether the element has anything to show, for a
+// mount with asks: undefined while it doesn't know yet, which shows
+// nothing, then each answer as it changes.
+export function useShows(element: HTMLElement, has: boolean | undefined): void {
+  useEffect(() => {
+    if (has !== undefined) shows(element, has);
+  }, [element, has]);
+}
 
 // Host is what piperun hands a trusted element as its piperun property:
 // the API with the viewer's session, the page's navigation, its language
