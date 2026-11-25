@@ -1,6 +1,6 @@
 {
   "name": "@sideways-works/piperun-ui",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "piperun's design tokens and components as framework-neutral web components",
   "license": "Apache-2.0",
   "repository": {
