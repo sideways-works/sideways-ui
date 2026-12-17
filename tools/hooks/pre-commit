@@ -1,0 +1,6 @@
+#!/bin/sh
+# git runs this file before a commit: the lint (Biome, tsc, whitespace) and
+# the tests. Installed by npm run hooks.
+set -e
+npm run -s lint
+npm test --silent
