@@ -58,6 +58,17 @@ describe("piperun-status", () => {
     expect(el.getAttribute("look")).toBe("pass");
   });
 
+  it("shows open as its own neutral look, apart from asks and waiting", () => {
+    const el = mount(`<piperun-status status="open">Open</piperun-status>`, "piperun-status");
+    expect(el.getAttribute("look")).toBe("open");
+    expect(shadow(el).querySelector("svg")).not.toBeNull();
+    expect(el.getAttribute("look")).not.toBe(
+      mount(`<piperun-status status="asks">?</piperun-status>`, "piperun-status").getAttribute(
+        "look",
+      ),
+    );
+  });
+
   it("shows a state it doesn't know as waiting", () => {
     const el = mount(`<piperun-status status="mystery">?</piperun-status>`, "piperun-status");
     expect(el.getAttribute("look")).toBe("wait");

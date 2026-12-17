@@ -7,6 +7,7 @@ export type IconName =
   | "err"
   | "warn"
   | "ask"
+  | "open"
   | "pause"
   | "skip"
   | "more"
@@ -24,6 +25,7 @@ const shapes: Record<IconName, string> = {
   // A check with a mark beside it: passed, with something to look at.
   warn: `<path d="M1.5 8.5l3 3 5-5.5" fill="none" ${c} stroke-width="2.4"/><path d="M13.5 2v6.5" ${c} stroke-width="2.2"/><circle cx="13.5" cy="12.6" r="1.3" fill="currentColor"/>`,
   ask: `<path d="M5.5 6a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5V11" fill="none" ${c} stroke-width="2"/><circle cx="8" cy="13.5" r="1.2" fill="currentColor"/>`,
+  open: `<circle cx="8" cy="8" r="5" fill="none" ${c} stroke-width="2.4"/>`,
   pause: `<path d="M5 3v10M11 3v10" ${c} stroke-width="2.6"/>`,
   skip: `<path d="M12 3 4 13" ${c} stroke-width="2.4"/>`,
   stop: `<rect x="4" y="4" width="8" height="8" fill="currentColor"/>`,

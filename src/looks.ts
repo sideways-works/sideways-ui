@@ -16,6 +16,8 @@ const looks: Record<string, Look> = {
   expanding: { cls: "st-run", icon: "run" },
   waiting: { cls: "st-wait", icon: "wait" },
   asks: { cls: "st-ask", icon: "ask" },
+  // Open and waiting on nobody, such as an open pull request.
+  open: { cls: "st-open", icon: "open" },
   paused: { cls: "st-paused", icon: "pause" },
   skipped: { cls: "st-skip", icon: "skip" },
   superseded: { cls: "st-skip", icon: "skip" },
