@@ -36,7 +36,11 @@
   },
   "scripts": {
     "build": "vite build && vite build --mode react && tsc -p tsconfig.build.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "biome check . && tsc --noEmit -p tsconfig.json && tools/whitespace.sh",
+    "format": "biome check --write .",
+    "hooks": "git config core.hooksPath tools/hooks"
   },
   "peerDependencies": {
     "react": "^19.3.1",
@@ -51,6 +55,7 @@
     }
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.8",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@wooorm/starry-night": "3.11.0",

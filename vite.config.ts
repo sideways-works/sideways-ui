@@ -7,8 +7,8 @@ import { licenceFile, markdownBuild } from "./markdown.vite.ts";
 
 const read = (name: string) => readFileSync(new URL(name, import.meta.url), "utf8");
 
-// Vite serves the workspace, and the one that holds node_modules when it links elsewhere.
-const modules = join(import.meta.dirname, "..", "node_modules");
+// Vite serves the package, and the folder that holds node_modules when it links elsewhere.
+const modules = join(import.meta.dirname, "node_modules");
 const served = [
   searchForWorkspaceRoot(import.meta.dirname),
   ...(existsSync(modules) ? [dirname(realpathSync(modules))] : []),
