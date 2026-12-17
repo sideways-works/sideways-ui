@@ -8,7 +8,7 @@ button {
   min-height: 2.75rem; padding-inline: 0.875rem; border: 2px solid currentColor;
   font-weight: 600; cursor: pointer; text-align: center;
 }
-:host([size="small"]) button { min-height: 2.5rem; font-size: 0.875rem; line-height: calc(1.25 / 0.875); }
+:host([size="small"]) button { min-height: var(--target, 2.75rem); font-size: 0.875rem; line-height: calc(1.25 / 0.875); }
 :host([variant="primary"]) button { border-color: var(--fg); background: var(--fg); color: var(--bg); }
 :host([variant="danger"]) button { border-color: var(--fail); background: var(--fail); color: var(--on-status); }
 :host([variant="confirm"]) button { border-color: var(--pass); background: var(--pass); color: var(--on-status); }

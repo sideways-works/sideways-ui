@@ -46,7 +46,8 @@
   --round-none: 0;
   --round-pill: 2147483647px;
   --lift: 4px 4px 0 var(--stack1);
-  --target: 2.5rem;
+  /* The least height of a control: a touch target of 44px. */
+  --target: 2.75rem;
   color-scheme: light;
 }
 

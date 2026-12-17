@@ -9,7 +9,7 @@ nav {
 nav[hidden] { display: none; }
 [part~="summary"] { text-align: center; }
 button {
-  min-height: 2.5rem; min-width: 6rem; border: 2px solid currentColor;
+  min-height: var(--target, 2.75rem); min-width: 6rem; border: 2px solid currentColor;
   padding-inline: 0.75rem; font-weight: 600;
 }
 button:disabled { border-color: var(--line); color: var(--muted); }

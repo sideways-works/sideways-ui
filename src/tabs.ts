@@ -7,7 +7,7 @@ const css = `
   padding-inline: 0.75rem; overflow-x: auto;
 }
 ::slotted([slot="tab"]) {
-  margin: 0 0 -2px; min-height: 2.5rem; border: 0 solid transparent; border-bottom-width: 3px;
+  margin: 0 0 -2px; min-height: var(--target, 2.75rem); border: 0 solid transparent; border-bottom-width: 3px;
   background: transparent; padding-inline: 0.5rem; font: inherit; font-size: 13.5px;
   font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap;
 }

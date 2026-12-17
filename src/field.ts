@@ -9,7 +9,7 @@ const css = `
 .hint { font-size: 12.5px; color: var(--muted); }
 .error { font-weight: 600; color: var(--fg); border-inline-start: 4px solid var(--fail); padding-inline-start: 0.5rem; }
 ::slotted(input), ::slotted(select), ::slotted(textarea) {
-  min-height: 2.5rem; border: 2px solid var(--muted); background: var(--bg); color: var(--fg);
+  min-height: var(--target, 2.75rem); border: 2px solid var(--muted); background: var(--bg); color: var(--fg);
   padding: 0.5rem 0.625rem; font: inherit; font-weight: 400; border-radius: 0;
 }
 ::slotted(select) {
