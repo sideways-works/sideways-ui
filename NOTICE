@@ -1,0 +1,11 @@
+Sideways UI
+Copyright 2026 Sideways Works UG (haftungsbeschränkt)
+
+This product is licensed under the Apache License, Version 2.0 (see
+LICENSE).
+
+The built module bundles third-party packages under their own licences:
+dist/LICENSES.txt lists each with its licence text, starry-night's
+grammar notice included, and dist/LICENSE.uplot.txt carries uPlot's.
+Grammars without a permissive licence, and Mermaid's ELK layout, are left
+out of the build.
