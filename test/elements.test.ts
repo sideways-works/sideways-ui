@@ -124,6 +124,42 @@ describe("piperun-spark", () => {
 });
 
 describe("piperun-table", () => {
+  it("folds all but its key columns behind a More on each card", async () => {
+    const el = mount(
+      `<piperun-table keys="1 3" more="More" less="Less"><table><thead><tr><th>Name</th><th>Kind</th><th>State</th><th>Note</th><th><span class="sr-only">Actions</span></th></tr></thead>
+       <tbody><tr><td>w1</td><td>worker</td><td>online</td><td></td><td>x</td></tr>
+       <tr><td>w2</td><td></td><td>away</td><td></td><td>y</td></tr></tbody></table></piperun-table>`,
+      "piperun-table",
+    );
+    await new Promise((r) => setTimeout(r));
+    const [first, second] = el.querySelectorAll("tbody tr");
+    const more = [...(first?.children ?? [])].map((c) => c.hasAttribute("data-more"));
+    // Name and State are keys; the actions column has no visible header, so it stays.
+    expect(more).toEqual([false, true, false, true, false, false]);
+    const button = first?.querySelector("[data-fold] button");
+    expect(button?.textContent).toBe("More");
+    expect(button?.getAttribute("aria-expanded")).toBe("false");
+    expect(button?.getAttribute("aria-label")).toBe("More: w1");
+    (button as HTMLButtonElement).click();
+    await new Promise((r) => setTimeout(r));
+    expect(first?.hasAttribute("data-open")).toBe(true);
+    expect(button?.textContent).toBe("Less");
+    expect(button?.getAttribute("aria-expanded")).toBe("true");
+    // Nothing folded holds anything: no More.
+    expect(second?.querySelector("[data-fold]")).toBeNull();
+  });
+
+  it("keeps the first three columns when it names none", async () => {
+    const el = mount(
+      `<piperun-table><table><thead><tr><th>A</th><th>B</th><th>C</th><th>D</th></tr></thead>
+       <tbody><tr><td>1</td><td>2</td><td>3</td><td>4</td></tr></tbody></table></piperun-table>`,
+      "piperun-table",
+    );
+    await new Promise((r) => setTimeout(r));
+    const cells = [...el.querySelectorAll("tbody td")];
+    expect(cells.map((c) => c.hasAttribute("data-more"))).toEqual([false, false, false, true]);
+  });
+
   it("gives the caller's table its roles and every cell its column's label", async () => {
     const el = mount(
       `<piperun-table><table><thead><tr><th>Name</th><th><span class="sr-only">Actions</span></th></tr></thead>

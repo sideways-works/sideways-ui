@@ -99,7 +99,7 @@ export type PiperunElements = {
     PiperunStatus,
     { status?: string; shape?: "chip" | "box"; label?: string }
   >;
-  "piperun-table": PiperunProps<PiperunTable>;
+  "piperun-table": PiperunProps<PiperunTable, { keys?: string; more?: string; less?: string }>;
   "piperun-tabs": PiperunProps<
     PiperunTabs,
     { selected?: string; label?: string; "onpiperun-select"?: (e: SelectEvent) => void }
