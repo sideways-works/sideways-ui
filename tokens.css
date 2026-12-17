@@ -1,4 +1,4 @@
-/* piperun's design tokens: the light theme on :root, the dark one under [data-theme="dark"]. */
+/* The design tokens: the light theme on :root, the dark one under [data-theme="dark"]. */
 :root {
   --bg: #fff4e2;
   --fg: #15110d;

@@ -1,3 +1,6 @@
 node_modules/
 dist/
 *.tgz
+# markdown.vite.ts compiled for apps that load it from node_modules
+/markdown.vite.js
+/markdown.vite.d.ts

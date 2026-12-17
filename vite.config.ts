@@ -15,8 +15,8 @@ const served = [
 ];
 
 // One self-contained module (uPlot inside, its licence beside it) and one
-// stylesheet: the npm package and what the gateway serves at /ui/ are the
-// same files. The react mode adds the React helper, a module of its own
+// stylesheet: the npm package and what an app serves to its extensions are
+// the same files. The react mode adds the React helper, a module of its own
 // with React left to the extension that imports it.
 export default defineConfig(({ mode }) => ({
   // chunks load beside the module, wherever it is served
@@ -36,7 +36,7 @@ export default defineConfig(({ mode }) => ({
           emptyOutDir: true,
           target: "es2022",
           minify: true,
-          lib: { entry: "src/index.ts", formats: ["es"], fileName: () => "piperun-ui.js" },
+          lib: { entry: "src/index.ts", formats: ["es"], fileName: () => "sideways-ui.js" },
         },
   plugins:
     mode === "react"
@@ -45,11 +45,11 @@ export default defineConfig(({ mode }) => ({
           ...markdownBuild(),
           licenceFile(),
           {
-            name: "piperun-ui-files",
+            name: "sideways-ui-files",
             generateBundle() {
               this.emitFile({
                 type: "asset",
-                fileName: "piperun-ui.css",
+                fileName: "sideways-ui.css",
                 source: `${read("./tokens.css")}\n${read("./status.css")}`,
               });
               this.emitFile({

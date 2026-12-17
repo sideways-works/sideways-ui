@@ -1,12 +1,11 @@
 {
-  "name": "@sideways-works/piperun-ui",
+  "name": "@sideways-works/sideways-ui",
   "version": "0.3.0",
-  "description": "piperun's design tokens and components as framework-neutral web components",
+  "description": "Sideways Works' design tokens, web components and markdown renderer, with React wrappers",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/sideways-works/piperun.git",
-    "directory": "web/ui"
+    "url": "git+https://github.com/sideways-works/sideways-ui.git"
   },
   "type": "module",
   "sideEffects": true,
@@ -14,33 +13,69 @@
     "dist",
     "src",
     "tokens.css",
-    "status.css"
+    "status.css",
+    "markdown.vite.ts",
+    "markdown.vite.js",
+    "markdown.vite.d.ts",
+    "NOTICE"
   ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "source": "./src/index.ts",
-      "default": "./dist/piperun-ui.js"
+      "default": "./dist/sideways-ui.js"
     },
     "./react": {
       "types": "./dist/react/index.d.ts",
       "source": "./src/react/index.tsx",
       "default": "./dist/react.js"
     },
+    "./markdown.vite": {
+      "types": "./markdown.vite.d.ts",
+      "default": "./markdown.vite.js"
+    },
     "./tokens.css": "./tokens.css",
     "./status.css": "./status.css",
-    "./piperun-ui.css": "./dist/piperun-ui.css"
+    "./sideways-ui.css": "./dist/sideways-ui.css",
+    "./piperun-ui.css": "./dist/sideways-ui.css",
+    "./package.json": "./package.json"
   },
   "publishConfig": {
     "registry": "https://npm.pkg.github.com"
   },
   "scripts": {
-    "build": "vite build && vite build --mode react && tsc -p tsconfig.build.json",
+    "build": "vite build && vite build --mode react && tsc -p tsconfig.build.json && tsc -p tsconfig.vite.json",
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "biome check . && tsc --noEmit -p tsconfig.json && tools/whitespace.sh",
     "format": "biome check --write .",
     "hooks": "git config core.hooksPath tools/hooks"
+  },
+  "dependencies": {
+    "@wooorm/starry-night": "3.11.0",
+    "hast-util-to-html": "9.0.7",
+    "hast-util-to-string": "3.0.1",
+    "katex": "0.19.1",
+    "mermaid": "12.3.0",
+    "rehype-github-alert": "1.0.0",
+    "rehype-github-emoji": "1.0.0",
+    "rehype-github-heading": "1.0.0",
+    "rehype-github-image": "1.0.0",
+    "rehype-github-link": "1.0.0",
+    "rehype-katex": "7.0.1",
+    "rehype-raw": "7.0.0",
+    "rehype-sanitize": "6.0.0",
+    "remark-frontmatter": "5.0.0",
+    "remark-gfm": "4.0.1",
+    "remark-github": "12.0.0",
+    "remark-github-yaml-metadata": "1.0.0",
+    "remark-math": "6.0.0",
+    "remark-parse": "11.0.0",
+    "remark-rehype": "11.1.2",
+    "unified": "11.0.5",
+    "unist-util-visit": "5.2.0",
+    "uplot": "^1.6.32",
+    "vscode-oniguruma": "2.0.1"
   },
   "peerDependencies": {
     "react": "^19.3.1",
@@ -58,34 +93,11 @@
     "@biomejs/biome": "2.6.8",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
-    "@wooorm/starry-night": "3.11.0",
     "happy-dom": "^21.0.4",
     "hast-util-from-html": "2.1.0",
-    "hast-util-to-html": "9.0.7",
-    "hast-util-to-string": "3.0.1",
-    "katex": "0.19.1",
-    "mermaid": "12.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "rehype-github-alert": "1.0.0",
-    "rehype-github-emoji": "1.0.0",
-    "rehype-github-heading": "1.0.0",
-    "rehype-github-image": "1.0.0",
-    "rehype-github-link": "1.0.0",
-    "rehype-katex": "7.0.1",
-    "rehype-raw": "7.0.0",
-    "rehype-sanitize": "6.0.0",
-    "remark-frontmatter": "5.0.0",
-    "remark-gfm": "4.0.1",
-    "remark-github": "12.0.0",
-    "remark-github-yaml-metadata": "1.0.0",
-    "remark-math": "6.0.0",
-    "remark-parse": "11.0.0",
-    "remark-rehype": "11.1.2",
     "typescript": "^7.0.2",
-    "unified": "11.0.5",
-    "unist-util-visit": "5.2.0",
-    "uplot": "^1.6.32",
     "vite": "^8.3.8",
     "vitest": "^5.1.1"
   }

@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "allowImportingTsExtensions": false,
+    "outDir": ".",
+    "rootDir": ".",
+    "types": ["vite/client"]
+  },
+  "include": ["markdown.vite.ts"],
+  "exclude": []
+}
