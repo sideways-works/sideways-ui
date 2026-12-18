@@ -86,6 +86,27 @@ describe("initPrx", () => {
     expect(c.choose).toHaveBeenCalledWith("root/tabs", "@change", "two");
   });
 
+  it("names a dialog's close button in the page's words, and tells prx when it closes", () => {
+    initPrx({ closeLabel: "Schließen" });
+    const dialogTree: Node = {
+      k: "root",
+      t: "dialog",
+      p: { text: { v: "Rename" }, value: { v: true }, on: "@close" },
+      c: [{ k: "root/t", t: "text", p: { text: { v: "Sure?" } } }],
+    };
+    const c = page({ tree: dialogTree });
+    const root = document.createElement("div");
+    document.body.append(root);
+    mount(root, c as unknown as PageClient, { lang: "de" });
+    const d = root.querySelector("piperun-dialog") as HTMLElement;
+    expect(d.getAttribute("close-label")).toBe("Schließen");
+    const x = d.shadowRoot?.querySelector<HTMLButtonElement>("button.close");
+    expect(x?.getAttribute("aria-label")).toBe("Schließen");
+    x?.click();
+    expect(c.press).toHaveBeenCalledWith("root", "@close");
+    root.remove();
+  });
+
   it("shows a pressed button busy, and takes the app's own components over its own", () => {
     initPrx({ components: { status: () => document.createElement("my-status") } });
     const root = document.createElement("div");
