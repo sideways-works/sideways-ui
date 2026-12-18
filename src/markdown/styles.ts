@@ -82,7 +82,12 @@ pre code { font-size: 100%; padding: 0; background: none; white-space: pre; }
   border: var(--rule) solid var(--term-muted); cursor: pointer; opacity: 0;
 }
 .code:hover .copy, .copy:focus-visible { opacity: 1; }
-@media (hover: none) { .copy { opacity: 1; } }
+/* On touch screens the button stays visible, so it sits in its own row
+   above the code instead of covering the first line. */
+@media (hover: none) {
+  .code { display: flex; flex-direction: column; background: var(--term); }
+  .copy { position: static; align-self: flex-end; opacity: 1; min-height: 44px; margin: 0.25rem; }
+}
 .mermaid { display: flex; justify-content: center; overflow: auto; }
 .mermaid svg { max-width: 100%; height: auto; }
 math[display="block"] { display: block; display: block math; margin: 0 0 1rem; overflow-x: auto; }
