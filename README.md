@@ -657,6 +657,7 @@ initPrx({
   components: { embed: drawInSandbox },   // the app's own, over these
   tokens: { accent: "#0a6" },             // values for tokens.css's properties
   theme: "auto",
+  closeLabel: t("close"),                 // the dialogs' close button, in the page's language
 });
 ```
 

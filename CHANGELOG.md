@@ -81,6 +81,12 @@
   the modules. The encoder draws the same codes as Project Nayuki's
   library.
 
+### prx pages
+
+- `initPrx({ closeLabel })` names the close button of every dialog it
+  draws, in the page's language. Closing one by its X or its shade tells
+  prx as Escape did.
+
 ### Fonts
 
 - The bundled Noto Sans Hebrew no longer names a name record its subset
@@ -90,6 +96,14 @@
 
 Migrating an app:
 
+- The look changes where an app sets nothing: the focus ring is violet
+  with a halo of the page's ground, the selected tab's underline violet,
+  folders violet, filled status chips edged in ink on the light page, and
+  every dialog has an X and closes on a tap on its shade. To keep the old
+  look, set `--accent: var(--fg)`, `--ring: var(--fg)`, `--ring-halo:
+  #fff4e2` and `--state-edge: transparent` after the tokens (`--ring`
+  and `--ring-halo` again under `[data-theme="dark"]`, as they are set
+  there), and `no-close` or `no-scrim-close` on dialogs.
 - Dialogs now show an X: remove the app's own close button from each
   `piperun-dialog`, or set `no-close` where the dialog must be answered.
   Give `close-label` the app's word for Close in the reader's language, on
@@ -115,6 +129,7 @@ Migrating an app:
 - Rules that styled `piperun-tabs`'s `tablist` part's bottom border style
   an inset shadow now.
 - An app drawing QR codes with its own encoder can use `piperun-qr`.
+- An app drawing prx pages passes `closeLabel` to `initPrx`.
 
 ## 0.10.0
 
