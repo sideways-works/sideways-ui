@@ -37,7 +37,7 @@ That file holds no secret, only the variable, so commit it as it is. Then:
 
 ```sh
 export NODE_AUTH_TOKEN=$(gh auth token)   # needs read:packages
-npm install @sideways-works/sideways-ui@0.10.0 --save-exact
+npm install @sideways-works/sideways-ui@0.11.0 --save-exact
 ```
 
 Locally your GitHub token needs `read:packages` (`gh auth refresh -h
@@ -53,7 +53,7 @@ Each release also carries its package as a file on the tag's GitHub
 release, which installs without a token:
 
 ```sh
-npm install https://github.com/sideways-works/sideways-ui/releases/download/v0.10.0/sideways-works-sideways-ui-0.10.0.tgz
+npm install https://github.com/sideways-works/sideways-ui/releases/download/v0.11.0/sideways-works-sideways-ui-0.11.0.tgz
 ```
 
 Pin an exact version and upgrade on purpose.
@@ -79,7 +79,10 @@ load it don't collide: an element already defined is kept.
 | `piperun-disclosure` | a native details and summary with a touch-sized row and the house chevron |
 | `piperun-status` | a state as a colour, a glyph and a word |
 | `piperun-table` | the caller's table, read as cards on a phone, its `keys` columns on every card |
-| `piperun-tabs`, `piperun-pager`, `piperun-dialog`, `piperun-empty`, `piperun-icon` | what their names say |
+| `piperun-dialog` | a modal dialog with a close button, closed by a tap on its shade, and a sheet from the bottom on phones |
+| `piperun-tabs` | tabs and their panels, in a row that scrolls sideways when it is too wide |
+| `piperun-pager`, `piperun-empty`, `piperun-icon` | what their names say |
+| `piperun-qr` | a QR code drawn in the page, dark on white |
 | `piperun-file-icon` | a file tree entry's icon, in its language's colour |
 | `piperun-menu-sheet`, `piperun-menu-toggle` | the phone menu over the page, and the top bar's button that opens it |
 | `piperun-chart`, `piperun-spark` | uPlot charts that read at a glance, and sparklines |
@@ -92,9 +95,92 @@ them.
 
 The module also exports the helpers that go with them: `look` and
 `statuses` for the status set, `iconNames`, `iconAliases`, `flips`,
-`fileIcon`, `copyText`,
+`fileIcon`, `copyText`, `qrCode` (a QR code's modules, to draw elsewhere),
 `forgeOf` and `fetchSigner` for markdown, and `tokens`, the names of every
 custom property in the tokens.
+
+### Dialog
+
+```html
+<piperun-dialog label="Add an SSH key" close-label="Close" sheet>
+  <h2>Add an SSH key</h2>
+  <piperun-field label="Title"><input name="title"></piperun-field>
+  <piperun-button slot="actions" data-close>Cancel</piperun-button>
+  <piperun-button slot="actions" variant="primary" data-close value="add">Add</piperun-button>
+</piperun-dialog>
+```
+
+A modal dialog over the page. `open` or `show()` opens it. Escape,
+`close()`, a button inside with `data-close`, its close button or a tap
+on the shade around it close it, and it sends `piperun-close` with the
+closing button's `value` (`""` for the others). It keeps its contents
+while closed, so the focus goes back to what opened it.
+
+| Attribute | What it does |
+| --- | --- |
+| `label` | the dialog's name |
+| `close-label` | the close button's name, in the page's language ("Close" unless set) |
+| `no-close` | leaves the close button out, and the sheet's handle with it, for a dialog that must be answered with its own buttons |
+| `no-scrim-close` | a tap on the shade doesn't close it, for content that can't be shown again, such as a new token |
+| `sheet` | on a touch screen, or a screen narrower than `breakpoint`, it opens from the bottom of the screen |
+| `breakpoint` | the width in pixels below which a `sheet` dialog is a sheet (768 unless set) |
+| `wide` | 48rem wide instead of 28rem |
+
+The close button is an X, 44px square, at the top end of the dialog (the
+top left right to left), and last in the focus order, after the content
+and the actions. A heading that is the dialog's first child keeps clear
+of it. A tap on the shade counts only when it starts and ends on the
+shade, outside the dialog, so a text selection dragged out of a field, or
+a tap on a select's own sheet inside, doesn't close it.
+
+The dialog opens on what is marked `autofocus`, else on its first
+control, else on its close button, in every browser. As a sheet it is
+full width at the bottom, at most 85% of the screen high, with a handle
+at its top: dragged down past a quarter of the sheet's height it closes
+it, short of that the sheet springs back. On a touch screen a sheet opens
+on its heading instead, so the keyboard doesn't cover the sheet before
+the reader asks for it. The dialog and the sheet keep clear of the
+screen's safe areas (an iPhone's notch, rounded corners and home
+indicator). The parts `dialog`, `body`, `actions`, `close` and `handle`
+style its pieces.
+
+### Tabs
+
+```html
+<piperun-tabs label="Repository" selected="code">
+  <button slot="tab" value="code" icon="code">Code</button>
+  <button slot="tab" value="pulls" icon="pull-request">Pull requests</button>
+  <section slot="panel" data-tab="code">…</section>
+  <section slot="panel" data-tab="pulls">…</section>
+</piperun-tabs>
+```
+
+The tabs and panels are the caller's; the element gives them their roles,
+shows the selected panel, and moves with the arrow keys (mirrored right
+to left), Home and End. A choice sends `piperun-select`, which a listener
+may cancel to keep the tab. The selected tab is underlined in `--accent`.
+
+The row never wraps and never scrolls up or down. Tabs wider than it
+scroll sideways only, with no scrollbar: an end with more tabs past it
+fades out, and the selected tab is scrolled clear of the fade by moving
+the row alone, never the page.
+
+### QR codes
+
+```html
+<piperun-qr label="Scan to add the account" level="M"></piperun-qr>
+<script>document.querySelector("piperun-qr").value = otpauthURI;</script>
+```
+
+A QR code of its `value`, encoded and drawn in the page, so a secret in it
+never goes to an image service. Dark modules on white with a quiet zone of
+four modules, in both themes and in forced colours, since many phone
+cameras can't read a code drawn light on dark. It is an image named by
+`label`; `level` sets the error correction (`L`, `M`, `Q` or `H`, `M`
+unless set), and its width is the element's (12rem unless set). Set
+`value` as a property: the attribute works too, but leaves the value in
+the page's markup. `qrCode(text, { level, border })` returns the modules
+(`data[y][x]`, true when dark) to draw a code some other way.
 
 ### Busy buttons
 
@@ -195,6 +281,8 @@ its words, so a Hebrew or Japanese name gets its own faces and direction.
 | `look` | `field` (the default, as an input), `button` (as `piperun-button`) or `quiet` (no box until hovered, for bars and menus) |
 | `mono` | sets the labels in the code face, for branches, tags and ids |
 | `breakpoint` | below this width in pixels (768 unless set) the list opens as a sheet |
+| `close-label` | the name of the sheet's close button, in the page's language ("Close" unless set) |
+| `tone` | fills the trigger with a state's colour: `doing`, `done`, `pull-open`, `pull-merged` or `pull-closed`, for a control that changes that state |
 
 It is named as a select is: by a `label` whose `for` names its `id`, a
 `label` around it, `aria-label`, `aria-labelledby`, or a `piperun-field`
@@ -202,7 +290,9 @@ around it, which also gives it its hint, its error and `aria-invalid`.
 The properties `value`, `selectedIndex`, `options` and `selectedOptions`
 work as on a select. Setting `value` from code sends nothing; a value whose
 option isn't there yet is kept until it arrives, so a list that loads later
-still opens on it. `showPicker()` and `close()` open and close the list.
+still opens on it. When the option it shows is replaced, by a list drawn
+again or a stand-in option taken away, it keeps showing that value if the
+new options have it, and a value set from code waits for it otherwise. `showPicker()` and `close()` open and close the list.
 
 It takes part in its form under `name`: the form sends its value, `required`
 and `setCustomValidity()` hold the form back with the browser's message,
@@ -235,15 +325,17 @@ On a fine pointer the list opens under the trigger in the top layer, so no
 there, keeps inside the viewport and moves with the page. Its start edge
 meets the trigger's, right to left too. On a touch screen, or a screen
 narrower than `breakpoint`, the list is a sheet from the bottom of the
-screen, as the menu sheet is, with the select's name at the top, rows 56px
-high and the text at least 16px, so phones don't zoom. The page holds
-still while it is open; a tap outside closes it. Opening moves nothing on
+screen, as the menu sheet is, with a handle and the select's name at the
+top, a close button beside the name, rows 56px high and the text at least
+16px, so phones don't zoom. The page holds still while it is open. A tap
+on the shade that starts and ends there, the close button, a drag down on
+the handle past a quarter of the sheet's height, or Escape closes it. Opening moves nothing on
 the page. Long labels wrap. In forced colours the option under the
 keyboard takes the system's highlight, and under `prefers-reduced-motion`
 the list appears without motion.
 
-The parts `trigger`, `value`, `popup`, `panel`, `filter`, `listbox`,
-`option`, `group-label` and `empty` style its pieces.
+The parts `trigger`, `value`, `popup`, `panel`, `head`, `close`, `handle`,
+`filter`, `listbox`, `option`, `group-label` and `empty` style its pieces.
 
 ### Disclosure
 
@@ -447,6 +539,31 @@ and corners, the focus ring and `--target`, the 44px least height of a
 control. `status.css` holds the page looks: the status set as `.st-*`
 classes, and the native checkboxes and radio buttons (from `controls.css`,
 which it imports). `sideways-ui.css` is all of them in one file.
+
+What a colour means has tokens of its own, in light and dark; pages and
+elements name these rather than the palette:
+
+| Token | Light | Dark | For |
+| --- | --- | --- | --- |
+| `--accent` | `#6a48d7` (5.5:1 on `--bg`, 4.8:1 on `--sel`) | `--grape` (6.8:1) | the focus ring, the selected tab, folders |
+| `--accent-on-bar` | `--grape` (6.9:1) | `--grape` (7.2:1) | the accent on the bar |
+| `--ring`, `--ring-halo` | `--accent`, `--bg` | the same | the focus ring and its halo |
+| `--state-doing`, `--state-done` | `--ask`, `--grape` | the same | an item's state group, filled |
+| `--pull-open`, `--pull-merged`, `--pull-closed` | `--pass`, `--grape`, `--fail` | the same | a pull request's state, filled |
+| `--on-state` | ink | ink | text on those fills (6.6:1 or more) |
+| `--state-edge` | ink | `transparent` | the 2px edge of every filled look |
+
+The fills are under 3:1 against the light page, so on it every filled
+look, a status chip's included, is edged in ink; on the dark page they
+stand out alone. `status.css` has the looks for them: `.st-todo`,
+`.st-doing` and `.st-done` for an item's state group (to do in ink), and
+`.st-pull-open`, `.st-pull-draft`, `.st-pull-merged` and `.st-pull-closed`
+for a pull request's state (a draft in ink), with `piperun-status`
+statuses of the same names (`todo`, `doing`, `done`, `pull-open` and so
+on) that add the state's glyph. `.label-chip` is a label in its own
+colour: set `--label` to any `#rrggbb`, and the chip is a 24% tint of it
+on `--panel`, edged in it, with the text in `--fg` (10.1:1 or more light,
+6.9:1 or more dark, whatever the colour).
 
 Every token name is part of the package's interface: plugins read them, and
 `tokens` lists them so a host can pass a page's values into a sandboxed
