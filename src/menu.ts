@@ -1,8 +1,6 @@
 import { Base, h } from "./base";
 import { iconSVG } from "./icons";
-
-const focusable =
-  'a[href], area[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), piperun-button:not([disabled]), piperun-search, piperun-select:not([disabled])';
+import { focusable } from "./sheet";
 
 // The slots in the order the sheet shows them, which is the focus order.
 const slots = ["places", "primary", "account"] as const;

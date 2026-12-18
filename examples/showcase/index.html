@@ -171,6 +171,39 @@
           </piperun-select>
         </div>
       </section>
+
+      <section id="dialogs">
+        <h2>piperun-dialog</h2>
+        <p class="note">Each closes with Escape, its X or a tap on the shade, except the last, which only its buttons close. The sheet opens from the bottom below 768px or on a touch screen, and closes when its handle is dragged down.</p>
+        <div class="row">
+          <piperun-button data-open="key-dialog">Add a key</piperun-button>
+          <piperun-button data-open="sheet-dialog">Move the item</piperun-button>
+          <piperun-button data-open="secret-dialog">Create a token</piperun-button>
+        </div>
+        <piperun-dialog id="key-dialog" label="Add an SSH key" close-label="Close">
+          <h2>Add an SSH key</h2>
+          <piperun-field label="Title"><input name="title"></piperun-field>
+          <piperun-field label="Key"><textarea name="key" rows="4"></textarea></piperun-field>
+          <piperun-button slot="actions" variant="quiet" data-close>Cancel</piperun-button>
+          <piperun-button slot="actions" variant="primary" data-close value="add">Add the key</piperun-button>
+        </piperun-dialog>
+        <piperun-dialog id="sheet-dialog" label="Move the item to another column with a long name" sheet>
+          <h2>Move the item to another column with a long name</h2>
+          <piperun-field label="Column">
+            <piperun-select close-label="Close">
+              <option>Backlog</option><option>In progress</option><option>In review</option><option>Done</option>
+            </piperun-select>
+          </piperun-field>
+          <p>A long note that makes the sheet taller. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
+          <piperun-button slot="actions" variant="primary" data-close value="move">Move</piperun-button>
+        </piperun-dialog>
+        <piperun-dialog id="secret-dialog" label="Your new token" no-close no-scrim-close>
+          <h2>Your new token</h2>
+          <p>Copy it now: it is shown only once.</p>
+          <input readonly value="spt_0123456789abcdef" class="mono">
+          <piperun-button slot="actions" variant="primary" data-close>I have copied it</piperun-button>
+        </piperun-dialog>
+      </section>
     </main>
   </body>
 </html>

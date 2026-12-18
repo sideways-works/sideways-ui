@@ -74,6 +74,11 @@ export type PiperunElements = {
       open?: boolean;
       label?: string;
       wide?: boolean;
+      "close-label"?: string;
+      "no-close"?: boolean;
+      "no-scrim-close"?: boolean;
+      sheet?: boolean;
+      breakpoint?: number;
       "onpiperun-close"?: (e: CloseEvent) => void;
     }
   >;
@@ -157,6 +162,7 @@ export type PiperunElements = {
       "filter-placeholder"?: string;
       "empty-label"?: string;
       "required-message"?: string;
+      "close-label"?: string;
       form?: string;
       oninput?: (e: Event) => void;
       onchange?: (e: Event) => void;
