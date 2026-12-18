@@ -613,7 +613,7 @@ describe("the interface icons", () => {
     star star-filled eye plus edit trash copy download upload external-link link refresh filter sort menu
     more-vertical check x comment review approve request-changes reply resolve pin archive
     play pause rocket webhook package terminal server cpu chart book calendar clock globe sun moon monitor
-    help info
+    help info wrap panel-left languages
     worker node pipeline build job step trigger schedule cron queue plan retry rerun stop cancel drain
     release upgrade rollout sandbox cache bucket store artifact secret service plugin extension
     metrics logs trace timeline test-report flaky approval ask tenant budget disk graph designer
@@ -662,6 +662,8 @@ describe("the interface icons", () => {
         ?.classList.contains("flip");
     expect(flipped("sign-out")).toBe(true);
     expect(flipped("reply")).toBe(true);
+    expect(flipped("panel-left")).toBe(true);
+    expect(flipped("languages")).toBe(false);
     expect(flipped("bell")).toBe(false);
   });
 

@@ -113,6 +113,7 @@ const directional = new Set<string>([
   "reply",
   "external-link",
   "rollout",
+  "panel-left",
 ]);
 
 const drawn = (name: IconName): HouseName | UIName =>

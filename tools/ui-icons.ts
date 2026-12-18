@@ -71,6 +71,7 @@ const icons: Record<string, string | { from: string; filled: true }> = {
   filter: "funnel",
   sort: "arrow-up-down",
   menu: "menu",
+  "panel-left": "panel-left",
   "more-vertical": "ellipsis-vertical",
   check: "check",
   x: "x",
@@ -82,6 +83,7 @@ const icons: Record<string, string | { from: string; filled: true }> = {
   resolve: "check-check",
   pin: "pin",
   archive: "archive",
+  wrap: "wrap-text",
   // work
   play: "play",
   worker: "server-cog",
@@ -129,6 +131,7 @@ const icons: Record<string, string | { from: string; filled: true }> = {
   calendar: "calendar",
   clock: "clock",
   globe: "globe",
+  languages: "languages",
   sun: "sun",
   moon: "moon",
   monitor: "monitor",

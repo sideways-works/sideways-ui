@@ -36,7 +36,7 @@ That file holds no secret, only the variable, so commit it as it is. Then:
 
 ```sh
 export NODE_AUTH_TOKEN=$(gh auth token)   # needs read:packages
-npm install @sideways-works/sideways-ui@0.6.1 --save-exact
+npm install @sideways-works/sideways-ui@0.6.3 --save-exact
 ```
 
 Locally your GitHub token needs `read:packages` (`gh auth refresh -h
@@ -183,8 +183,9 @@ takes over.
 image with that name. `size` in pixels (16, 20 or 24) wins over the
 `--icon-size` custom property, which wins over the default of 14px. The
 icons that point along the line (`chevron`, `sign-in`, `sign-out`,
-`reply`, `external-link`, `rollout`) mirror in right to left text. Every
-icon draws in `currentColor`.
+`reply`, `external-link`, `rollout`) and `panel-left`, whose panel sits at
+the start of the line, mirror in right to left text. Every icon draws in
+`currentColor`.
 
 The status and file glyphs are the house set, drawn on a 16px grid. The
 rest come from Lucide, with strokes as heavy as the house glyphs' and
@@ -199,11 +200,11 @@ and alias.
 | Places | `home`, `repo`, `code`, `pull-request`, `pull-request-draft`, `pull-request-merged`, `pull-request-closed`, `issue-open`, `issue-closed`, `project`, `board`, `roadmap`, `cycle`, `milestone`, `inbox`, `bell`, `discover`, `gist`, `workspace`, `agent` |
 | Git | `branch`, `tag`, `commit`, `compare`, `history`, `blame`, `merge`, `fork`, `clone` |
 | People and access | `people`, `team`, `user`, `org`, `tenant`, `key`, `token`, `secret`, `shield`, `lock`, `unlock`, `sign-in`, `sign-out`, `settings`, `sliders` |
-| Actions | `star`, `star-filled`, `eye`, `plus`, `edit`, `trash`, `copy`, `download`, `upload`, `external-link`, `link`, `refresh`, `filter`, `sort`, `menu`, `more`, `more-vertical`, `check`, `x`, `search`, `clear`, `chevron`, `comment`, `review`, `approve`, `request-changes`, `reply`, `resolve`, `pin`, `archive` |
+| Actions | `star`, `star-filled`, `eye`, `plus`, `edit`, `trash`, `copy`, `download`, `upload`, `external-link`, `link`, `refresh`, `filter`, `sort`, `menu`, `panel-left`, `more`, `more-vertical`, `check`, `x`, `search`, `clear`, `chevron`, `comment`, `review`, `approve`, `request-changes`, `reply`, `resolve`, `pin`, `archive`, `wrap` |
 | Work | `play`, `worker` (`node`), `pipeline`, `build`, `job`, `step`, `trigger`, `schedule` (`cron`), `queue`, `plan`, `retry`, `rerun`, `cancel`, `drain`, `release` (`upgrade`), `rollout`, `rocket`, `webhook` |
 | Isolation and data | `sandbox`, `cache`, `bucket` (`store`), `artifact`, `package`, `service`, `plugin`, `extension`, `database` |
 | Operations | `terminal`, `server`, `cpu`, `chart`, `metrics`, `logs`, `trace` (`timeline`), `test-report`, `flaky`, `budget` (`disk`), `graph` (`designer`), `network` (`forward`) |
-| Reference and preferences | `book`, `calendar`, `clock`, `globe`, `sun`, `moon`, `monitor`, `help` |
+| Reference and preferences | `book`, `calendar`, `clock`, `globe`, `languages`, `sun`, `moon`, `monitor`, `help` |
 | Files | `folder`, `folder-open`, `file`, `file-code`, `file-text`, `file-image`, `file-pdf`, `file-archive`, `file-lock`, `file-license`, `symlink`, `submodule` |
 
 `<piperun-status status="busy">` is amber with the `busy` hourglass, for
