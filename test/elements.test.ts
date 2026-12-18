@@ -242,6 +242,15 @@ describe("piperun-empty", () => {
       vi.useRealTimers();
     }
   });
+
+  it("sets its loading words in the page's body font, as its empty ones", () => {
+    const el = mount(`<piperun-empty loading>Loading…</piperun-empty>`, "piperun-empty");
+    const fonts = [...(el.shadowRoot?.adoptedStyleSheets ?? [])]
+      .flatMap((s) => [...s.cssRules])
+      .filter((r): r is CSSStyleRule => r instanceof CSSStyleRule)
+      .filter((r) => /loading|(^|[\s,>])p\b/.test(r.selectorText) && r.style.fontFamily);
+    expect(fonts.map((r) => r.cssText)).toEqual([]);
+  });
 });
 
 describe("piperun-button", () => {

@@ -3,7 +3,6 @@ import { Base, h } from "./base";
 const css = `
 :host { display: block; }
 p { padding: 2rem 1.25rem; color: var(--muted); }
-:host([loading]) p { font-family: var(--type-mono); }
 .quiet { visibility: hidden; }
 `;
 
