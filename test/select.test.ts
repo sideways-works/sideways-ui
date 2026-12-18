@@ -469,7 +469,7 @@ describe("piperun-select", () => {
     );
     const [he, ja] = rows(el);
     expect(he?.getAttribute("lang")).toBe("he");
-    expect(he?.getAttribute("dir")).toBe("rtl");
+    expect(he?.querySelector(".label bdi")?.getAttribute("dir")).toBe("rtl");
     expect(ja?.getAttribute("lang")).toBe("ja");
     expect(he?.querySelector(".label")?.classList.contains("mono")).toBe(true);
     const text = trigger(el).querySelector(".text");

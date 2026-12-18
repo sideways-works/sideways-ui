@@ -133,6 +133,13 @@ const labelOf = (o: HTMLOptionElement) => clean(o.getAttribute("label") ?? o.tex
 const disabledOf = (o: HTMLOptionElement) =>
   o.disabled || (o.parentElement instanceof HTMLOptGroupElement && o.parentElement.disabled);
 
+// words is an option's label, in its own direction where it has one, set
+// apart so the row keeps the list's alignment and order.
+const words = (o: HTMLOptionElement, label: string): Node | string => {
+  const dir = o.getAttribute("dir");
+  return dir ? h("bdi", { dir }, label) : label;
+};
+
 // The browser's own words for a required select left empty, in the reader's language.
 function missingMessage(): string {
   const s = document.createElement("select");
@@ -515,7 +522,7 @@ export class PiperunSelect extends Base {
     const description = clean(o.dataset.description ?? "");
     const disabled = disabledOf(o);
     const id = `${this.#id}-o${n}`;
-    const text = h("span", { class: "text" }, h("span", { class: "label" }, label));
+    const text = h("span", { class: "text" }, h("span", { class: "label" }, words(o, label)));
     const el = h("div", { class: "row", part: "option", role: "option", id }, text);
     if (this.hasAttribute("mono")) text.firstElementChild?.classList.add("mono");
     if (description) {
@@ -529,10 +536,8 @@ export class PiperunSelect extends Base {
       i.setAttribute("size", "16");
       el.prepend(i);
     }
-    for (const a of ["lang", "dir"]) {
-      const v = o.getAttribute(a);
-      if (v) el.setAttribute(a, v);
-    }
+    const lang = o.getAttribute("lang");
+    if (lang) el.setAttribute("lang", lang);
     if (disabled) el.setAttribute("aria-disabled", "true");
     const tick = iconSVG("check", 16);
     tick.classList.add("tick");
@@ -580,12 +585,10 @@ export class PiperunSelect extends Base {
         i.setAttribute("size", "16");
         parts.push(i);
       }
-      const text = h("span", { class: "text" }, labelOf(o));
+      const text = h("span", { class: "text" }, words(o, labelOf(o)));
       if (this.hasAttribute("mono")) text.classList.add("mono");
-      for (const a of ["lang", "dir"]) {
-        const v = o.getAttribute(a);
-        if (v) text.setAttribute(a, v);
-      }
+      const lang = o.getAttribute("lang");
+      if (lang) text.setAttribute("lang", lang);
       parts.push(text);
     } else {
       parts.push(
