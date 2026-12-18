@@ -17,6 +17,7 @@ import type {
   PiperunMenuSheet,
   PiperunMenuToggle,
   PiperunPager,
+  PiperunQr,
   PiperunSearch,
   PiperunSelect,
   PiperunSpark,
@@ -26,6 +27,7 @@ import type {
 } from "../index";
 import type { ImageSigner, MarkdownContext, MarkdownLabels } from "../markdown";
 import type { PageEvent } from "../pager";
+import type { QrLevel } from "../qr";
 import type { SelectLook, SelectTone } from "../select";
 import type { SelectEvent } from "../tabs";
 
@@ -130,6 +132,7 @@ export type PiperunElements = {
       "onpiperun-page"?: (e: PageEvent) => void;
     }
   >;
+  "piperun-qr": PiperunProps<PiperunQr, { value?: string; label?: string; level?: QrLevel }>;
   "piperun-search": PiperunProps<
     PiperunSearch,
     {

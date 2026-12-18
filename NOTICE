@@ -32,6 +32,11 @@ Contributors. ISC licence, below. The Lucide icons derived from the
 Feather project are also Copyright (c) 2013-present Cole Bemis, MIT
 licence, below.
 
+The QR code encoder (src/qr.ts) follows Project Nayuki's QR Code
+generator library, https://www.nayuki.io/page/qr-code-generator-library:
+its tables and its steps. Copyright (c) Project Nayuki. MIT licence,
+below.
+
 The logos are trademarks of their owners. They are shown to name a
 file's language or tool, and imply no endorsement.
 
@@ -65,7 +70,8 @@ Lucide's ISC licence:
   ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS
   SOFTWARE.
 
-The MIT licence of devicon, GitHub linguist and Feather:
+The MIT licence of devicon, GitHub linguist, Feather and the QR Code
+generator library:
 
   Permission is hereby granted, free of charge, to any person obtaining a
   copy of this software and associated documentation files (the
