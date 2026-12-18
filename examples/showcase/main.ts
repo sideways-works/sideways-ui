@@ -176,3 +176,11 @@ document.querySelector("#icons")?.append(
     return li;
   }),
 );
+
+// The dialogs' buttons open them.
+for (const b of document.querySelectorAll<HTMLElement>("[data-open]")) {
+  b.addEventListener("click", () => {
+    const d = document.getElementById(b.dataset.open ?? "") as { show?: () => void } | null;
+    d?.show?.();
+  });
+}

@@ -1,5 +1,6 @@
 import { Base, h, upgrade } from "./base";
 import { iconSVG, isIcon } from "./icons";
+import { dragToClose, narrow, onShadeTap } from "./sheet";
 
 const css = `
 :host { display: inline-flex; vertical-align: middle; min-width: 0; max-width: 100%; }
@@ -99,11 +100,26 @@ const css = `
   animation: sheet-in 160ms ease-out;
 }
 @keyframes sheet-in { from { translate: 0 1.5rem; opacity: 0; } }
+.handle { display: none; }
+.pop.sheet .handle {
+  display: flex; flex-shrink: 0; justify-content: center; align-items: center; height: 1.25rem;
+  margin-inline: 3rem; touch-action: none; cursor: grab;
+}
+.handle span { width: 2.5rem; height: 0.3125rem; border-radius: 999px; background: var(--muted); }
 .pop.sheet .head {
-  display: block; flex-shrink: 0; padding: 0.75rem 1rem; font-weight: 700; overflow-wrap: anywhere;
+  display: flex; flex-shrink: 0; align-items: center; gap: 0.5rem;
+  padding-block: 0.25rem; padding-inline: 1rem 0.25rem;
   border-bottom: 2px solid var(--line);
 }
-.pop.sheet .head:empty { display: none; }
+.head .title { flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.head .close {
+  flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
+  width: var(--target, 2.75rem); height: var(--target, 2.75rem);
+  border: 2px solid transparent; background: transparent; color: var(--fg); cursor: pointer;
+}
+.head .close:hover { border-color: var(--fg); }
+.pop.sheet .panel { translate: 0 var(--sheet-drag, 0px); transition: translate 160ms ease-out; }
+.pop.sheet .panel[data-dragging] { transition: none; }
 .pop.sheet .row { min-height: 56px; padding-inline: 1rem; font-size: max(16px, 1rem); }
 .pop.sheet .glabel { padding-inline: 1rem; }
 .pop.sheet .filter input { font-size: max(16px, 1em); }
@@ -119,6 +135,7 @@ const css = `
   .row.active::before { background: HighlightText; }
   .row[aria-disabled="true"] { color: GrayText; }
   .pop.sheet { background: transparent; }
+  .handle span { background: CanvasText; }
 }
 `;
 
@@ -216,7 +233,10 @@ export class PiperunSelect extends Base {
     },
     this.#value,
   );
-  #head = h("div", { class: "head", part: "head", "aria-hidden": "true" });
+  #title = h("span", { class: "title", "aria-hidden": "true" });
+  #close = h("button", { class: "close", part: "close", type: "button", tabindex: "-1" });
+  #head = h("div", { class: "head", part: "head" }, this.#title, this.#close);
+  #handle = h("div", { class: "handle", part: "handle", "aria-hidden": "true" }, h("span"));
   #input = h("input", {
     type: "search",
     role: "combobox",
@@ -239,7 +259,15 @@ export class PiperunSelect extends Base {
   #pop = h(
     "div",
     { class: "pop", part: "popup", popover: "manual" },
-    h("div", { class: "panel", part: "panel" }, this.#head, this.#filter, this.#list, this.#none),
+    h(
+      "div",
+      { class: "panel", part: "panel" },
+      this.#handle,
+      this.#head,
+      this.#filter,
+      this.#list,
+      this.#none,
+    ),
   );
   #internals: ElementInternals | null = null;
   #rows: Row[] = [];
@@ -291,7 +319,7 @@ export class PiperunSelect extends Base {
       if (this.#open) this.close();
       // A tap opening the sheet leaves the filter alone, so the phone's
       // keyboard doesn't cover the list; a tap on the filter brings it.
-      else this.#show(!(this.#narrow() && this.#pointer === "touch"));
+      else this.#show(!(narrow(this) && this.#pointer === "touch"));
       this.#pointer = "";
     });
     this.#trigger.addEventListener("keydown", (e) => this.#key(e, false));
@@ -312,10 +340,23 @@ export class PiperunSelect extends Base {
       const row = this.#rowOf(e);
       if (row && !row.disabled) this.#activate(this.#rows.indexOf(row), false);
     });
-    // A tap on the sheet's shade closes it.
-    this.#pop.addEventListener("click", (e) => {
-      if (e.target === this.#pop) this.close();
-    });
+    // A tap on the sheet's shade, its close button or a drag down on its
+    // handle closes it; the focus stays on the trigger.
+    const panel = this.#pop.firstElementChild as HTMLElement;
+    onShadeTap(
+      this.#pop,
+      () => panel,
+      () => this.#dismiss(),
+    );
+    this.#close.append(iconSVG("x", 20));
+    this.#close.addEventListener("pointerdown", (e) => e.preventDefault());
+    this.#close.addEventListener("click", () => this.#dismiss());
+    dragToClose(
+      this.#handle,
+      panel,
+      () => this.#dismiss(),
+      () => this.#sheet,
+    );
     this.addEventListener("focusout", (e) => {
       const to = e.relatedTarget;
       if (this.#open && !(to instanceof Node && (to === this || this.contains(to)))) {
@@ -439,6 +480,12 @@ export class PiperunSelect extends Base {
   // on the trigger if it was in the list's filter.
   close(): void {
     this.#hide(true);
+  }
+
+  // dismiss closes the list from its sheet, and leaves the focus on the trigger.
+  #dismiss(): void {
+    this.#hide(false);
+    this.#trigger.focus({ preventScroll: true });
   }
 
   override focus(options?: FocusOptions): void {
@@ -675,7 +722,7 @@ export class PiperunSelect extends Base {
       if (name) el.setAttribute("aria-label", name);
       else el.removeAttribute("aria-label");
     }
-    this.#head.textContent = name;
+    this.#title.textContent = name;
     const filter = this.getAttribute("filter-label") || name;
     if (filter) this.#input.setAttribute("aria-label", filter);
     else this.#input.removeAttribute("aria-label");
@@ -755,7 +802,8 @@ export class PiperunSelect extends Base {
     if (this.#open || !this.isConnected) return;
     this.#name();
     this.#open = true;
-    this.#sheet = this.#narrow();
+    this.#sheet = narrow(this);
+    this.#close.setAttribute("aria-label", this.getAttribute("close-label") || "Close");
     this.#pop.classList.toggle("sheet", this.#sheet);
     const searchable = this.hasAttribute("searchable");
     this.#filter.hidden = !searchable;
@@ -804,20 +852,11 @@ export class PiperunSelect extends Base {
     this.#apply();
   }
 
-  // narrow is a touch screen, or a screen narrower than breakpoint (768
-  // pixels unless set), as the menu sheet has it: the list opens as a sheet.
-  #narrow(): boolean {
-    const v = Number(this.getAttribute("breakpoint") ?? Number.NaN);
-    const bp = Number.isFinite(v) && v > 0 ? v : 768;
-    const coarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
-    return coarse || window.innerWidth < bp;
-  }
-
   #onMove = (e: Event): void => {
     // Scrolling the list itself moves nothing.
     if (e.type === "scroll" && e.composedPath().includes(this.#list)) return;
     if (!this.#open) return;
-    if (this.#narrow() !== this.#sheet) {
+    if (narrow(this) !== this.#sheet) {
       this.#hide(false);
       return;
     }

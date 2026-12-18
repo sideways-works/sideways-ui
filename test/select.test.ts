@@ -116,6 +116,14 @@ function key(target: HTMLElement, name: string, init: KeyboardEventInit = {}): K
   return e;
 }
 
+// tap presses and lets go on target at y, as a finger does.
+function tap(target: HTMLElement, y: number): void {
+  target.dispatchEvent(
+    new PointerEvent("pointerdown", { bubbles: true, composed: true, clientY: y }),
+  );
+  target.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, clientY: y }));
+}
+
 function events(el: Select): string[] {
   const seen: string[] = [];
   el.addEventListener("input", () => seen.push(`input:${el.value}`));
@@ -531,12 +539,59 @@ describe("piperun-select", () => {
     trigger(el).click();
     const pop = root(el).querySelector(".pop");
     expect(pop?.classList.contains("sheet")).toBe(true);
-    expect(root(el).querySelector(".head")?.textContent).toBe("Branch");
+    expect(root(el).querySelector(".head .title")?.textContent).toBe("Branch");
     expect(document.documentElement.style.overflow).toBe("hidden");
     // A tap on the shade closes it.
-    (pop as HTMLElement).click();
+    tap(pop as HTMLElement, 100);
     expect(shown(el)).toBe(false);
     expect(document.documentElement.style.overflow).toBe("");
+  });
+
+  it("closes its sheet only for a tap that starts and ends on the shade", async () => {
+    const el = await mount('breakpoint="4000"');
+    trigger(el).click();
+    const pop = root(el).querySelector(".pop") as HTMLElement;
+    const panel = root(el).querySelector(".panel") as HTMLElement;
+    panel.getBoundingClientRect = () => new DOMRect(0, 400, 390, 400);
+    // A press in the sheet, let go on the shade, as a selection dragged out.
+    panel.dispatchEvent(
+      new PointerEvent("pointerdown", { bubbles: true, composed: true, clientY: 500 }),
+    );
+    pop.dispatchEvent(new MouseEvent("click", { bubbles: true, clientY: 100 }));
+    expect(shown(el)).toBe(true);
+    tap(pop, 100);
+    expect(shown(el)).toBe(false);
+  });
+
+  it("closes its sheet with a named close button, keeping the focus on the trigger", async () => {
+    const el = await mount('breakpoint="4000" close-label="Schließen"');
+    trigger(el).focus();
+    trigger(el).click();
+    const close = root(el).querySelector<HTMLButtonElement>(".head .close") as HTMLButtonElement;
+    expect(close.getAttribute("aria-label")).toBe("Schließen");
+    expect(close.tabIndex).toBe(-1);
+    close.click();
+    expect(shown(el)).toBe(false);
+    expect(root(el).activeElement).toBe(trigger(el));
+  });
+
+  it("closes its sheet when its handle is dragged down past a quarter, not short of it", async () => {
+    const el = await mount('breakpoint="4000"');
+    trigger(el).click();
+    const handle = root(el).querySelector(".handle") as HTMLElement;
+    const panel = root(el).querySelector(".panel") as HTMLElement;
+    panel.getBoundingClientRect = () => new DOMRect(0, 400, 390, 400);
+    const drag = (to: number) => {
+      handle.dispatchEvent(new PointerEvent("pointerdown", { clientY: 400, button: 0 }));
+      handle.dispatchEvent(new PointerEvent("pointermove", { clientY: to }));
+      expect(panel.style.getPropertyValue("--sheet-drag")).toBe(`${to - 400}px`);
+      handle.dispatchEvent(new PointerEvent("pointerup", { clientY: to }));
+    };
+    drag(480);
+    expect(shown(el)).toBe(true);
+    expect(panel.style.getPropertyValue("--sheet-drag")).toBe("");
+    drag(520);
+    expect(shown(el)).toBe(false);
   });
 
   it("opens anchored to the trigger on a wide screen", async () => {

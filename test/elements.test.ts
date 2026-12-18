@@ -470,6 +470,165 @@ describe("piperun-dialog", () => {
     expect(await closed).toBe("yes");
     expect(el.open).toBe(false);
   });
+
+  const parts = (el: Element) => {
+    const dialog = shadow(el).querySelector("dialog") as HTMLDialogElement;
+    const close = shadow(el).querySelector<HTMLButtonElement>("button.close") as HTMLButtonElement;
+    const handle = shadow(el).querySelector<HTMLElement>(".handle") as HTMLElement;
+    return { dialog, close, handle };
+  };
+
+  it("has a close button at its end, named in the page's words, last to focus", () => {
+    const el = mount(
+      `<piperun-dialog label="Rename" close-label="Fermer"><h2>Rename</h2><input></piperun-dialog>`,
+      "piperun-dialog",
+    );
+    const { dialog, close } = parts(el);
+    expect(close.getAttribute("aria-label")).toBe("Fermer");
+    expect(close.hidden).toBe(false);
+    expect(dialog.lastElementChild).toBe(close);
+    el.removeAttribute("close-label");
+    expect(close.getAttribute("aria-label")).toBe("Close");
+    el.show();
+    const closed = vi.fn();
+    el.addEventListener("piperun-close", (e) => closed((e as CustomEvent).detail.returnValue));
+    close.click();
+    expect(el.open).toBe(false);
+    expect(closed).toHaveBeenCalledWith("");
+  });
+
+  it("leaves the close button out for a dialog that must be answered", () => {
+    const el = mount(`<piperun-dialog no-close><p>Sure?</p></piperun-dialog>`, "piperun-dialog");
+    expect(parts(el).close.hidden).toBe(true);
+  });
+
+  // tap presses and lets go on the dialog's shade at (x, y), the dialog's
+  // box being 100 to 300 both ways.
+  const tap = (dialog: HTMLElement, down: [number, number], up = down) => {
+    dialog.getBoundingClientRect = () => new DOMRect(100, 100, 200, 200);
+    dialog.dispatchEvent(
+      new PointerEvent("pointerdown", { bubbles: true, clientX: down[0], clientY: down[1] }),
+    );
+    dialog.dispatchEvent(
+      new MouseEvent("click", { bubbles: true, clientX: up[0], clientY: up[1] }),
+    );
+  };
+
+  it("closes on a tap on the shade that starts and ends outside its box", () => {
+    const el = mount(`<piperun-dialog><p>Sure?</p></piperun-dialog>`, "piperun-dialog");
+    el.show();
+    const { dialog } = parts(el);
+    tap(dialog, [200, 200], [20, 20]);
+    expect(el.open).toBe(true);
+    tap(dialog, [20, 20], [200, 200]);
+    expect(el.open).toBe(true);
+    // A press on the content inside isn't the shade's.
+    const p = el.querySelector("p") as HTMLElement;
+    p.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, composed: true }));
+    dialog.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 20, clientY: 20 }));
+    expect(el.open).toBe(true);
+    tap(dialog, [20, 20]);
+    expect(el.open).toBe(false);
+  });
+
+  it("stays open on a tap on the shade with no-scrim-close", () => {
+    const el = mount(
+      `<piperun-dialog no-scrim-close><p>Your token</p></piperun-dialog>`,
+      "piperun-dialog",
+    );
+    el.show();
+    tap(parts(el).dialog, [20, 20]);
+    expect(el.open).toBe(true);
+  });
+
+  it("opens on its first control, the one marked autofocus, or else its close button", () => {
+    let el = mount(
+      `<piperun-dialog><h2>Add a key</h2><p>Paste it</p><div><input id="title"><textarea></textarea></div><button slot="actions">Add</button></piperun-dialog>`,
+      "piperun-dialog",
+    );
+    (document.body.appendChild(document.createElement("button")) as HTMLElement).focus();
+    el.show();
+    expect(document.activeElement?.id).toBe("title");
+    el = mount(
+      `<piperun-dialog><input id="a"><input id="b" autofocus></piperun-dialog>`,
+      "piperun-dialog",
+    );
+    el.show();
+    expect(document.activeElement?.id).toBe("b");
+    el = mount(`<piperun-dialog><p>Saved</p></piperun-dialog>`, "piperun-dialog");
+    el.show();
+    expect(shadow(el).activeElement).toBe(parts(el).close);
+  });
+
+  it("opens as a sheet on a narrow screen, on its heading on a touch screen", () => {
+    const touch = vi.spyOn(window, "matchMedia").mockImplementation(
+      (q: string) =>
+        ({
+          matches: q.includes("coarse"),
+          media: q,
+          addEventListener() {},
+          removeEventListener() {},
+        }) as unknown as MediaQueryList,
+    );
+    const el = mount(
+      `<piperun-dialog sheet><h2>Move</h2><input></piperun-dialog>`,
+      "piperun-dialog",
+    );
+    el.show();
+    expect(parts(el).dialog.classList.contains("sheet")).toBe(true);
+    const h2 = el.querySelector("h2") as HTMLElement;
+    expect(document.activeElement).toBe(h2);
+    expect(h2.getAttribute("tabindex")).toBe("-1");
+    touch.mockRestore();
+
+    const wide = mount(`<piperun-dialog sheet><input></piperun-dialog>`, "piperun-dialog");
+    wide.show();
+    expect(parts(wide).dialog.classList.contains("sheet")).toBe(false);
+    const plain = mount(
+      `<piperun-dialog breakpoint="4000"><input></piperun-dialog>`,
+      "piperun-dialog",
+    );
+    plain.show();
+    expect(parts(plain).dialog.classList.contains("sheet")).toBe(false);
+  });
+
+  it("closes a sheet dragged down by its handle past a quarter of its height", () => {
+    const el = mount(
+      `<piperun-dialog sheet breakpoint="4000"><h2>Move</h2></piperun-dialog>`,
+      "piperun-dialog",
+    );
+    el.show();
+    const { dialog, handle } = parts(el);
+    dialog.getBoundingClientRect = () => new DOMRect(0, 400, 390, 400);
+    const drag = (to: number) => {
+      handle.dispatchEvent(new PointerEvent("pointerdown", { clientY: 400, button: 0 }));
+      handle.dispatchEvent(new PointerEvent("pointermove", { clientY: to }));
+      expect(dialog.style.getPropertyValue("--sheet-drag")).toBe(`${to - 400}px`);
+      handle.dispatchEvent(new PointerEvent("pointerup", { clientY: to }));
+    };
+    drag(490);
+    expect(el.open).toBe(true);
+    expect(dialog.style.getPropertyValue("--sheet-drag")).toBe("");
+    drag(510);
+    expect(el.open).toBe(false);
+
+    el.setAttribute("no-close", "");
+    el.show();
+    handle.dispatchEvent(new PointerEvent("pointerdown", { clientY: 400, button: 0 }));
+    handle.dispatchEvent(new PointerEvent("pointermove", { clientY: 700 }));
+    handle.dispatchEvent(new PointerEvent("pointerup", { clientY: 700 }));
+    expect(el.open).toBe(true);
+  });
+
+  it("keeps clear of the screen's safe areas", async () => {
+    const { readFileSync } = await import("node:fs");
+    const source = readFileSync(`${import.meta.dirname}/../src/dialog.ts`, "utf8");
+    expect(source).toMatch(/padding-bottom: calc\(1\.5rem \+ \$\{safe\.bottom\}\);/);
+    expect(source).toMatch(
+      /max-height: calc\(100dvh - 2rem - \$\{safe.top\} - \$\{safe.bottom\}\)/,
+    );
+    expect(source).toContain('bottom: "env(safe-area-inset-bottom, 0px)"');
+  });
 });
 
 describe("piperun-tabs", () => {
