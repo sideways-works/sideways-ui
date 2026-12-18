@@ -25,10 +25,32 @@ tools/file-icons.ts) draw on these sources:
   colours, toned for contrast). Copyright (c) 2017 GitHub, Inc. MIT
   licence, below.
 
+The interface icons (src/generated/ui-icons.ts, written by
+tools/ui-icons.ts) are drawn from Lucide 1.94.0, https://lucide.dev,
+restroked to the house weight. Copyright (c) 2026 Lucide Icons and
+Contributors. ISC licence, below. The Lucide icons derived from the
+Feather project are also Copyright (c) 2013-present Cole Bemis, MIT
+licence, below.
+
 The logos are trademarks of their owners. They are shown to name a
 file's language or tool, and imply no endorsement.
 
-The MIT licence of devicon and of GitHub linguist:
+Lucide's ISC licence:
+
+  Permission to use, copy, modify, and/or distribute this software for
+  any purpose with or without fee is hereby granted, provided that the
+  above copyright notice and this permission notice appear in all copies.
+
+  THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL
+  WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED
+  WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR
+  BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR
+  ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
+  WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+  ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS
+  SOFTWARE.
+
+The MIT licence of devicon, GitHub linguist and Feather:
 
   Permission is hereby granted, free of charge, to any person obtaining a
   copy of this software and associated documentation files (the

@@ -22,7 +22,7 @@ export type { Line, ZoomEvent } from "./chart";
 export { copyText } from "./clipboard";
 export type { CloseEvent } from "./dialog";
 export { type FileIcon, type FileKind, fileIcon } from "./file-icon";
-export { type IconName, iconNames } from "./icons";
+export { flips, type IconName, iconAliases, iconNames } from "./icons";
 export { type Look, look, statuses, succeeded } from "./looks";
 export {
   type Forge,

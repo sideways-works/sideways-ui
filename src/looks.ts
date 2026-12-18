@@ -15,6 +15,8 @@ const looks: Record<string, Look> = {
   running: { cls: "st-run", icon: "run" },
   expanding: { cls: "st-run", icon: "run" },
   waiting: { cls: "st-wait", icon: "wait" },
+  // Taken and working, such as a worker running a job: amber, apart from running's stripes.
+  busy: { cls: "st-busy", icon: "busy" },
   asks: { cls: "st-ask", icon: "ask" },
   // Open and waiting on nobody, such as an open pull request.
   open: { cls: "st-open", icon: "open" },

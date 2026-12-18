@@ -52,6 +52,7 @@
     "test": "vitest run",
     "showcase": "vite --open /examples/showcase/",
     "file-icons": "node tools/file-icons.ts && biome format --write src/generated",
+    "ui-icons": "node tools/ui-icons.ts && biome format --write src/generated",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "biome check . && tsc --noEmit -p tsconfig.json && tools/whitespace.sh",
     "format": "biome check --write .",

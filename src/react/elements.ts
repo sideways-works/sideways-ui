@@ -40,6 +40,8 @@ export type PiperunElements = {
       type?: "button" | "submit" | "reset";
       disabled?: boolean;
       pressed?: boolean | null;
+      icon?: IconName;
+      label?: string;
     }
   >;
   "piperun-chart": PiperunProps<
@@ -79,7 +81,7 @@ export type PiperunElements = {
     PiperunFileIcon,
     { name?: string; type?: FileKind; open?: boolean; size?: number }
   >;
-  "piperun-icon": PiperunProps<PiperunIcon, { name?: IconName; size?: number }>;
+  "piperun-icon": PiperunProps<PiperunIcon, { name?: IconName; size?: number; label?: string }>;
   "piperun-markdown": PiperunProps<
     PiperunMarkdown,
     {

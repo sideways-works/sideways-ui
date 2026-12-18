@@ -35,6 +35,11 @@
   background: repeating-linear-gradient(135deg, var(--run) 0 8px, var(--run-2) 8px 16px);
   color: var(--on-status);
 }
+.st-busy,
+:host([look="busy"]) {
+  background: var(--warn);
+  color: var(--on-status);
+}
 .st-wait,
 :host([look="wait"]) {
   background: transparent;

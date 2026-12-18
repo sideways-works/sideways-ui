@@ -36,7 +36,7 @@ That file holds no secret, only the variable, so commit it as it is. Then:
 
 ```sh
 export NODE_AUTH_TOKEN=$(gh auth token)   # needs read:packages
-npm install @sideways-works/sideways-ui@0.5.0 --save-exact
+npm install @sideways-works/sideways-ui@0.6.0 --save-exact
 ```
 
 Locally your GitHub token needs `read:packages` (`gh auth refresh -h
@@ -81,7 +81,8 @@ classes and their `piperun-*` events, since pages and plugins already use
 them.
 
 The module also exports the helpers that go with them: `look` and
-`statuses` for the status set, `iconNames`, `fileIcon`, `copyText`,
+`statuses` for the status set, `iconNames`, `iconAliases`, `flips`,
+`fileIcon`, `copyText`,
 `forgeOf` and `fetchSigner` for markdown, and `tokens`, the names of every
 custom property in the tokens.
 
@@ -133,12 +134,50 @@ parts `summary` and `body` style the row and the content.
 
 ### Icons and file icons
 
-`<piperun-icon name="folder" size="16">` draws the house icons, all
-`iconNames`: the statuses, `search`, `clear` and `chevron`, and for code
-browsing `folder`, `folder-open`, `file`, `file-code`, `file-text`,
-`file-image`, `file-pdf`, `file-archive`, `file-lock`, `file-license`,
-`symlink`, `submodule` and `database`. They are 16px strokes in
-`currentColor`, and decorative: the word beside them carries the meaning.
+```html
+<piperun-icon name="branch" size="16"></piperun-icon>
+<piperun-icon name="bell" size="20" label="Notifications"></piperun-icon>
+```
+
+`<piperun-icon>` draws one icon from the set below. It is decorative
+(hidden from screen readers) unless it has a `label`, which makes it an
+image with that name. `size` in pixels (16, 20 or 24) wins over the
+`--icon-size` custom property, which wins over the default of 14px. The
+icons that point along the line (`chevron`, `sign-in`, `sign-out`,
+`reply`, `external-link`, `rollout`) mirror in right to left text. Every
+icon draws in `currentColor`.
+
+The status and file glyphs are the house set, drawn on a 16px grid. The
+rest come from Lucide, with strokes as heavy as the house glyphs' and
+square ends, so the two read as one family. A name keeps its meaning when
+its drawing changes. An alias draws the same as its name, and
+`iconAliases` maps each alias to its name. `iconNames` lists every name
+and alias.
+
+| Group | Names (aliases in brackets) |
+| --- | --- |
+| Status | `pass` (`success`), `fail`, `run`, `wait`, `lost`, `err` (`error`), `warn` (`warning`), `ask` (`approval`), `open`, `pause`, `skip`, `stop`, `busy`, `info` |
+| Places | `home`, `repo`, `code`, `pull-request`, `pull-request-draft`, `pull-request-merged`, `pull-request-closed`, `issue-open`, `issue-closed`, `project`, `board`, `roadmap`, `cycle`, `milestone`, `inbox`, `bell`, `discover`, `gist`, `workspace`, `agent` |
+| Git | `branch`, `tag`, `commit`, `compare`, `history`, `blame`, `merge`, `fork`, `clone` |
+| People and access | `people`, `team`, `user`, `org`, `tenant`, `key`, `token`, `secret`, `shield`, `lock`, `unlock`, `sign-in`, `sign-out`, `settings`, `sliders` |
+| Actions | `star`, `star-filled`, `eye`, `plus`, `edit`, `trash`, `copy`, `download`, `upload`, `external-link`, `link`, `refresh`, `filter`, `sort`, `menu`, `more`, `more-vertical`, `check`, `x`, `search`, `clear`, `chevron`, `comment`, `review`, `approve`, `request-changes`, `reply`, `resolve`, `pin`, `archive` |
+| Work | `play`, `worker` (`node`), `pipeline`, `build`, `job`, `step`, `trigger`, `schedule` (`cron`), `queue`, `plan`, `retry`, `rerun`, `cancel`, `drain`, `release` (`upgrade`), `rollout`, `rocket`, `webhook` |
+| Isolation and data | `sandbox`, `cache`, `bucket` (`store`), `artifact`, `package`, `service`, `plugin`, `extension`, `database` |
+| Operations | `terminal`, `server`, `cpu`, `chart`, `metrics`, `logs`, `trace` (`timeline`), `test-report`, `flaky`, `budget` (`disk`), `graph` (`designer`), `network` (`forward`) |
+| Reference and preferences | `book`, `calendar`, `clock`, `globe`, `sun`, `moon`, `monitor`, `help` |
+| Files | `folder`, `folder-open`, `file`, `file-code`, `file-text`, `file-image`, `file-pdf`, `file-archive`, `file-lock`, `file-license`, `symlink`, `submodule` |
+
+`<piperun-status status="busy">` is amber with the `busy` hourglass, for
+a worker that is taken; `.st-busy` is its class for pages.
+
+`piperun-button` and the tabs take an icon too. `<piperun-button
+icon="plus">New</piperun-button>` puts it before the label. With no label
+it is a square icon button, and its `label` attribute, which it then needs,
+is its accessible name: `<piperun-button icon="settings"
+label="Settings"></piperun-button>`. In `piperun-tabs`, a tab's `icon`
+attribute (or `data-icon`, where JSX types a plain button) puts the icon
+before the tab's text. A tab with only an icon carries its own
+`aria-label`.
 
 `<piperun-file-icon name="cmd/main.go">` picks the icon for a file tree's
 entry from its name or path. It tries the whole file name first
@@ -272,12 +311,14 @@ npm test            # Vitest (happy-dom)
 npm run build       # dist/ and markdown.vite.js
 npm run showcase    # every element, with theme, direction and text size switches
 npm run file-icons  # the file icons and language colours again, from their sources
+npm run ui-icons    # the interface icons again, from Lucide
 ```
 
 The showcase at `examples/showcase/` renders the elements from source.
 The file icons and language colours in `src/generated/` are written by
 `tools/file-icons.ts` from pinned versions of Simple Icons, devicon and
-GitHub linguist. NOTICE names each source and its licence.
+GitHub linguist, and the interface icons by `tools/ui-icons.ts` from
+Lucide. NOTICE names each source and its licence.
 
 Commit messages are one conventional subject line (`type(scope)?:
 summary`) of at most 72 characters, with nothing after it.

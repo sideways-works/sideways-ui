@@ -2,7 +2,7 @@
 // text size: npm run showcase.
 import "../../src/index";
 import { languageColors } from "../../src/generated/languages";
-import { iconNames } from "../../src/index";
+import { iconAliases, iconNames } from "../../src/index";
 
 const switches = document.querySelector<HTMLFormElement>(".switches");
 const root = document.documentElement;
@@ -154,8 +154,9 @@ document.querySelector("#icons")?.append(
     const li = document.createElement("li");
     const el = document.createElement("piperun-icon");
     el.name = name;
-    el.size = 16;
-    li.append(el, name);
+    el.size = 20;
+    const alias = iconAliases[name];
+    li.append(el, alias ? `${name} (${alias})` : name);
     return li;
   }),
 );

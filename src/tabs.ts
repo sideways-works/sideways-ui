@@ -7,7 +7,8 @@ const css = `
   padding-inline: 0.75rem; overflow-x: auto;
 }
 ::slotted([slot="tab"]) {
-  margin: 0 0 -2px; min-height: var(--target, 2.75rem); border: 0 solid transparent; border-bottom-width: 3px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem;
+  min-width: var(--target, 2.75rem); margin: 0 0 -2px; min-height: var(--target, 2.75rem); border: 0 solid transparent; border-bottom-width: 3px;
   background: transparent; padding-inline: 0.5rem; font: inherit; font-size: 13.5px;
   font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap;
 }
@@ -26,7 +27,9 @@ let next = 0;
 // Tabs and panels are the caller's; the element gives them their roles,
 // shows the selected panel and moves with the arrow keys (mirrored right
 // to left), Home and End. A choice sends piperun-select with the tab's
-// value; unless cancelled, the element shows it.
+// value; unless cancelled, the element shows it. A tab's icon (or
+// data-icon) attribute puts that icon before its label; a tab with only an
+// icon needs its own aria-label.
 export class PiperunTabs extends Base {
   static observedAttributes = ["selected", "label"];
   #list = h("div", { role: "tablist", part: "tablist" }, h("slot", { name: "tab" }));
@@ -105,6 +108,7 @@ export class PiperunTabs extends Base {
       set(t, "role", "tab");
       set(t, "aria-selected", String(on));
       set(t, "tabindex", on ? "0" : "-1");
+      tabIcon(t);
     });
     this.panels.forEach((p, i) => {
       if (!p.id) p.id = `${this.#id}-panel-${i}`;
@@ -124,6 +128,23 @@ export class PiperunTabs extends Base {
 
 function value(t: HTMLElement | undefined): string {
   return t?.getAttribute("value") ?? t?.dataset.tab ?? t?.textContent?.trim() ?? "";
+}
+
+// tabIcon keeps a tab's icon, the tab's first child, in step with its attribute.
+function tabIcon(t: HTMLElement): void {
+  const name = t.getAttribute("icon") ?? t.dataset.icon ?? "";
+  let icon = t.querySelector<HTMLElement>(":scope > piperun-icon[data-tab-icon]");
+  if (!name) {
+    icon?.remove();
+    return;
+  }
+  if (!icon) {
+    icon = document.createElement("piperun-icon");
+    icon.dataset.tabIcon = "";
+    icon.setAttribute("size", "16");
+    t.prepend(icon);
+  }
+  set(icon, "name", name);
 }
 
 function set(el: Element, name: string, v: string): void {

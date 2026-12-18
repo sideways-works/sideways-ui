@@ -1,6 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { upgrade } from "../src/base";
-import { define, elements, fileIcon, iconNames, PiperunTable, tokens } from "../src/index";
+import {
+  define,
+  elements,
+  fileIcon,
+  iconAliases,
+  iconNames,
+  PiperunTable,
+  tokens,
+} from "../src/index";
 
 const shadow = (el: Element) => {
   if (!el.shadowRoot) throw new Error(`${el.localName} has no shadow root`);
@@ -593,5 +601,108 @@ describe("file icons", () => {
       expect(ratio(light, "#fffaf1")).toBeGreaterThanOrEqual(3);
       expect(ratio(dark, "#211e1b")).toBeGreaterThanOrEqual(3);
     }
+  });
+});
+
+describe("the interface icons", () => {
+  const asked =
+    `home repo code pull-request pull-request-draft pull-request-merged pull-request-closed
+    issue-open issue-closed project board roadmap cycle milestone inbox bell discover gist workspace agent
+    branch tag commit compare history blame merge fork clone
+    people team user org key token shield lock unlock sign-in sign-out settings sliders
+    star star-filled eye plus edit trash copy download upload external-link link refresh filter sort menu
+    more-vertical check x comment review approve request-changes reply resolve pin archive
+    play pause rocket webhook package terminal server cpu chart book calendar clock globe sun moon monitor
+    help info
+    worker node pipeline build job step trigger schedule cron queue plan retry rerun stop cancel drain
+    release upgrade rollout sandbox cache bucket store artifact secret service plugin extension
+    metrics logs trace timeline test-report flaky approval ask tenant budget disk graph designer
+    network forward busy success warning error`.split(/\s+/);
+
+  it("has every name asked for, each drawn", () => {
+    for (const name of asked) {
+      expect(iconNames, name).toContain(name);
+      const el = mount(`<piperun-icon name="${name}"></piperun-icon>`, "piperun-icon");
+      expect(shadow(el).querySelector("svg")?.children.length, name).toBeGreaterThan(0);
+    }
+  });
+
+  it("draws an alias as the name it stands for", () => {
+    const draw = (name: string) =>
+      shadow(mount(`<piperun-icon name="${name}"></piperun-icon>`, "piperun-icon")).querySelector(
+        "svg",
+      )?.innerHTML;
+    for (const [alias, name] of Object.entries(iconAliases))
+      expect(draw(alias), alias).toBe(draw(name));
+    expect(iconAliases.node).toBe("worker");
+    expect(iconAliases.ask).toBeUndefined();
+  });
+
+  it("is decorative unless labelled", () => {
+    const el = mount(`<piperun-icon name="bell"></piperun-icon>`, "piperun-icon");
+    expect(el.hasAttribute("role")).toBe(false);
+    expect(shadow(el).querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+    el.label = "Notifications";
+    expect(el.getAttribute("role")).toBe("img");
+    expect(el.getAttribute("aria-label")).toBe("Notifications");
+  });
+
+  it("takes its size from the attribute, else --icon-size, else 14px", () => {
+    const el = mount(`<piperun-icon name="bell"></piperun-icon>`, "piperun-icon");
+    const size = () => shadow(el).querySelector("svg")?.style.getPropertyValue("--size");
+    expect(size()).toBe("var(--icon-size, 14px)");
+    el.size = 24;
+    expect(size()).toBe("24px");
+  });
+
+  it("mirrors the icons that point along the line", () => {
+    const flipped = (name: string) =>
+      shadow(mount(`<piperun-icon name="${name}"></piperun-icon>`, "piperun-icon"))
+        .querySelector("svg")
+        ?.classList.contains("flip");
+    expect(flipped("sign-out")).toBe(true);
+    expect(flipped("reply")).toBe(true);
+    expect(flipped("bell")).toBe(false);
+  });
+
+  it("gives busy workers their amber status", () => {
+    const el = mount(`<piperun-status status="busy">Busy</piperun-status>`, "piperun-status");
+    expect(el.getAttribute("look")).toBe("busy");
+  });
+});
+
+describe("icons in buttons and tabs", () => {
+  it("puts an icon before a button's label, or names an icon button by its label", async () => {
+    const el = mount(
+      `<piperun-button icon="plus" label="New">New</piperun-button>`,
+      "piperun-button",
+    );
+    await new Promise((r) => setTimeout(r));
+    const button = shadow(el).querySelector("button") as HTMLButtonElement;
+    expect(button.firstElementChild?.getAttribute("name")).toBe("plus");
+    expect(button.classList.contains("only")).toBe(false);
+    expect(button.hasAttribute("aria-label")).toBe(false);
+
+    el.textContent = "";
+    await new Promise((r) => setTimeout(r));
+    expect(button.classList.contains("only")).toBe(true);
+    expect(button.getAttribute("aria-label")).toBe("New");
+
+    el.removeAttribute("icon");
+    expect((button.firstElementChild as HTMLElement).hidden).toBe(true);
+  });
+
+  it("puts a tab's icon before its label", () => {
+    const el = mount(
+      `<piperun-tabs label="Repository"><button slot="tab" value="code" icon="code">Code</button>
+       <button slot="tab" value="issues" data-icon="issue-open" aria-label="Issues"></button>
+       <div slot="panel" data-tab="code">1</div><div slot="panel" data-tab="issues">2</div></piperun-tabs>`,
+      "piperun-tabs",
+    );
+    const [code, issues] = el.tabs;
+    expect(code?.firstElementChild?.getAttribute("name")).toBe("code");
+    expect(code?.textContent?.trim()).toBe("Code");
+    expect(el.selected).toBe("code");
+    expect(issues?.firstElementChild?.getAttribute("name")).toBe("issue-open");
   });
 });

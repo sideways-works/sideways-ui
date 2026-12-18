@@ -51,21 +51,46 @@
 
       <section>
         <h2>piperun-icon</h2>
+        <p class="note">Every name at 20px; an alias names what it draws in brackets.</p>
+        <div class="row sizes">
+          <piperun-icon name="branch" size="16"></piperun-icon>
+          <piperun-icon name="branch" size="20"></piperun-icon>
+          <piperun-icon name="branch" size="24"></piperun-icon>
+          <piperun-icon name="sign-out" size="24" label="Sign out"></piperun-icon>
+          <piperun-icon name="reply" size="24"></piperun-icon>
+        </div>
         <ul class="grid" id="icons"></ul>
       </section>
 
       <section>
-        <h2>piperun-button, piperun-field, piperun-status</h2>
+        <h2>piperun-button, piperun-tabs, piperun-field, piperun-status</h2>
         <div class="row">
           <piperun-button variant="primary">Save</piperun-button>
           <piperun-button>Cancel</piperun-button>
           <piperun-button variant="quiet" size="small">More</piperun-button>
         </div>
+        <div class="row">
+          <piperun-button variant="primary" icon="plus">New repository</piperun-button>
+          <piperun-button icon="star">Star</piperun-button>
+          <piperun-button icon="settings" label="Settings"></piperun-button>
+          <piperun-button variant="quiet" size="small" icon="more-vertical" label="More actions"></piperun-button>
+        </div>
+        <piperun-tabs label="Repository">
+          <button slot="tab" value="code" icon="code">Code</button>
+          <button slot="tab" value="pulls" icon="pull-request">Pull requests</button>
+          <button slot="tab" value="runs" icon="pipeline">Runs</button>
+          <button slot="tab" value="settings" icon="settings" aria-label="Settings"></button>
+          <p slot="panel" data-tab="code">Files</p>
+          <p slot="panel" data-tab="pulls">Open pull requests</p>
+          <p slot="panel" data-tab="runs">Pipeline runs</p>
+          <p slot="panel" data-tab="settings">Settings</p>
+        </piperun-tabs>
         <piperun-field label="Name" hint="Shown on the nodes page"><input value="worker-1"></piperun-field>
         <div class="row">
           <piperun-status status="passed">Passed</piperun-status>
           <piperun-status status="failed">Failed</piperun-status>
           <piperun-status status="running">Running</piperun-status>
+          <piperun-status status="busy">Busy</piperun-status>
         </div>
       </section>
     </main>

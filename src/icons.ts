@@ -1,4 +1,7 @@
-export type IconName =
+import { uiIcons } from "./generated/ui-icons";
+
+// The house glyphs, drawn for this set on a 16 unit grid.
+type HouseName =
   | "pass"
   | "fail"
   | "run"
@@ -34,7 +37,7 @@ const c = 'stroke="currentColor"';
 // A page with its corner folded, the ground of every file glyph.
 const page = `<path d="M3 1.5h6l4 4v9H3z" fill="none" ${c} stroke-width="2"/><path d="M9 1.5v4h4" fill="none" ${c} stroke-width="1.6"/>`;
 const folder = `<path d="M1.5 3h5L8 5h6.5v8.5h-13z" fill="none" ${c} stroke-width="2"/>`;
-const shapes: Record<IconName, string> = {
+const shapes: Record<HouseName, string> = {
   pass: `<path d="M3 8.5l3 3 7-7" fill="none" ${c} stroke-width="2.4"/>`,
   fail: `<path d="M4 4l8 8M12 4l-8 8" ${c} stroke-width="2.4"/>`,
   run: `<circle cx="8" cy="8" r="6" fill="none" ${c} stroke-width="2"/><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor"/>`,
@@ -69,18 +72,80 @@ const shapes: Record<IconName, string> = {
   database: `<ellipse cx="8" cy="4" rx="5" ry="2" fill="none" ${c} stroke-width="2"/><path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2" fill="none" ${c} stroke-width="2"/>`,
 };
 
-export const iconNames = Object.keys(shapes) as IconName[];
+type UIName = keyof typeof uiIcons;
+
+// Other names for an icon, drawn the same.
+const aliases = {
+  approval: "ask",
+  node: "worker",
+  cron: "schedule",
+  upgrade: "release",
+  store: "bucket",
+  timeline: "trace",
+  designer: "graph",
+  disk: "budget",
+  forward: "network",
+  success: "pass",
+  warning: "warn",
+  error: "err",
+} as const satisfies Record<string, HouseName | UIName>;
+
+export type IconName = HouseName | UIName | keyof typeof aliases;
+
+export const iconNames = [
+  ...Object.keys(shapes),
+  ...Object.keys(uiIcons),
+  ...Object.keys(aliases),
+] as IconName[];
+
+// iconAliases maps each alias to the name it draws as.
+export const iconAliases: Readonly<Record<string, IconName>> = aliases;
 
 export const isIcon = (name: string | null): name is IconName =>
-  name !== null && Object.hasOwn(shapes, name);
+  name !== null &&
+  (Object.hasOwn(shapes, name) || Object.hasOwn(uiIcons, name) || Object.hasOwn(aliases, name));
+
+// Icons that point along the line, mirrored in right to left text.
+const directional = new Set<string>([
+  "chevron",
+  "sign-in",
+  "sign-out",
+  "reply",
+  "external-link",
+  "rollout",
+]);
+
+const drawn = (name: IconName): HouseName | UIName =>
+  Object.hasOwn(aliases, name)
+    ? aliases[name as keyof typeof aliases]
+    : (name as HouseName | UIName);
+
+// flips says whether an icon mirrors in right to left text.
+export const flips = (name: IconName): boolean => directional.has(drawn(name));
 
 // iconSVG draws an icon, decorative: the word beside it carries the meaning.
+// The interface icons, drawn on a 24 unit grid, get strokes as heavy as the
+// house glyphs' at the same size, with square ends.
 export function iconSVG(name: IconName, size: number): SVGSVGElement {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("width", String(size));
   svg.setAttribute("height", String(size));
-  svg.setAttribute("viewBox", "0 0 16 16");
   svg.setAttribute("aria-hidden", "true");
-  svg.innerHTML = shapes[name];
+  const n = drawn(name);
+  if (Object.hasOwn(shapes, n)) {
+    svg.setAttribute("viewBox", "0 0 16 16");
+    svg.innerHTML = shapes[n as HouseName];
+  } else {
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", STROKE);
+    svg.setAttribute("stroke-linecap", CAP);
+    svg.setAttribute("stroke-linejoin", JOIN);
+    svg.innerHTML = uiIcons[n as UIName];
+  }
   return svg;
 }
+const STROKE = "2.75";
+const CAP = "square";
+const JOIN = "miter";
