@@ -36,7 +36,12 @@ export default defineConfig(({ mode }) => ({
           emptyOutDir: true,
           target: "es2022",
           minify: true,
-          lib: { entry: "src/index.ts", formats: ["es"], fileName: () => "sideways-ui.js" },
+          // languages is an entry of its own, so the colour map stays out of the elements' module.
+          lib: {
+            entry: { "sideways-ui": "src/index.ts", languages: "src/generated/languages.ts" },
+            formats: ["es"],
+            fileName: (_, name) => `${name}.js`,
+          },
         },
   plugins:
     mode === "react"

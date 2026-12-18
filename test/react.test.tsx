@@ -175,6 +175,47 @@ describe("piperun's elements in JSX", () => {
   });
 });
 
+describe("the new elements in JSX", () => {
+  it("hears a search field's input and change, and hides its label for readers", async () => {
+    const heard: string[] = [];
+    defineReactElement("test-search", () => (
+      <piperun-search
+        label="Filter files"
+        label-hidden
+        clear-label="Clear"
+        value="go"
+        oninput={(e) => heard.push(`input:${(e.currentTarget as HTMLInputElement).value}`)}
+        onchange={() => heard.push("change")}
+      />
+    ));
+    const el = await mount("test-search");
+    const search = shadow(el).querySelector("piperun-search");
+    if (!search) throw new Error("no search");
+    expect(search.hasAttribute("label-hidden")).toBe(true);
+    expect(search.value).toBe("go");
+    await act(async () => search.clear());
+    expect(heard).toEqual(["input:", "change"]);
+  });
+
+  it("hears a disclosure's toggle", async () => {
+    const states: string[] = [];
+    defineReactElement("test-disclosure", () => (
+      <piperun-disclosure open ontoggle={(e) => states.push(e.newState)}>
+        <span slot="summary">src</span>
+      </piperun-disclosure>
+    ));
+    const el = await mount("test-disclosure");
+    const disclosure = shadow(el).querySelector("piperun-disclosure");
+    if (!disclosure) throw new Error("no disclosure");
+    expect(disclosure.open).toBe(true);
+    await act(async () => {
+      disclosure.open = false;
+      await new Promise((r) => setTimeout(r, 10));
+    });
+    expect(states.at(-1)).toBe("closed");
+  });
+});
+
 describe("HostLink", () => {
   it("moves the page with the host on a plain click", async () => {
     const navigate = vi.fn();

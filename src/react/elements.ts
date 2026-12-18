@@ -2,16 +2,20 @@ import type { DetailedHTMLProps, HTMLAttributes } from "react";
 import type { ButtonVariant } from "../button";
 import type { Line, ZoomEvent } from "../chart";
 import type { CloseEvent } from "../dialog";
+import type { FileKind } from "../file-icon";
 import type { IconName } from "../icons";
 import type {
   PiperunButton,
   PiperunChart,
   PiperunDialog,
+  PiperunDisclosure,
   PiperunEmpty,
   PiperunField,
+  PiperunFileIcon,
   PiperunIcon,
   PiperunMarkdown,
   PiperunPager,
+  PiperunSearch,
   PiperunSpark,
   PiperunStatus,
   PiperunTable,
@@ -65,8 +69,16 @@ export type PiperunElements = {
       "onpiperun-close"?: (e: CloseEvent) => void;
     }
   >;
+  "piperun-disclosure": PiperunProps<
+    PiperunDisclosure,
+    { open?: boolean; ontoggle?: (e: ToggleEvent) => void }
+  >;
   "piperun-empty": PiperunProps<PiperunEmpty, { loading?: boolean; delay?: number }>;
   "piperun-field": PiperunProps<PiperunField, { label?: string; hint?: string; error?: string }>;
+  "piperun-file-icon": PiperunProps<
+    PiperunFileIcon,
+    { name?: string; type?: FileKind; open?: boolean; size?: number }
+  >;
   "piperun-icon": PiperunProps<PiperunIcon, { name?: IconName; size?: number }>;
   "piperun-markdown": PiperunProps<
     PiperunMarkdown,
@@ -89,6 +101,21 @@ export type PiperunElements = {
       next?: string;
       summary?: string;
       "onpiperun-page"?: (e: PageEvent) => void;
+    }
+  >;
+  "piperun-search": PiperunProps<
+    PiperunSearch,
+    {
+      label?: string;
+      "label-hidden"?: boolean;
+      "clear-label"?: string;
+      placeholder?: string;
+      name?: string;
+      value?: string;
+      disabled?: boolean;
+      autocomplete?: string;
+      oninput?: (e: InputEvent) => void;
+      onchange?: (e: Event) => void;
     }
   >;
   "piperun-spark": PiperunProps<

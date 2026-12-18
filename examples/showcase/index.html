@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>sideways-ui showcase</title>
+    <link rel="stylesheet" href="/tokens.css">
+    <link rel="stylesheet" href="/status.css">
+    <link rel="stylesheet" href="./showcase.css">
+    <script type="module" src="./main.ts"></script>
+  </head>
+  <body>
+    <header class="bar">
+      <h1>sideways-ui</h1>
+      <form class="switches" aria-label="View">
+        <label>Theme
+          <select name="theme"><option>light</option><option>dark</option></select>
+        </label>
+        <label>Direction
+          <select name="dir"><option>ltr</option><option>rtl</option></select>
+        </label>
+        <label>Text
+          <select name="text"><option value="100">100%</option><option value="200">200%</option></select>
+        </label>
+      </form>
+    </header>
+
+    <main>
+      <section>
+        <h2>piperun-search</h2>
+        <form class="stack" id="search-form">
+          <piperun-search name="q" label="Filter files" clear-label="Clear the filter" placeholder="Name or path"></piperun-search>
+          <piperun-search name="branch" label="Find a branch" label-hidden clear-label="Clear" placeholder="Find a branch" value="main"></piperun-search>
+          <piperun-search label="Disabled" disabled value="read only"></piperun-search>
+          <p class="note">Last event: <output id="search-log">none</output></p>
+        </form>
+      </section>
+
+      <section>
+        <h2>piperun-disclosure</h2>
+        <div class="tree" id="tree"></div>
+        <p class="note">Last toggle: <output id="toggle-log">none</output></p>
+      </section>
+
+      <section>
+        <h2>piperun-file-icon</h2>
+        <ul class="grid" id="file-icons"></ul>
+        <h3>A language bar</h3>
+        <div class="langbar" id="langbar"></div>
+      </section>
+
+      <section>
+        <h2>piperun-icon</h2>
+        <ul class="grid" id="icons"></ul>
+      </section>
+
+      <section>
+        <h2>piperun-button, piperun-field, piperun-status</h2>
+        <div class="row">
+          <piperun-button variant="primary">Save</piperun-button>
+          <piperun-button>Cancel</piperun-button>
+          <piperun-button variant="quiet" size="small">More</piperun-button>
+        </div>
+        <piperun-field label="Name" hint="Shown on the nodes page"><input value="worker-1"></piperun-field>
+        <div class="row">
+          <piperun-status status="passed">Passed</piperun-status>
+          <piperun-status status="failed">Failed</piperun-status>
+          <piperun-status status="running">Running</piperun-status>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

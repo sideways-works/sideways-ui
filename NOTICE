@@ -9,3 +9,42 @@ dist/LICENSES.txt lists each with its licence text, starry-night's
 grammar notice included, and dist/LICENSE.uplot.txt carries uPlot's.
 Grammars without a permissive licence, and Mermaid's ELK layout, are left
 out of the build.
+
+The file icons (src/generated/file-glyphs.ts, written by
+tools/file-icons.ts) draw on these sources:
+
+- Simple Icons 16.41.0, https://simpleicons.org: the glyphs for C, C++,
+  CSS, Docker, Git, Go, HTML5, JavaScript, JSON, Jupyter, Kotlin, GNU,
+  Markdown, npm, PHP, Python, Ruby, Rust, Sass, GNU Bash, SVG, Swift,
+  LaTeX, TOML, TypeScript and YAML, and npm's brand colour. CC0 1.0
+  Universal (public domain dedication).
+- devicon 2.18.0, https://devicon.dev: the glyphs for Java and C#.
+  Copyright (c) 2015 konpa. MIT licence, below.
+- GitHub linguist v9.8.2, https://github.com/github-linguist/linguist:
+  the language colours (src/generated/languages.ts and the glyphs'
+  colours, toned for contrast). Copyright (c) 2017 GitHub, Inc. MIT
+  licence, below.
+
+The logos are trademarks of their owners. They are shown to name a
+file's language or tool, and imply no endorsement.
+
+The MIT licence of devicon and of GitHub linguist:
+
+  Permission is hereby granted, free of charge, to any person obtaining a
+  copy of this software and associated documentation files (the
+  "Software"), to deal in the Software without restriction, including
+  without limitation the rights to use, copy, modify, merge, publish,
+  distribute, sublicense, and/or sell copies of the Software, and to
+  permit persons to whom the Software is furnished to do so, subject to
+  the following conditions:
+
+  The above copyright notice and this permission notice shall be included
+  in all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+  OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+  MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+  IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+  CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+  TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+  SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

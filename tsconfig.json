@@ -16,5 +16,5 @@
     "noEmit": true,
     "types": ["vite/client", "vitest/globals"]
   },
-  "include": ["src", "test", "tools", "vite.config.ts", "markdown.vite.ts"]
+  "include": ["src", "test", "tools", "examples", "vite.config.ts", "markdown.vite.ts"]
 }

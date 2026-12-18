@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { upgrade } from "../src/base";
-import { define, elements, PiperunTable, tokens } from "../src/index";
+import { define, elements, fileIcon, iconNames, PiperunTable, tokens } from "../src/index";
 
 const shadow = (el: Element) => {
   if (!el.shadowRoot) throw new Error(`${el.localName} has no shadow root`);
@@ -341,5 +341,257 @@ describe("piperun-tabs", () => {
     el.addEventListener("piperun-select", (e) => e.preventDefault());
     (el.tabs[2] as HTMLElement).click();
     expect(el.selected).toBe("a");
+  });
+});
+
+describe("piperun-search", () => {
+  const html = `<form><piperun-search name="q" label="Filter files" clear-label="Clear the filter" value="go"></piperun-search></form>`;
+  const field = () => {
+    document.body.innerHTML = html;
+    const el = document.querySelector("piperun-search");
+    if (!el) throw new Error("no piperun-search");
+    const input = shadow(el).querySelector("input") as HTMLInputElement;
+    const clear = shadow(el).querySelector("button.clear") as HTMLButtonElement;
+    return { el, input, clear, form: document.querySelector("form") as HTMLFormElement };
+  };
+  const type = (input: HTMLInputElement, v: string) => {
+    input.value = v;
+    input.dispatchEvent(new InputEvent("input", { bubbles: true, composed: true }));
+  };
+
+  it("labels its input, and can keep the label for readers alone", () => {
+    const { el, input } = field();
+    const label = shadow(el).querySelector("label") as HTMLLabelElement;
+    expect(label.textContent).toBe("Filter files");
+    expect(label.htmlFor).toBe(input.id);
+    expect(input.type).toBe("search");
+    el.toggleAttribute("label-hidden", true);
+    expect(label.hidden).toBe(false);
+  });
+
+  it("starts from value and shows the clear button only while there is text", () => {
+    const { el, input, clear } = field();
+    expect(input.value).toBe("go");
+    expect(el.value).toBe("go");
+    expect(clear.hidden).toBe(false);
+    expect(clear.getAttribute("aria-label")).toBe("Clear the filter");
+    type(input, "");
+    expect(clear.hidden).toBe(true);
+    type(input, "rs");
+    expect(clear.hidden).toBe(false);
+  });
+
+  it("sends input and change from itself, as an input does", () => {
+    const { el, input } = field();
+    const seen: string[] = [];
+    el.addEventListener("input", (e) => seen.push(`input:${(e.target as typeof el).value}`));
+    el.addEventListener("change", (e) => seen.push(`change:${(e.target as typeof el).value}`));
+    type(input, "gol");
+    input.dispatchEvent(new Event("change"));
+    expect(seen).toEqual(["input:gol", "change:gol"]);
+  });
+
+  it("clears with the button and with Escape, and keeps the focus in the field", () => {
+    const { el, input, clear } = field();
+    const seen: string[] = [];
+    el.addEventListener("input", () => seen.push("input"));
+    el.addEventListener("change", () => seen.push("change"));
+    clear.click();
+    expect(el.value).toBe("");
+    expect(clear.hidden).toBe(true);
+    expect(shadow(el).activeElement).toBe(input);
+    expect(seen).toEqual(["input", "change"]);
+
+    type(input, "x");
+    const outside = vi.fn();
+    document.body.addEventListener("keydown", outside);
+    const esc = new KeyboardEvent("keydown", {
+      key: "Escape",
+      bubbles: true,
+      composed: true,
+      cancelable: true,
+    });
+    input.dispatchEvent(esc);
+    expect(el.value).toBe("");
+    expect(esc.defaultPrevented).toBe(true);
+    expect(outside).not.toHaveBeenCalled();
+
+    // Empty, Escape is the page's again, to close a dialog say.
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true, composed: true }),
+    );
+    expect(outside).toHaveBeenCalledOnce();
+    document.body.removeEventListener("keydown", outside);
+  });
+
+  it("takes part in its form: its value, a reset, and Enter submits", () => {
+    // happy-dom has no ElementInternals: a stand-in records the form value.
+    const values: string[] = [];
+    const internals = { form: null, setFormValue: (v: string) => values.push(v) };
+    Object.defineProperty(HTMLElement.prototype, "attachInternals", {
+      value: () => internals,
+      configurable: true,
+    });
+    try {
+      const { el, input, form } = field();
+      expect(values.at(-1)).toBe("go");
+      type(input, "main.go");
+      expect(values.at(-1)).toBe("main.go");
+      el.formResetCallback();
+      expect(el.value).toBe("go");
+      expect(values.at(-1)).toBe("go");
+      const submit = vi.fn((e: Event) => e.preventDefault());
+      form.addEventListener("submit", submit);
+      input.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }),
+      );
+      expect(submit).toHaveBeenCalledOnce();
+    } finally {
+      delete (HTMLElement.prototype as { attachInternals?: unknown }).attachInternals;
+    }
+  });
+
+  it("keeps a clear button without a name away from the keyboard and readers", () => {
+    const { el, clear } = field();
+    el.removeAttribute("clear-label");
+    expect(clear.getAttribute("aria-hidden")).toBe("true");
+    expect(clear.tabIndex).toBe(-1);
+  });
+
+  it("is disabled with its attribute, clear button and all", () => {
+    const { el, input, clear } = field();
+    el.disabled = true;
+    expect(input.disabled).toBe(true);
+    expect(clear.hidden).toBe(true);
+  });
+});
+
+describe("piperun-disclosure", () => {
+  const html = `<piperun-disclosure><span slot="summary">src</span><p>main.go</p></piperun-disclosure>`;
+  const toggled = (el: Element) =>
+    new Promise<Event>((done) => el.addEventListener("toggle", done, { once: true }));
+
+  it("is a native details and summary, with the house chevron for its marker", () => {
+    const el = mount(html, "piperun-disclosure");
+    const details = shadow(el).querySelector("details");
+    const summary = details?.querySelector(":scope > summary");
+    expect(summary).not.toBeNull();
+    expect(summary?.querySelector("svg.chevron")?.getAttribute("aria-hidden")).toBe("true");
+    expect(summary?.querySelector("slot[name=summary]")).not.toBeNull();
+    expect(details?.open).toBe(false);
+  });
+
+  it("opens from its attribute and says so with toggle", async () => {
+    const el = mount(html, "piperun-disclosure");
+    const details = shadow(el).querySelector("details") as HTMLDetailsElement;
+    const event = toggled(el);
+    el.open = true;
+    expect(details.open).toBe(true);
+    const e = (await event) as ToggleEvent;
+    expect(e.newState).toBe("open");
+    expect(e.oldState).toBe("closed");
+  });
+
+  it("follows the summary into its open attribute", async () => {
+    const el = mount(html, "piperun-disclosure");
+    const details = shadow(el).querySelector("details") as HTMLDetailsElement;
+    let event = toggled(el);
+    details.open = true;
+    await event;
+    expect(el.hasAttribute("open")).toBe(true);
+    event = toggled(el);
+    details.open = false;
+    await event;
+    expect(el.hasAttribute("open")).toBe(false);
+  });
+
+  it("focuses its summary", () => {
+    const el = mount(html, "piperun-disclosure");
+    el.focus();
+    expect(shadow(el).activeElement).toBe(el.summary);
+  });
+});
+
+describe("file icons", () => {
+  it("draws the house file icons through piperun-icon", () => {
+    for (const name of ["folder", "folder-open", "file", "file-code", "symlink", "submodule"]) {
+      expect(iconNames).toContain(name);
+      const el = mount(`<piperun-icon name="${name}" size="16"></piperun-icon>`, "piperun-icon");
+      expect(shadow(el).querySelector("svg path"), name).not.toBeNull();
+    }
+  });
+
+  it("picks by whole name first, then by extension, then the plain file", () => {
+    const pick = (name: string) => fileIcon(name).glyph;
+    expect(pick("Dockerfile")).toBe("docker");
+    expect(pick("web/Makefile")).toBe("make");
+    expect(pick("go.mod")).toBe("go");
+    expect(pick("package.json")).toBe("npm");
+    expect(pick("package-lock.json")).toBe("file-lock");
+    expect(pick("README")).toBe("file-text");
+    expect(pick("README.md")).toBe("file-text");
+    expect(pick("LICENSE")).toBe("file-license");
+    expect(pick(".gitignore")).toBe("git");
+    expect(pick("src/main.go")).toBe("go");
+    expect(pick("App.TSX")).toBe("typescript");
+    expect(pick("x.hpp")).toBe("cpp");
+    expect(pick("schema.sql")).toBe("database");
+    expect(pick("logo.png")).toBe("file-image");
+    expect(pick("dist.tar.gz")).toBe("file-archive");
+    expect(pick("Cargo.lock")).toBe("file-lock");
+    expect(pick(".env")).toBe("file");
+    expect(pick("notes")).toBe("file");
+    expect(fileIcon("x.rs").language).toBe("Rust");
+    expect(fileIcon("src", "dir")).toEqual({ glyph: "folder", house: true });
+    expect(fileIcon("src", "dir", true).glyph).toBe("folder-open");
+    expect(fileIcon("vendor/lib", "submodule").glyph).toBe("submodule");
+  });
+
+  it("names a linguist colour for every language it picks", async () => {
+    const { languageColors } = await import("../src/generated/languages");
+    for (const name of ["a.go", "a.ts", "a.py", "a.rs", "a.java", "a.cs", "a.sql", "Dockerfile"]) {
+      const language = fileIcon(name).language ?? "";
+      expect(languageColors[language], name).toMatch(/^#[0-9a-f]{6}$/);
+    }
+  });
+
+  it("draws a file in its language's colour, toned for each theme", async () => {
+    const el = mount(
+      `<piperun-file-icon name="cmd/main.go"></piperun-file-icon>`,
+      "piperun-file-icon",
+    );
+    await vi.waitFor(() => expect(shadow(el).querySelector("svg")).not.toBeNull());
+    const svg = shadow(el).querySelector("svg") as SVGSVGElement;
+    expect(svg.getAttribute("aria-hidden")).toBe("true");
+    expect(svg.getAttribute("width")).toBe("16");
+    expect(svg.getAttribute("style")).toMatch(/--light: #[0-9a-f]{6}; --dark: #[0-9a-f]{6}/);
+    el.setAttribute("type", "dir");
+    el.toggleAttribute("open", true);
+    await vi.waitFor(() =>
+      expect(shadow(el).querySelector("svg")?.getAttribute("viewBox")).toBe("0 0 16 16"),
+    );
+  });
+
+  it("keeps every toned colour 3:1 off the panel in both themes", async () => {
+    const { glyphs, tones } = await import("../src/generated/file-glyphs");
+    const lum = (c: string) => {
+      const [r = 0, g = 0, b = 0] = [1, 3, 5].map((i) => {
+        const s = Number.parseInt(c.slice(i, i + 2), 16) / 255;
+        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const ratio = (a: string, b: string) => {
+      const [hi = 0, lo = 0] = [lum(a), lum(b)].sort((x, y) => y - x);
+      return (hi + 0.05) / (lo + 0.05);
+    };
+    const pairs = [
+      ...Object.values(glyphs).map((g) => [g.light, g.dark] as const),
+      ...Object.values(tones),
+    ];
+    for (const [light, dark] of pairs) {
+      expect(ratio(light, "#fffaf1")).toBeGreaterThanOrEqual(3);
+      expect(ratio(dark, "#211e1b")).toBeGreaterThanOrEqual(3);
+    }
   });
 });

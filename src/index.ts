@@ -3,11 +3,14 @@ import { define } from "./base";
 import { PiperunButton } from "./button";
 import { PiperunChart } from "./chart";
 import { PiperunDialog } from "./dialog";
+import { PiperunDisclosure } from "./disclosure";
 import { PiperunEmpty } from "./empty";
 import { PiperunField } from "./field";
+import { PiperunFileIcon } from "./file-icon";
 import { PiperunIcon } from "./icon";
 import { PiperunMarkdown } from "./markdown";
 import { PiperunPager } from "./pager";
+import { PiperunSearch } from "./search";
 import { PiperunSpark } from "./spark";
 import { PiperunStatus } from "./status";
 import { PiperunTable } from "./table";
@@ -18,6 +21,7 @@ export type { ButtonVariant } from "./button";
 export type { Line, ZoomEvent } from "./chart";
 export { copyText } from "./clipboard";
 export type { CloseEvent } from "./dialog";
+export { type FileIcon, type FileKind, fileIcon } from "./file-icon";
 export { type IconName, iconNames } from "./icons";
 export { type Look, look, statuses, succeeded } from "./looks";
 export {
@@ -36,11 +40,14 @@ export {
   PiperunButton,
   PiperunChart,
   PiperunDialog,
+  PiperunDisclosure,
   PiperunEmpty,
   PiperunField,
+  PiperunFileIcon,
   PiperunIcon,
   PiperunMarkdown,
   PiperunPager,
+  PiperunSearch,
   PiperunSpark,
   PiperunStatus,
   PiperunTable,
@@ -56,11 +63,14 @@ export const elements = {
   "piperun-button": PiperunButton,
   "piperun-chart": PiperunChart,
   "piperun-dialog": PiperunDialog,
+  "piperun-disclosure": PiperunDisclosure,
   "piperun-empty": PiperunEmpty,
   "piperun-field": PiperunField,
+  "piperun-file-icon": PiperunFileIcon,
   "piperun-icon": PiperunIcon,
   "piperun-markdown": PiperunMarkdown,
   "piperun-pager": PiperunPager,
+  "piperun-search": PiperunSearch,
   "piperun-spark": PiperunSpark,
   "piperun-status": PiperunStatus,
   "piperun-table": PiperunTable,
@@ -72,11 +82,14 @@ declare global {
     "piperun-button": PiperunButton;
     "piperun-chart": PiperunChart;
     "piperun-dialog": PiperunDialog;
+    "piperun-disclosure": PiperunDisclosure;
     "piperun-empty": PiperunEmpty;
     "piperun-field": PiperunField;
+    "piperun-file-icon": PiperunFileIcon;
     "piperun-icon": PiperunIcon;
     "piperun-markdown": PiperunMarkdown;
     "piperun-pager": PiperunPager;
+    "piperun-search": PiperunSearch;
     "piperun-spark": PiperunSpark;
     "piperun-status": PiperunStatus;
     "piperun-table": PiperunTable;

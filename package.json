@@ -30,6 +30,11 @@
       "source": "./src/react/index.tsx",
       "default": "./dist/react.js"
     },
+    "./languages": {
+      "types": "./dist/generated/languages.d.ts",
+      "source": "./src/generated/languages.ts",
+      "default": "./dist/languages.js"
+    },
     "./markdown.vite": {
       "types": "./markdown.vite.d.ts",
       "default": "./markdown.vite.js"
@@ -46,6 +51,8 @@
   "scripts": {
     "build": "vite build && vite build --mode react && tsc -p tsconfig.build.json && tsc -p tsconfig.vite.json",
     "test": "vitest run",
+    "showcase": "vite --open /examples/showcase/",
+    "file-icons": "node tools/file-icons.ts && biome format --write src/generated",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "biome check . && tsc --noEmit -p tsconfig.json && tools/whitespace.sh",
     "format": "biome check --write .",

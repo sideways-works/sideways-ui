@@ -36,7 +36,7 @@ That file holds no secret, only the variable, so commit it as it is. Then:
 
 ```sh
 export NODE_AUTH_TOKEN=$(gh auth token)   # needs read:packages
-npm install @sideways-works/sideways-ui@0.4.0 --save-exact
+npm install @sideways-works/sideways-ui@0.5.0 --save-exact
 ```
 
 Locally your GitHub token needs `read:packages` (`gh auth refresh -h
@@ -66,9 +66,12 @@ load it don't collide: an element already defined is kept.
 | --- | --- |
 | `piperun-button` | a native button in the house look, with `variant`, `size="small"` and `pressed` |
 | `piperun-field` | a label, a hint and an error around the caller's input |
+| `piperun-search` | a search and filter field with its label, a magnifier and a clear button |
+| `piperun-disclosure` | a native details and summary with a touch-sized row and the house chevron |
 | `piperun-status` | a state as a colour, a glyph and a word |
 | `piperun-table` | the caller's table, read as cards on a phone, its `keys` columns on every card |
 | `piperun-tabs`, `piperun-pager`, `piperun-dialog`, `piperun-empty`, `piperun-icon` | what their names say |
+| `piperun-file-icon` | a file tree entry's icon, in its language's colour |
 | `piperun-chart`, `piperun-spark` | uPlot charts that read at a glance, and sparklines |
 | `piperun-markdown` | markdown as GitHub renders it |
 
@@ -78,9 +81,91 @@ classes and their `piperun-*` events, since pages and plugins already use
 them.
 
 The module also exports the helpers that go with them: `look` and
-`statuses` for the status set, `iconNames`, `copyText`, `forgeOf` and
-`fetchSigner` for markdown, and `tokens`, the names of every custom
-property in the tokens.
+`statuses` for the status set, `iconNames`, `fileIcon`, `copyText`,
+`forgeOf` and `fetchSigner` for markdown, and `tokens`, the names of every
+custom property in the tokens.
+
+### Search
+
+```html
+<form>
+  <piperun-search name="q" label="Filter files" clear-label="Clear the filter"
+    placeholder="Name or path"></piperun-search>
+</form>
+```
+
+| Attribute | What it does |
+| --- | --- |
+| `label` | the field's name, shown above it |
+| `label-hidden` | keeps the label for screen readers only |
+| `clear-label` | the clear button's name; without it the button is for pointers only, and Escape clears from the keyboard |
+| `placeholder`, `autocomplete`, `disabled` | as on an input |
+| `name` | the name the value goes into its form under |
+| `value` | the starting value, which a form reset returns to |
+
+The `value` property is what the field holds now. The field sends `input`
+on each change and `change` when a value is committed, from the element
+itself, as an input does. It takes part in its form, and Enter submits the
+form. The clear button shows only while there is text, and it is 44px
+square. Escape clears a field that holds text and is otherwise left to the
+page, so a dialog around it still closes. Clearing sends `input` and
+`change` and keeps the focus in the field. `clear()` does the same from
+code. On a touch screen the text is at least 16px, so phones don't zoom
+into the field.
+
+### Disclosure
+
+```html
+<piperun-disclosure open>
+  <span slot="summary">Build settings</span>
+  <p>The content, shown while open.</p>
+</piperun-disclosure>
+```
+
+It is a native `details` and `summary`, so Enter and Space, screen
+readers and find in page work as they always do. The summary row is at
+least 44px high. Its marker is the house chevron in every browser, with no
+native marker, and it points down while open and mirrors right to left.
+`open` follows the state both ways: set it to open or close, and read it
+to see what the reader chose. Each change sends `toggle`, a `ToggleEvent`
+with `oldState` and `newState`, which doesn't bubble, as on `details`. The
+parts `summary` and `body` style the row and the content.
+
+### Icons and file icons
+
+`<piperun-icon name="folder" size="16">` draws the house icons, all
+`iconNames`: the statuses, `search`, `clear` and `chevron`, and for code
+browsing `folder`, `folder-open`, `file`, `file-code`, `file-text`,
+`file-image`, `file-pdf`, `file-archive`, `file-lock`, `file-license`,
+`symlink`, `submodule` and `database`. They are 16px strokes in
+`currentColor`, and decorative: the word beside them carries the meaning.
+
+`<piperun-file-icon name="cmd/main.go">` picks the icon for a file tree's
+entry from its name or path. It tries the whole file name first
+(`Dockerfile`, `Makefile`, `go.mod`, `package.json`, `README`, `LICENSE`,
+`.gitignore`, lock files such as `package-lock.json`), then the extension,
+and otherwise draws the plain file. `type="dir"` draws a folder (open with
+`open`), and `type="symlink"` or `type="submodule"` draw those. `size`
+defaults to 16. Languages and tools get their logos, and images, PDFs,
+archives and locks get house icons. Each is drawn in its language's colour
+from GitHub linguist, moved towards the ink where it would stand less than
+3:1 off `--panel`, for light and dark alike (through `light-dark()`, so
+the colour follows the page's `color-scheme`). The logos load as a chunk of
+their own with the first one shown. `fileIcon(name, type, open)` returns
+the same choice, the glyph and the linguist language, for apps that draw
+their own.
+
+### Language colours
+
+```ts
+import { languageColors } from "@sideways-works/sideways-ui/languages";
+
+languageColors["TypeScript"]; // "#3178c6"
+```
+
+`languageColors` has every language GitHub linguist gives a colour, by its
+linguist name, for drawing a repository's language bar as GitHub does. It
+is an entry of its own and stays out of the elements' module.
 
 ### Markdown
 
@@ -122,7 +207,11 @@ custom element (in a shadow root unless `shadow: false`), `usePiperun()`
 returns the host the element was handed (its `fetch`, `navigate`, `lang`
 and `day`, empty when sandboxed), `useLang()` the page's language,
 `HostLink` a link that moves the page through the host, and `useShows`
-tells the host whether the element has anything to show. React and
+tells the host whether the element has anything to show.
+
+Events a native element has too are listened to in lower case, so React
+attaches them to the element itself: `oninput` and `onchange` on
+`piperun-search`, and `ontoggle` on `piperun-disclosure`. React and
 React DOM are optional peers; only this entry point needs them.
 
 ## Tokens and theming
@@ -182,7 +271,14 @@ npm run hooks       # lint and tests before each commit, and the message check
 npm run lint        # Biome, tsc and the whitespace check
 npm test            # Vitest (happy-dom)
 npm run build       # dist/ and markdown.vite.js
+npm run showcase    # every element, with theme, direction and text size switches
+npm run file-icons  # the file icons and language colours again, from their sources
 ```
+
+The showcase at `examples/showcase/` renders the elements from source.
+The file icons and language colours in `src/generated/` are written by
+`tools/file-icons.ts` from pinned versions of Simple Icons, devicon and
+GitHub linguist. NOTICE names each source and its licence.
 
 Commit messages are one conventional subject line (`type(scope)?:
 summary`) of at most 72 characters, with nothing after it.
