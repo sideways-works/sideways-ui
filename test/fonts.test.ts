@@ -1,6 +1,7 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { nameIds, parse, statNames } from "../tools/woff2";
 
 const root = join(import.meta.dirname, "..");
 const read = (name: string) => readFileSync(join(root, name), "utf8");
@@ -42,6 +43,20 @@ describe("the fallback faces", () => {
     for (const file of files) expect(existsSync(join(root, file)), file).toBe(true);
     for (const licence of ["golos-text.OFL.txt", "noto-sans-hebrew.OFL.txt"]) {
       expect(read(`fonts/${licence}`)).toContain("SIL Open Font License");
+    }
+  });
+
+  // Firefox discards a STAT table that names a missing name record, and
+  // says so on every page that loads the face.
+  it("name only name records their files hold", () => {
+    const files = readdirSync(join(root, "fonts")).filter((f) => f.endsWith(".woff2"));
+    expect(files.length).toBeGreaterThan(0);
+    for (const file of files) {
+      const font = parse(readFileSync(join(root, "fonts", file)));
+      const have = nameIds(font);
+      const named = statNames(font);
+      expect(named.length, file).toBeGreaterThan(0);
+      for (const r of named) expect(have.has(r.id), `${file}: STAT names ${r.id}`).toBe(true);
     }
   });
 

@@ -1,12 +1,13 @@
 // Writes fonts.css and fonts/: the faces the type tokens fall back to for the
 // scripts the brand faces lack. Cyrillic and Hebrew ship as fontsource's
-// subset files, unmodified, and load only when their letters appear. Chinese,
+// subset files and load only when their letters appear. Chinese,
 // Japanese and Korean use the reader's own faces through local(). Run it
 // again after moving a fontsource devDependency:
 //   node tools/fonts.ts && npx biome format --write fonts.css
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
+import { repair } from "./woff2.ts";
 
 const root = join(import.meta.dirname, "..");
 const require = createRequire(import.meta.url);
@@ -243,13 +244,20 @@ const css = [
 ].join("\n");
 writeFileSync(join(root, "fonts.css"), css);
 
-// The files and their licences, as fontsource ships them.
+// The files and their licences, as fontsource ships them, but for STAT
+// name ids the subsets dropped (repair in woff2.ts): Firefox's sanitiser
+// rejects those, logging a warning on every page that loads the face.
 const out = join(root, "fonts");
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out);
 for (const f of [...cyrillic, hebrew]) {
   const dir = dirname(require.resolve(`${f.pkg}/package.json`));
   copyFileSync(join(dir, "files", f.file), join(out, f.file));
+  const repaired = repair(readFileSync(join(out, f.file)));
+  if (repaired) {
+    writeFileSync(join(out, f.file), repaired);
+    console.log(`${f.file}: STAT names repaired`);
+  }
   const name = f.pkg.split("/")[1];
   const version = JSON.parse(readFileSync(join(dir, "package.json"), "utf8")).version;
   console.log(`${f.file}: ${f.pkg} ${version}`);
