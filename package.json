@@ -42,7 +42,6 @@
     "./tokens.css": "./tokens.css",
     "./status.css": "./status.css",
     "./sideways-ui.css": "./dist/sideways-ui.css",
-    "./piperun-ui.css": "./dist/sideways-ui.css",
     "./package.json": "./package.json"
   },
   "publishConfig": {

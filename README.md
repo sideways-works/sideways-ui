@@ -259,9 +259,8 @@ names, classes, events, the `piperun` host property and every token stay
 as they were.
 
 The built files are now `dist/sideways-ui.js` and `dist/sideways-ui.css`.
-For this one version, `@sideways-works/sideways-ui/piperun-ui.css` still
-resolves to the new stylesheet, so existing imports keep working. Switch to
-`sideways-ui.css`; the alias goes in the next minor version.
+Import the stylesheet as `@sideways-works/sideways-ui/sideways-ui.css`.
+The `piperun-ui.css` alias that 0.4 kept is gone since 0.5.0.
 
 ## Working on it
 
