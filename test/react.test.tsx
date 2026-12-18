@@ -281,6 +281,46 @@ describe("HostLink", () => {
   });
 });
 
+// A language picker that takes every change, recording what it saw.
+const picked: string[] = [];
+const pick = { shown: "" };
+function Pick() {
+  const [lang, setLang] = useState("de");
+  pick.shown = lang;
+  return (
+    <Select
+      aria-label="Language"
+      value={lang}
+      onChange={(e) => {
+        picked.push(e.target.value);
+        setLang(e.target.value);
+      }}
+    >
+      <option value="en">English</option>
+      <option value="de">Deutsch</option>
+      <option value="he" lang="he">
+        עברית
+      </option>
+    </Select>
+  );
+}
+
+// A branch picker whose options load after it mounts.
+const branches = { load: (_: string[]) => {} };
+function Branches() {
+  const [names, setNames] = useState<string[]>([]);
+  branches.load = setNames;
+  return (
+    <Select aria-label="Branch" name="ref" defaultValue="develop" mono>
+      {names.map((n) => (
+        <option key={n} value={n}>
+          {n}
+        </option>
+      ))}
+    </Select>
+  );
+}
+
 describe("Select", () => {
   const press = (el: Element, key: string) => {
     const t = el.shadowRoot?.querySelector(".trigger");
@@ -299,28 +339,7 @@ describe("Select", () => {
   }
 
   it("is a controlled select: value in, onChange out with the select as target", async () => {
-    const changes: string[] = [];
-    let shown = "";
-    function Pick() {
-      const [lang, setLang] = useState("de");
-      shown = lang;
-      return (
-        <Select
-          aria-label="Language"
-          value={lang}
-          onChange={(e) => {
-            changes.push(e.target.value);
-            setLang(e.target.value);
-          }}
-        >
-          <option value="en">English</option>
-          <option value="de">Deutsch</option>
-          <option value="he" lang="he">
-            עברית
-          </option>
-        </Select>
-      );
-    }
+    picked.length = 0;
     const { el, root } = await render(<Pick />);
     expect(el.value).toBe("de");
     await act(async () => {
@@ -328,8 +347,8 @@ describe("Select", () => {
       press(el, "ArrowDown");
       press(el, "Enter");
     });
-    expect(changes).toEqual(["he"]);
-    expect(shown).toBe("he");
+    expect(picked).toEqual(["he"]);
+    expect(pick.shown).toBe("he");
     expect(el.value).toBe("he");
     await act(async () => root.unmount());
   });
@@ -352,24 +371,10 @@ describe("Select", () => {
   });
 
   it("starts on defaultValue, kept for a reset, and follows options that load later", async () => {
-    let load: (names: string[]) => void = () => {};
-    function Branches() {
-      const [names, setNames] = useState<string[]>([]);
-      load = setNames;
-      return (
-        <Select aria-label="Branch" name="ref" defaultValue="develop" mono>
-          {names.map((n) => (
-            <option key={n} value={n}>
-              {n}
-            </option>
-          ))}
-        </Select>
-      );
-    }
     const { el, root } = await render(<Branches />);
     expect(el.getAttribute("value")).toBe("develop");
     expect(el.value).toBe("");
-    await act(async () => load(["main", "develop"]));
+    await act(async () => branches.load(["main", "develop"]));
     await act(async () => new Promise((done) => setTimeout(done, 0)));
     expect(el.value).toBe("develop");
     expect(el.shadowRoot?.querySelectorAll("[role=option]")).toHaveLength(2);
