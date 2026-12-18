@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>piperun-select on messy data</title>
+    <link rel="stylesheet" href="/tokens.css">
+    <link rel="stylesheet" href="/status.css">
+    <link rel="stylesheet" href="./showcase.css">
+    <script type="module" src="./select.ts"></script>
+  </head>
+  <body>
+    <header class="bar">
+      <h1>piperun-select</h1>
+      <a href="./">Showcase</a>
+      <form class="switches" aria-label="View">
+        <piperun-select name="theme" aria-label="Theme" look="button">
+          <option value="light" data-icon="sun">Light</option>
+          <option value="dark" data-icon="moon">Dark</option>
+        </piperun-select>
+        <piperun-select name="dir" aria-label="Direction" look="button">
+          <option value="ltr">Left to right</option>
+          <option value="rtl">Right to left</option>
+        </piperun-select>
+        <piperun-select name="text" aria-label="Text size" look="button">
+          <option value="100">100%</option>
+          <option value="200">200%</option>
+        </piperun-select>
+      </form>
+    </header>
+
+    <main>
+      <section>
+        <h2>A form</h2>
+        <form class="stack" id="form">
+          <label class="label" for="branch">Branch (200, searchable, mono)</label>
+          <piperun-select id="branch" name="branch" searchable mono value="main"
+            filter-label="Filter branches" filter-placeholder="Filter branches" empty-label="No branch matches"></piperun-select>
+
+          <label class="label wrapped">Base branch (a label around it)
+            <piperun-select name="base" mono value="main">
+              <option value="main" data-icon="branch">main</option>
+              <option value="develop" data-icon="branch">develop</option>
+              <option value="release/2026-12" data-icon="branch">release/2026-12</option>
+            </piperun-select>
+          </label>
+
+          <piperun-field label="Language" hint="Each name in its own language and script">
+            <piperun-select name="lang" id="lang" searchable filter-label="Filter languages" empty-label="No language matches"></piperun-select>
+          </piperun-field>
+
+          <piperun-field label="Visibility" error="Choose who can see the repository">
+            <piperun-select name="visibility" required placeholder="Choose one" aria-invalid="true">
+              <option value="public" data-icon="globe" data-description="Anyone on the internet can see it. You choose who can commit.">Public</option>
+              <option value="internal" data-icon="org" data-description="Everyone in the instance can see it.">Internal</option>
+              <option value="private" data-icon="lock" data-description="Only the people and teams you add can see it.">Private</option>
+              <option value="secret" data-icon="secret" disabled data-description="Needs the Enterprise plan, which this instance does not have.">Secret</option>
+            </piperun-select>
+          </piperun-field>
+
+          <label class="label" for="org">Owner (groups, long names, disabled)</label>
+          <piperun-select id="org" name="owner">
+            <optgroup label="You">
+              <option value="mara" data-icon="user">mara</option>
+            </optgroup>
+            <optgroup label="Organizations where you can create repositories">
+              <option value="sideways" data-icon="org">sideways-works</option>
+              <option value="long" data-icon="org" data-description="The Interdisciplinary Research Collaboration on Continuous Integration Infrastructure">interdisciplinary-research-collaboration-on-continuous-integration-infrastructure-and-tooling</option>
+              <option value="he" data-icon="org" lang="he" dir="rtl">מעבדת המחקר לתשתיות פיתוח</option>
+              <option value="ja" data-icon="org" lang="ja">継続的インテグレーション研究会</option>
+            </optgroup>
+            <optgroup label="Organizations where you can't" disabled>
+              <option value="acme">acme</option>
+              <option value="globex">globex</option>
+            </optgroup>
+          </piperun-select>
+
+          <div class="row">
+            <piperun-button type="submit" variant="primary">Save</piperun-button>
+            <piperun-button type="reset">Reset</piperun-button>
+          </div>
+          <p class="note">Last event: <output id="log">none</output></p>
+        </form>
+      </section>
+
+      <section>
+        <h2>Looks</h2>
+        <div class="row">
+          <piperun-select aria-label="Sort" look="field">
+            <option>Newest first</option><option>Oldest first</option><option>Most commented</option>
+          </piperun-select>
+          <piperun-select aria-label="Sort" look="button">
+            <option data-icon="sort">Newest first</option><option data-icon="sort">Oldest first</option>
+          </piperun-select>
+          <piperun-select aria-label="View" look="quiet">
+            <option data-icon="board">Board</option><option data-icon="roadmap">Roadmap</option>
+          </piperun-select>
+          <piperun-select aria-label="Disabled" disabled>
+            <option>Can't change</option>
+          </piperun-select>
+        </div>
+      </section>
+
+      <section>
+        <h2>In a box that clips</h2>
+        <p class="note">The list opens in the top layer, so the box's overflow doesn't cut it.</p>
+        <div class="clip">
+          <piperun-select aria-label="Reviewer" id="clipped"></piperun-select>
+        </div>
+      </section>
+
+      <section>
+        <h2>In a dialog</h2>
+        <piperun-button id="open-dialog">Open the dialog</piperun-button>
+        <piperun-dialog id="dialog" label="Move the item">
+          <h3>Move the item</h3>
+          <piperun-field label="Column">
+            <piperun-select>
+              <option>Backlog</option><option>In progress</option><option>In review</option><option>Done</option>
+            </piperun-select>
+          </piperun-field>
+          <piperun-button slot="actions" data-close>Close</piperun-button>
+        </piperun-dialog>
+      </section>
+
+      <section class="last">
+        <h2>Near the bottom</h2>
+        <p class="note">With little room below, the list opens above.</p>
+        <piperun-select aria-label="Milestone" id="bottom"></piperun-select>
+      </section>
+    </main>
+  </body>
+</html>

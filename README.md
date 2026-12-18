@@ -37,7 +37,7 @@ That file holds no secret, only the variable, so commit it as it is. Then:
 
 ```sh
 export NODE_AUTH_TOKEN=$(gh auth token)   # needs read:packages
-npm install @sideways-works/sideways-ui@0.7.1 --save-exact
+npm install @sideways-works/sideways-ui@0.8.0 --save-exact
 ```
 
 Locally your GitHub token needs `read:packages` (`gh auth refresh -h
@@ -47,6 +47,13 @@ argument:
 
 ```dockerfile
 RUN --mount=type=secret,id=npm_token,env=NODE_AUTH_TOKEN npm ci
+```
+
+Each release also carries its package as a file on the tag's GitHub
+release, which installs without a token:
+
+```sh
+npm install https://github.com/sideways-works/sideways-ui/releases/download/v0.8.0/sideways-works-sideways-ui-0.8.0.tgz
 ```
 
 Pin an exact version and upgrade on purpose.
@@ -68,6 +75,7 @@ load it don't collide: an element already defined is kept.
 | `piperun-button` | a native button in the house look, with `variant`, `size="small"`, `pressed` and `busy` |
 | `piperun-field` | a label, a hint and an error around the caller's input |
 | `piperun-search` | a search and filter field with its label, a magnifier and a clear button |
+| `piperun-select` | a select in the house look, in a form like a select, with a filter for long lists |
 | `piperun-disclosure` | a native details and summary with a touch-sized row and the house chevron |
 | `piperun-status` | a state as a colour, a glyph and a word |
 | `piperun-table` | the caller's table, read as cards on a phone, its `keys` columns on every card |
@@ -153,6 +161,89 @@ page, so a dialog around it still closes. Clearing sends `input` and
 `change` and keeps the focus in the field. `clear()` does the same from
 code. On a touch screen the text is at least 16px, so phones don't zoom
 into the field.
+
+### Select
+
+```html
+<label for="branch">Branch</label>
+<piperun-select id="branch" name="branch" searchable mono
+  filter-label="Filter branches" empty-label="No branch matches">
+  <option value="main" data-icon="branch" data-description="Default">main</option>
+  <optgroup label="Tags">
+    <option value="v1.2.0" data-icon="tag">v1.2.0</option>
+    <option value="v1.1.0" disabled>v1.1.0</option>
+  </optgroup>
+</piperun-select>
+```
+
+Use it wherever a page would use `select`: it takes the same `option` and
+`optgroup` children, and only draws them its own way. On an option,
+`data-icon` puts an icon from the set below before the label and
+`data-description` a second, smaller line under it. `disabled` options
+and groups show but can't be picked. An option's `lang` and `dir` go with
+its words, so a Hebrew or Japanese name gets its own faces and direction.
+
+| Attribute | What it does |
+| --- | --- |
+| `name`, `disabled`, `required` | as on a select |
+| `value` | the starting value, which a form reset returns to; without it, the option marked `selected`, else the first that can be picked |
+| `placeholder` | shown while nothing is picked; with it, nothing is picked until the reader does, so `required` holds the form back |
+| `searchable` | a filter field over the list, for long lists such as branches, people or languages |
+| `filter-label`, `filter-placeholder` | the filter's name (the select's own unless set) and its placeholder |
+| `empty-label` | what the list says when the filter matches nothing |
+| `required-message` | the message for a required select left empty; the browser's own unless set |
+| `look` | `field` (the default, as an input), `button` (as `piperun-button`) or `quiet` (no box until hovered, for bars and menus) |
+| `mono` | sets the labels in the code face, for branches, tags and ids |
+| `breakpoint` | below this width in pixels (768 unless set) the list opens as a sheet |
+
+It is named as a select is: by a `label` whose `for` names its `id`, a
+`label` around it, `aria-label`, `aria-labelledby`, or a `piperun-field`
+around it, which also gives it its hint, its error and `aria-invalid`.
+The properties `value`, `selectedIndex`, `options` and `selectedOptions`
+work as on a select. Setting `value` from code sends nothing; a value whose
+option isn't there yet is kept until it arrives, so a list that loads later
+still opens on it. `showPicker()` and `close()` open and close the list.
+
+It takes part in its form under `name`: the form sends its value, `required`
+and `setCustomValidity()` hold the form back with the browser's message,
+`checkValidity()`, `reportValidity()`, `validity` and `validationMessage`
+work as on a select, a reset returns it to its start, and a disabled
+`fieldset` disables it. When the reader picks another option it sends
+`input` and then `change`, from the element, as a select does.
+
+It is the WAI-ARIA select-only combobox. The focus stays on the trigger,
+and the option under the keyboard is announced through
+`aria-activedescendant`.
+
+| Key | Closed | Open |
+| --- | --- | --- |
+| Down, Up, Enter, Space | opens on the selected option | Down and Up move by one; Enter and Space pick |
+| Home, End | open on the first or last option | move to the first or last |
+| PageDown, PageUp | | move by ten |
+| Letters | open on the first option they start | move to the next option they start; the same letter again goes on |
+| Alt+Up | | picks |
+| Escape | is left to the page | closes without a change |
+| Tab | moves on | picks, closes and moves on |
+
+Disabled options are passed over. With `searchable`, the focus goes to the
+filter as the list opens: typing filters by label and description, the
+arrows and the page keys move, Enter picks and Escape goes back to the
+trigger, while Home, End and Space stay in the text.
+
+On a fine pointer the list opens under the trigger in the top layer, so no
+`overflow` around it cuts it off. It opens above where there is more room
+there, keeps inside the viewport and moves with the page. Its start edge
+meets the trigger's, right to left too. On a touch screen, or a screen
+narrower than `breakpoint`, the list is a sheet from the bottom of the
+screen, as the menu sheet is, with the select's name at the top, rows 56px
+high and the text at least 16px, so phones don't zoom. The page holds
+still while it is open; a tap outside closes it. Opening moves nothing on
+the page. Long labels wrap. In forced colours the option under the
+keyboard takes the system's highlight, and under `prefers-reduced-motion`
+the list appears without motion.
+
+The parts `trigger`, `value`, `popup`, `panel`, `filter`, `listbox`,
+`option`, `group-label` and `empty` style its pieces.
 
 ### Disclosure
 
@@ -319,6 +410,20 @@ import type {} from "@sideways-works/sideways-ui/react";
 <piperun-pager page={2} pages={9} onpiperun-page={(e) => go(e.detail.page)} />;
 ```
 
+`Select` is `piperun-select` as a React form control, to put in place of
+`select`. It takes the same children, `value` (controlled: it shows
+`value` whatever the reader picks, until `onChange` changes it) or
+`defaultValue`, and `onChange` and `onInput` with the select as the
+event's `target`, so `e.target.value` is the new value:
+
+```tsx
+import { Select } from "@sideways-works/sideways-ui/react";
+
+<Select aria-label="Language" value={lang} onChange={(e) => setLang(e.target.value)}>
+  {languages.map((l) => <option key={l} value={l} lang={l}>{names[l]}</option>)}
+</Select>;
+```
+
 It also has what a plugin needs to write its own elements in React:
 `defineReactElement(name, Component, options)` renders a component into a
 custom element (in a shadow root unless `shadow: false`), `usePiperun()`
@@ -329,7 +434,7 @@ tells the host whether the element has anything to show.
 
 Events a native element has too are listened to in lower case, so React
 attaches them to the element itself: `oninput` and `onchange` on
-`piperun-search`, and `ontoggle` on `piperun-disclosure` and `piperun-menu-sheet`. React and
+`piperun-search` and `piperun-select`, and `ontoggle` on `piperun-disclosure` and `piperun-menu-sheet`. React and
 React DOM are optional peers; only this entry point needs them.
 
 ## Tokens and theming
