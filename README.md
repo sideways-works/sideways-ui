@@ -417,6 +417,33 @@ keys swap, the pager's buttons change ends and a field's select arrow
 moves to the left. Numbers, code and identifiers keep their own direction
 inside right to left text.
 
+## Drawing prx pages
+
+`@sideways-works/sideways-ui/prx` is the adapter for
+[prx](https://github.com/sideways-works/prx)'s browser client: it maps
+prx's element kinds to these elements and tokens. Install
+`@sideways-works/prx` beside it (a peer dependency), import the package
+and its stylesheet, then set the adapter once, before the first page
+mounts:
+
+```ts
+import "@sideways-works/sideways-ui";
+import "@sideways-works/sideways-ui/sideways-ui.css";
+import { initPrx } from "@sideways-works/sideways-ui/prx";
+
+initPrx({
+  components: { embed: drawInSandbox },   // the app's own, over these
+  tokens: { accent: "#0a6" },             // values for tokens.css's properties
+  theme: "auto",
+});
+```
+
+Buttons, statuses, empty and loading states, markdown, icons, sparks,
+charts, dialogs, tabs, fields and tables draw as these elements; every
+other kind draws as prx's plain HTML until the app gives it a component.
+An embedded element (`embed`) is the app's to draw, in its sandboxed
+frame.
+
 ## Moving from piperun-ui
 
 Rename the import from `@sideways-works/piperun-ui` to
