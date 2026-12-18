@@ -17,6 +17,17 @@ const css = `
 }
 :host([look="quiet"]) .trigger { border-color: transparent; background: transparent; color: inherit; font-weight: 600; }
 :host([look="quiet"]) .trigger:hover, :host([look="button"]) .trigger:hover { background: var(--sel); }
+:host([tone="doing"]) { --tone: var(--state-doing); }
+:host([tone="done"]) { --tone: var(--state-done); }
+:host([tone="pull-open"]) { --tone: var(--pull-open); }
+:host([tone="pull-merged"]) { --tone: var(--pull-merged); }
+:host([tone="pull-closed"]) { --tone: var(--pull-closed); }
+:host([tone]) .trigger {
+  border-color: var(--state-edge, var(--fg)); background: var(--tone, transparent);
+  color: var(--on-state, var(--fg));
+}
+:host([tone]) .trigger:hover { background: color-mix(in srgb, var(--tone, transparent) 85%, var(--fg)); }
+:host([tone]) .chevron { color: currentColor; }
 :host([aria-invalid="true"]) .trigger { border-color: var(--fail); }
 .trigger[aria-disabled="true"] { opacity: 0.6; cursor: default; }
 .value { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.5rem; overflow-wrap: anywhere; }
@@ -151,6 +162,10 @@ function missingMessage(): string {
 // How the trigger looks: a field's box (the default), a button's, or a
 // quiet one that shows its box only under the pointer, as in a menu bar.
 export type SelectLook = "field" | "button" | "quiet";
+
+// A state's fill for the trigger, as an item's or a pull request's state
+// chip has it, so a control that changes the state shows it.
+export type SelectTone = "doing" | "done" | "pull-open" | "pull-merged" | "pull-closed";
 
 let next = 0;
 

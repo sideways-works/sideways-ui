@@ -2,46 +2,56 @@
 @import "./controls.css";
 
 /* One status set: a colour (with a pattern while in progress) plus a glyph and a word.
-   Each look is a class for pages and a host attribute for <piperun-status>. */
+   Each look is a class for pages and a host attribute for <piperun-status>.
+   A filled look is edged by --state-edge: ink on the light page, where the
+   fills are under 3:1 against the ground, and nothing on the dark one. */
 .st-pass,
 :host([look="pass"]) {
   background: var(--pass);
   color: var(--on-status);
+  box-shadow: inset 0 0 0 2px var(--state-edge);
 }
 .st-fail,
 :host([look="fail"]) {
   background: var(--fail);
   color: var(--on-status);
+  box-shadow: inset 0 0 0 2px var(--state-edge);
 }
 .st-failing,
 :host([look="failing"]) {
   background: repeating-linear-gradient(135deg, var(--fail) 0 8px, var(--fail-2) 8px 16px);
   color: var(--on-status);
+  box-shadow: inset 0 0 0 2px var(--state-edge);
 }
 .st-warn,
 :host([look="warn"]) {
   background: var(--warn);
   color: var(--on-status);
+  box-shadow: inset 0 0 0 2px var(--state-edge);
 }
 .st-err,
 :host([look="err"]) {
   background: var(--err);
   color: var(--on-status);
+  box-shadow: inset 0 0 0 2px var(--state-edge);
 }
 .st-lost,
 :host([look="lost"]) {
   background: repeating-linear-gradient(135deg, var(--err) 0 5px, var(--err-2) 5px 10px);
   color: var(--on-status);
+  box-shadow: inset 0 0 0 2px var(--state-edge);
 }
 .st-run,
 :host([look="run"]) {
   background: repeating-linear-gradient(135deg, var(--run) 0 8px, var(--run-2) 8px 16px);
   color: var(--on-status);
+  box-shadow: inset 0 0 0 2px var(--state-edge);
 }
 .st-busy,
 :host([look="busy"]) {
   background: var(--warn);
   color: var(--on-status);
+  box-shadow: inset 0 0 0 2px var(--state-edge);
 }
 .st-wait,
 :host([look="wait"]) {
@@ -53,6 +63,7 @@
 :host([look="ask"]) {
   background: var(--ask);
   color: var(--on-status);
+  box-shadow: inset 0 0 0 2px var(--state-edge);
 }
 /* Neutral: open, waiting on nobody. A solid outline, apart from waiting's muted one and ask's blue. */
 .st-open,
@@ -67,4 +78,68 @@
 :host([look="skip"]) {
   background: var(--paused);
   color: var(--on-status);
+  box-shadow: inset 0 0 0 2px var(--state-edge);
+}
+
+/* An item's state group: to do in ink, doing and done filled. */
+.st-todo,
+:host([look="todo"]) {
+  background: var(--panel);
+  color: var(--fg);
+  box-shadow: inset 0 0 0 2px var(--fg);
+}
+.st-doing,
+:host([look="doing"]) {
+  background: var(--state-doing);
+  color: var(--on-state);
+  box-shadow: inset 0 0 0 2px var(--state-edge);
+}
+.st-done,
+:host([look="done"]) {
+  background: var(--state-done);
+  color: var(--on-state);
+  box-shadow: inset 0 0 0 2px var(--state-edge);
+}
+
+/* A pull request's state: open, merged and closed filled, a draft in ink. */
+.st-pull-open,
+:host([look="pull-open"]) {
+  background: var(--pull-open);
+  color: var(--on-state);
+  box-shadow: inset 0 0 0 2px var(--state-edge);
+}
+.st-pull-merged,
+:host([look="pull-merged"]) {
+  background: var(--pull-merged);
+  color: var(--on-state);
+  box-shadow: inset 0 0 0 2px var(--state-edge);
+}
+.st-pull-closed,
+:host([look="pull-closed"]) {
+  background: var(--pull-closed);
+  color: var(--on-state);
+  box-shadow: inset 0 0 0 2px var(--state-edge);
+}
+.st-pull-draft,
+:host([look="pull-draft"]) {
+  background: var(--panel);
+  color: var(--fg);
+  box-shadow: inset 0 0 0 2px var(--fg);
+}
+
+/* A label: a tint of its own colour (--label, any #rrggbb), edged in that
+   colour, with text in the page's ink: 10.1:1 or more on the light page and
+   6.9:1 or more on the dark one, whatever the colour. */
+.label-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  padding-inline: 0.5rem;
+  border: 2px solid var(--label, var(--line));
+  background: color-mix(in srgb, var(--label, var(--line)) 24%, var(--panel));
+  color: var(--fg);
+  font-family: var(--type-sans);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: none;
 }

@@ -30,9 +30,33 @@
   --paused: #b9ad9f;
   --grape: #a98bf5;
   --on-status: #15110d;
-  /* The focus ring's two tones, the same in both themes. */
-  --ring: #15110d;
-  --ring-halo: #fff4e2;
+
+  /* What a colour means, in one place: pages and elements name these, not
+     the palette. Colour never says anything alone; a word or a glyph says
+     it too.
+
+     The accent is the logo's violet: the focus ring, the current tab and
+     folders. On the light page it is darkened to 5.5:1 on --bg (4.8:1 on
+     --sel); the dark page and the bar take --grape (6.8:1 on the dark
+     --bg; 6.9:1 and 7.2:1 on the light and the dark bar). The ring's halo
+     is the page's own ground. */
+  --accent: #6a48d7;
+  --accent-on-bar: var(--grape);
+  --ring: var(--accent);
+  --ring-halo: var(--bg);
+  /* States fill a chip, a mark or a control, with ink text (6.6:1 or
+     more): an item's state group (doing blue, done violet; to do stays
+     ink) and a pull request's state (open green, merged violet, closed
+     rose; a draft stays ink). On the light page a fill is under 3:1
+     against the ground, so it is edged in ink; on the dark page it stands
+     out alone. */
+  --state-doing: var(--ask);
+  --state-done: var(--grape);
+  --pull-open: var(--pass);
+  --pull-merged: var(--grape);
+  --pull-closed: var(--fail);
+  --on-state: var(--on-status);
+  --state-edge: var(--on-status);
 
   /* Each brand face falls back, for the scripts it lacks, to faces sized to
      it (fonts.css): Cyrillic and Hebrew bundled, then the system's Japanese,
@@ -79,6 +103,13 @@
   --bar: #0c0b0a;
   --term: #0c0b0a;
   --warn: #ffb81f;
+  /* Tokens drawn from others are set again here: a custom property takes
+     its value where it is declared, so a dark part of a light page would
+     otherwise keep the light ones. */
+  --accent: var(--grape);
+  --ring: var(--accent);
+  --ring-halo: var(--bg);
+  --state-edge: transparent;
   color-scheme: dark;
 }
 
