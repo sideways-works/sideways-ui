@@ -55,7 +55,7 @@ export default defineConfig(({ mode }) => ({
               // The fallback faces go in place of the tokens' import of them,
               // and their files beside the stylesheet, where its urls point.
               const tokens = read("./tokens.css").replace(
-                '@import url("./fonts.css");',
+                '@import "./fonts.css";',
                 read("./fonts.css"),
               );
               this.emitFile({

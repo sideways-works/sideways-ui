@@ -19,9 +19,7 @@ const faces = [...fontsCSS.matchAll(/@font-face\s*{([^}]*)}/g)].map(([, body = "
 
 describe("the fallback faces", () => {
   it("are imported by the tokens", () => {
-    expect(tokensCSS.trimStart()).toMatch(
-      /^(\/\*[\s\S]*?\*\/\s*)?@import url\("\.\/fonts\.css"\);/,
-    );
+    expect(tokensCSS.trimStart()).toMatch(/^(\/\*[\s\S]*?\*\/\s*)?@import "\.\/fonts\.css";/);
   });
 
   it("declare every fallback family the type tokens name", () => {

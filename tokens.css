@@ -1,5 +1,6 @@
 /* The design tokens: the light theme on :root, the dark one under [data-theme="dark"]. */
-@import url("./fonts.css");
+/* A string import, not url(): Tailwind's bundler inlines only those. */
+@import "./fonts.css";
 
 :root {
   --bg: #fff4e2;
