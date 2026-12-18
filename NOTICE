@@ -36,9 +36,12 @@ The logos are trademarks of their owners. They are shown to name a
 file's language or tool, and imply no endorsement.
 
 The fallback faces in fonts/ (copied into dist/fonts/ by the build, and
-declared in fonts.css) are unmodified files from fontsource's packages.
-Each is licensed under the SIL Open Font License, Version 1.1, whose text
-is in the file beside it:
+declared in fonts.css) are files from fontsource's packages, unmodified
+but for one repair: where the subset's STAT table names a name record the
+subset dropped, tools/woff2.ts points it at the named instance's own name
+(Noto Sans Hebrew: "Thin", nameID 17 to 299). The outlines, metrics and
+every other table are as shipped. Each is licensed under the SIL Open Font
+License, Version 1.1, whose text is in the file beside it:
 
 - Golos Text, from @fontsource-variable/golos-text 5.3.1: the Cyrillic
   subsets. Copyright 2019 The Golos Text Project Authors
