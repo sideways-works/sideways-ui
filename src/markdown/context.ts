@@ -14,7 +14,7 @@ export type MarkdownContext = {
   // path is the document's own path in the repository.
   path?: string;
   forge?: Forge;
-  // files is where piperun serves the repository's files at ref, ending
+  // files is where the app serves the repository's files at ref, ending
   // in a slash; a relative image or link resolves below it.
   files?: string;
 };

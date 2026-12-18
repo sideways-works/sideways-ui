@@ -47,10 +47,10 @@ export type PlaceOptions = {
 };
 
 // rehypePlace points a document's relative links and images at its
-// repository through piperun, its srcset candidates through the image
+// repository through the app, its srcset candidates through the image
 // proxy as images go, and marks images meant for one color scheme. A
 // document with no repository keeps its relative links as GitHub's
-// comments do, but loads no relative image: it would ask piperun's own
+// comments do, but loads no relative image: it would ask the app's own
 // paths with the viewer's session.
 export function rehypePlace({ context: c, proxy }: PlaceOptions) {
   const placed = !!(c.files || (c.forge && c.repository && c.ref));
@@ -94,7 +94,7 @@ export function rehypePlace({ context: c, proxy }: PlaceOptions) {
       }
       if (node.tagName === "source" && p.srcSet !== undefined) sources.push(node);
     });
-    // a candidate whose URL is no image piperun may load is dropped
+    // a candidate whose URL is no image the page may load is dropped
     await Promise.all(
       sources.map(async ({ properties: p }) => {
         const candidates = (

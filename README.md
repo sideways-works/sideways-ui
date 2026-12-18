@@ -1,12 +1,12 @@
 # Sideways UI
 
-The look piperun and sideproject share, as one npm package: the design
-tokens, a status set, a dozen web components and the markdown renderer
-every markdown surface uses. The components are plain custom elements, so
+Sideways Works' look as one npm package: the design tokens, a status
+set, a dozen web components and the markdown renderer every markdown
+surface uses. The components are plain custom elements, so
 they work in any page and in a plugin's sandboxed frame; React apps get
 typed JSX and a helper for writing their own elements.
 
-The package is `@sideways-works/sideways-ui`. It used to live in piperun as
+The package is `@sideways-works/sideways-ui`. It used to be
 `@sideways-works/piperun-ui`, and the versions before 0.4.0 were published
 under that name.
 
@@ -24,8 +24,9 @@ flowchart LR
 
 ## Install it
 
-The package is private on GitHub Packages. Point npm at it in the app's
-`.npmrc`, with the token taken from the environment:
+The package is on GitHub Packages, whose npm registry wants a token for
+every install. Point npm at it in the app's `.npmrc`, with the token taken
+from the environment:
 
 ```ini
 @sideways-works:registry=https://npm.pkg.github.com
@@ -460,7 +461,7 @@ summary`) of at most 72 characters, with nothing after it.
 1. Bump `version` in `package.json` and push it to `main`. A visual change
    to an existing element is at least a minor version.
 2. Tag it and push the tag: `git tag v0.4.1 && git push origin v0.4.1`.
-3. The Concourse pipeline in `ci/pipeline.yml` (team `sideways-works`)
+3. The Concourse pipeline in `ci/pipeline.yml`
    checks that the tag names the package's version, builds it and
    publishes it to GitHub Packages. A version already published is left as
    it is.

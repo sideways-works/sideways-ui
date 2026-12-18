@@ -1,7 +1,7 @@
 import controlsCSS from "../../controls.css?raw";
 
-// GitHub's reading measure and rhythm in piperun's type and colors. Code
-// blocks are dark in both themes, as piperun's logs are. Task list boxes
+// GitHub's reading measure and rhythm in the tokens' type and colors.
+// Code blocks are dark in both themes. Task list boxes
 // take the page's control looks, at the size of the text.
 export const markdownCSS = `
 ${controlsCSS}

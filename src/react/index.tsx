@@ -14,7 +14,7 @@ import type { PiperunElements } from "./elements";
 export { type ShowsEvent, shows, showsEvent } from "../shows";
 export type * from "./elements";
 
-// useShows tells piperun whether the element has anything to show, for a
+// useShows tells the host whether the element has anything to show, for a
 // mount with asks: undefined while it doesn't know yet, which shows
 // nothing, then each answer as it changes.
 export function useShows(element: HTMLElement, has: boolean | undefined): void {
@@ -23,7 +23,7 @@ export function useShows(element: HTMLElement, has: boolean | undefined): void {
   }, [element, has]);
 }
 
-// Host is what piperun hands a trusted element as its piperun property:
+// Host is what the app hands a trusted element as its piperun property:
 // the API with the viewer's session, the page's navigation, its language
 // and its clock. A sandboxed element gets none of it.
 export type Host = {
@@ -147,7 +147,7 @@ export function defineReactElement(
   return ReactElement;
 }
 
-// HostLink is a link to one of piperun's paths that moves the page with
+// HostLink is a link to one of the app's paths that moves the page with
 // the host's navigate on a plain click, and loads it otherwise.
 export function HostLink({
   to,

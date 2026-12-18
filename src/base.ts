@@ -81,7 +81,7 @@ export function define(name: string, ctor: CustomElementConstructor): void {
   if (!customElements.get(name)) customElements.define(name, ctor);
 }
 
-// Base is a piperun element: an open shadow root with the shared styles
+// Base is a piperun-* element: an open shadow root with the shared styles
 // and the element's own, rendered again whenever an observed attribute changes.
 export abstract class Base extends HTMLElement {
   protected readonly root: ShadowRoot;
@@ -102,7 +102,7 @@ export abstract class Base extends HTMLElement {
 
   protected abstract render(): void;
 
-  // emit sends a piperun event that crosses shadow roots; false when a listener cancelled it.
+  // emit sends a piperun-* event that crosses shadow roots; false when a listener cancelled it.
   protected emit<T>(type: string, detail: T, cancelable = false): boolean {
     return this.dispatchEvent(
       new CustomEvent<T>(type, { detail, bubbles: true, composed: true, cancelable }),

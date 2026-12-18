@@ -53,7 +53,7 @@ function spinner(): SVGSVGElement {
 export type ButtonVariant = "secondary" | "primary" | "danger" | "confirm" | "quiet";
 
 // <piperun-button variant="primary" type="submit">Save</piperun-button>: a
-// native button in piperun's look; the label is the caller's. type
+// native button in the house look; the label is the caller's. type
 // submit or reset acts on the form it is in. pressed makes it a toggle.
 // icon puts an icon before the label; with no label it is an icon button,
 // named by its label attribute. busy shows a spinner and holds every

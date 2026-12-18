@@ -14,7 +14,7 @@ const darkQuery = "(prefers-color-scheme: dark)";
 // <piperun-markdown source="# Hi">: markdown as GitHub renders it, sanitized
 // with GitHub's allowlist. context places a repository's document, so its
 // relative links and images resolve; inline renders a line of words; signer
-// links outside images through the gateway's proxy, and without one each
+// links outside images through the app's image proxy, and without one each
 // is a link naming its host. Until the renderer loads, and if it can't,
 // the source shows as text.
 export class PiperunMarkdown extends Base {

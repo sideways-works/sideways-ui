@@ -147,7 +147,7 @@ describe("defineReactElement", () => {
   });
 });
 
-describe("piperun's elements in JSX", () => {
+describe("the elements in JSX", () => {
   it("sets properties, and hears a pager's move, which a listener can cancel", async () => {
     moves.length = 0;
     const el = await mount("test-paged");

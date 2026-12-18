@@ -1,4 +1,4 @@
-// ImageSigner gets the gateway's proxy link for each outside image URL,
+// ImageSigner gets the app's image proxy link for each outside image URL,
 // in order; "" for one it won't proxy.
 export type ImageSigner = (urls: string[]) => Promise<string[]>;
 
@@ -36,7 +36,7 @@ export function batched(signer: ImageSigner): (url: string) => Promise<string> {
   };
 }
 
-// fetchSigner signs through the gateway's API with a fetch that carries
+// fetchSigner signs through the app's API with a fetch that carries
 // the viewer's session, such as the host's piperun.fetch.
 export function fetchSigner(
   fetch: (path: string, init?: RequestInit) => Promise<Response>,

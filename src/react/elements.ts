@@ -27,7 +27,7 @@ import type { ImageSigner, MarkdownContext, MarkdownLabels } from "../markdown";
 import type { PageEvent } from "../pager";
 import type { SelectEvent } from "../tabs";
 
-// Props of a piperun element in JSX: the element's own attributes and
+// Props of a piperun-* element in JSX: the element's own attributes and
 // properties, React's usual ones, and its events as on<event-name>, which
 // React 19 adds as listeners.
 export type PiperunProps<E extends HTMLElement, Own = object> = Own &

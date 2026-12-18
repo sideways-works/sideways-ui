@@ -1,8 +1,8 @@
-# Concourse pipeline (team sideways-works): lint, tests and the build on every
+# Concourse pipeline: lint, tests and the build on every
 # push to main, with the result on the commit; a tag v<version> publishes that
 # version to GitHub Packages. Every step runs on the cloud workers; only the
 # resource checks stay untagged. Set it with:
-#   fly -t ci set-pipeline --team sideways-works -p sideways-ui -c ci/pipeline.yml
+#   fly -t <target> set-pipeline -p sideways-ui -c ci/pipeline.yml
 # github_token reads the repository and writes the commit statuses;
 # npm_write_token (write:packages) reaches the publish step alone.
 resource_types:

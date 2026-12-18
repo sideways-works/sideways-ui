@@ -1,5 +1,5 @@
-// An extension's element mounted with asks tells piperun whether it has
-// anything to show: piperun draws the mount's frame and heading only
+// An extension's element mounted with asks tells the host whether it has
+// anything to show: the host draws the mount's frame and heading only
 // after it said yes, and takes them away again on a no.
 
 // The event's name; its detail is true when the element has something to
