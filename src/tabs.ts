@@ -3,18 +3,28 @@ import { Base, h } from "./base";
 const css = `
 :host { display: flex; flex-direction: column; min-height: 0; }
 [role="tablist"] {
-  display: flex; gap: 0.25rem; border-bottom: 2px solid var(--line);
-  padding-inline: 0.75rem; overflow-x: auto;
+  display: flex; gap: 0.25rem; box-shadow: inset 0 -2px 0 var(--line);
+  padding-inline: 0.75rem; overflow-x: auto; overflow-y: hidden;
+  overscroll-behavior-x: contain; scrollbar-width: none;
+}
+[role="tablist"]::-webkit-scrollbar { display: none; }
+[role="tablist"][data-fade] {
+  --fade-mask: linear-gradient(to right, transparent, #000 var(--fade-left, 0px),
+    #000 calc(100% - var(--fade-right, 0px)), transparent);
+  -webkit-mask-image: var(--fade-mask); mask-image: var(--fade-mask);
 }
 ::slotted([slot="tab"]) {
-  display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem;
-  min-width: var(--target, 2.75rem); margin: 0 0 -2px; min-height: var(--target, 2.75rem); border: 0 solid transparent; border-bottom-width: 3px;
+  display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; gap: 0.375rem;
+  min-width: var(--target, 2.75rem); margin: 0; min-height: var(--target, 2.75rem); border: 0 solid transparent; border-bottom-width: 3px;
   background: transparent; padding-inline: 0.5rem; font: inherit; font-size: 13.5px;
   font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap;
 }
-::slotted([slot="tab"][aria-selected="true"]) { border-bottom-color: var(--fg); color: var(--fg); }
+::slotted([slot="tab"][aria-selected="true"]) { border-bottom-color: var(--accent, var(--fg)); color: var(--fg); }
 .panels { display: flex; flex-direction: column; min-height: 0; flex: 1; }
 `;
+
+// How wide the fade is at an end of the row with more tabs past it, in pixels.
+const fade = 24;
 
 export type SelectEvent = CustomEvent<{ value: string }>;
 
@@ -29,11 +39,15 @@ let next = 0;
 // to left), Home and End. A choice sends piperun-select with the tab's
 // value; unless cancelled, the element shows it. A tab's icon (or
 // data-icon) attribute puts that icon before its label; a tab with only an
-// icon needs its own aria-label.
+// icon needs its own aria-label. The row never wraps and never scrolls up
+// or down: tabs wider than it scroll sideways, an end with more tabs past
+// it fades out, and the selected tab is kept clear of the fade.
 export class PiperunTabs extends Base {
   static observedAttributes = ["selected", "label"];
   #list = h("div", { role: "tablist", part: "tablist" }, h("slot", { name: "tab" }));
   #id = `piperun-tabs-${++next}`;
+  #shown = "";
+  #resize: ResizeObserver | null = null;
 
   constructor() {
     super(css);
@@ -49,6 +63,23 @@ export class PiperunTabs extends Base {
       if (tab) this.#choose(tab);
     });
     this.addEventListener("keydown", (e) => this.#key(e));
+    this.#list.addEventListener("scroll", () => this.#measure(), { passive: true });
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    if (typeof ResizeObserver === "function" && !this.#resize) {
+      this.#resize = new ResizeObserver(() => {
+        this.#reveal();
+        this.#measure();
+      });
+      this.#resize.observe(this.#list);
+    }
+  }
+
+  disconnectedCallback(): void {
+    this.#resize?.disconnect();
+    this.#resize = null;
   }
 
   get tabs(): HTMLElement[] {
@@ -91,8 +122,37 @@ export class PiperunTabs extends Base {
     e.preventDefault();
     const tab = tabs[to];
     if (!tab) return;
-    tab.focus();
+    // Focus would scroll the page to the tab too; only the row moves.
+    tab.focus({ preventScroll: true });
     this.#choose(tab);
+    this.#reveal(tab);
+    this.#measure();
+  }
+
+  // reveal scrolls the row, and only the row, so the tab (the selected one
+  // unless given) sits clear of the fades.
+  #reveal(tab = this.tabs.find((t) => value(t) === this.selected)): void {
+    const list = this.#list;
+    if (!tab || list.scrollWidth <= list.clientWidth) return;
+    const row = list.getBoundingClientRect();
+    const at = tab.getBoundingClientRect();
+    if (at.left < row.left + fade) list.scrollLeft -= row.left + fade - at.left;
+    else if (at.right > row.right - fade) list.scrollLeft += at.right - (row.right - fade);
+  }
+
+  // measure fades out each end of the row that has tabs past it.
+  #measure(): void {
+    const list = this.#list;
+    const rtl = getComputedStyle(list).direction === "rtl";
+    // scrollLeft counts from the start edge: down from 0 in right to left.
+    const fromStart = Math.abs(list.scrollLeft);
+    const start = fromStart > 1;
+    const end = fromStart + list.clientWidth < list.scrollWidth - 1;
+    const left = rtl ? end : start;
+    const right = rtl ? start : end;
+    list.toggleAttribute("data-fade", left || right);
+    list.style.setProperty("--fade-left", left ? `${fade}px` : "0px");
+    list.style.setProperty("--fade-right", right ? `${fade}px` : "0px");
   }
 
   protected render(): void {
@@ -123,6 +183,11 @@ export class PiperunTabs extends Base {
       if (!p.hasAttribute("tabindex")) p.setAttribute("tabindex", "0");
       p.hidden = v !== selected;
     });
+    if (selected !== this.#shown) {
+      this.#shown = selected;
+      this.#reveal();
+    }
+    this.#measure();
   }
 }
 

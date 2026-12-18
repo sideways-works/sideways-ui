@@ -509,6 +509,75 @@ describe("piperun-tabs", () => {
     expect(el.selected).toBe("b");
   });
 
+  it("scrolls sideways only, its line drawn under the tabs, not by them", async () => {
+    const el = mount(html, "piperun-tabs");
+    const rules = [...shadow(el).adoptedStyleSheets]
+      .flatMap((sheet) => [...sheet.cssRules].map((r) => r.cssText))
+      .join("\n");
+    const list = rules.match(/\[role="tablist"\] \{[^}]*\}/)?.[0] ?? "";
+    expect(list).toContain("overflow-y: hidden");
+    expect(list).toContain("overscroll-behavior-x: contain");
+    expect(list).toContain("inset 0 -2px 0");
+    expect(list).not.toContain("border-bottom");
+    // happy-dom keeps no ::slotted rules, so the tabs' own are read from the source.
+    const { readFileSync } = await import("node:fs");
+    const source = readFileSync(`${import.meta.dirname}/../src/tabs.ts`, "utf8");
+    const tab = source.match(/::slotted\(\[slot="tab"\]\) \{[^}]*\}/)?.[0] ?? "";
+    expect(tab).toContain("margin: 0;");
+    expect(tab).not.toContain("-2px");
+    expect(source).toMatch(/aria-selected="true"\]\) \{ border-bottom-color: var\(--accent/);
+  });
+
+  // A row 200px wide holding five tabs of 100px, scrolled by scrollLeft.
+  function narrow(el: HTMLElement & { tabs: HTMLElement[] }) {
+    const list = shadow(el).querySelector("[role=tablist]") as HTMLElement;
+    let x = 0;
+    Object.defineProperty(list, "scrollLeft", {
+      get: () => x,
+      set: (v: number) => {
+        x = Math.max(0, Math.min(300, v));
+      },
+      configurable: true,
+    });
+    Object.defineProperty(list, "clientWidth", { value: 200, configurable: true });
+    Object.defineProperty(list, "scrollWidth", { value: 500, configurable: true });
+    list.getBoundingClientRect = () => new DOMRect(0, 0, 200, 44);
+    el.tabs.forEach((t, i) => {
+      t.getBoundingClientRect = () => new DOMRect(i * 100 - x, 0, 100, 44);
+    });
+    return list;
+  }
+
+  it("keeps the selected tab clear of the fades by scrolling the row alone", () => {
+    const el = mount(
+      `<piperun-tabs>${["a", "b", "c", "d", "e"].map((v) => `<button slot="tab" value="${v}">${v}</button>`).join("")}</piperun-tabs>`,
+      "piperun-tabs",
+    );
+    const list = narrow(el);
+    const page = vi.spyOn(window, "scrollTo");
+    el.selected = "d";
+    expect(list.scrollLeft).toBe(424 - 200);
+    expect(list.hasAttribute("data-fade")).toBe(true);
+    expect(list.style.getPropertyValue("--fade-left")).toBe("24px");
+    expect(list.style.getPropertyValue("--fade-right")).toBe("24px");
+    el.selected = "a";
+    expect(list.scrollLeft).toBe(0);
+    expect(list.style.getPropertyValue("--fade-left")).toBe("0px");
+    expect(list.style.getPropertyValue("--fade-right")).toBe("24px");
+    list.scrollLeft = 300;
+    list.dispatchEvent(new Event("scroll"));
+    expect(list.style.getPropertyValue("--fade-right")).toBe("0px");
+    expect(page).not.toHaveBeenCalled();
+  });
+
+  it("moves the focus to a tab without scrolling the page", () => {
+    const el = mount(html, "piperun-tabs");
+    const [a, b] = el.tabs;
+    const focus = vi.spyOn(b as HTMLElement, "focus");
+    key(a as Element, "ArrowRight");
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+  });
+
   it("says what was chosen, and the caller may keep the old tab", () => {
     const el = mount(html, "piperun-tabs");
     el.addEventListener("piperun-select", (e) => e.preventDefault());
