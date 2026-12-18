@@ -3,6 +3,11 @@
 // with. Import the package (which defines the elements) and link its
 // stylesheet first. A kind this leaves out draws as prx's plain HTML; an
 // app's own components take the place of any.
+//
+// It also holds both ends of a plugin's own UI in a sandboxed frame:
+// piperun-plugin-frame mounts the UI in the host's page and answers it over
+// prx's bridge, and initPrxFrame gives the UI inside the frame the host's
+// look, live.
 import {
   type Adapter,
   type Draw,
@@ -13,6 +18,11 @@ import {
   plain,
   setAdapter,
 } from "@sideways-works/prx";
+import type { Context, Host } from "@sideways-works/prx/bridge";
+import { define } from "./base";
+import { PiperunPluginFrame } from "./plugin-frame";
+
+export { PiperunPluginFrame, type PluginFrameEvents } from "./plugin-frame";
 
 export type PrxOptions = {
   // components draw kinds in the app's own way, in place of these
@@ -185,3 +195,57 @@ export function initPrx(opts: PrxOptions = {}): Adapter {
     theme: opts.theme ?? "auto",
   });
 }
+
+// The look a context gives a frame's page.
+export type FrameLook = Pick<Context, "tokens" | "theme" | "lang" | "dir">;
+
+const applied = new WeakMap<HTMLElement, Set<string>>();
+
+// applyContext puts a context's look on root, the document's by default:
+// its tokens as custom properties, set through the CSSOM, which a frame's
+// style policy allows where it refuses style attributes and elements; its
+// theme as data-theme; its language and direction. Tokens an earlier
+// context set and this one leaves out are taken away.
+export function applyContext(look: FrameLook, root: HTMLElement = document.documentElement): void {
+  const before = applied.get(root) ?? new Set<string>();
+  const now = new Set<string>();
+  for (const [key, value] of Object.entries(look.tokens)) {
+    const name = key.startsWith("--") ? key : `--${key}`;
+    root.style.setProperty(name, value);
+    now.add(name);
+  }
+  for (const name of before) if (!now.has(name)) root.style.removeProperty(name);
+  applied.set(root, now);
+  root.dataset.theme = look.theme;
+  root.lang = look.lang;
+  root.dir = look.dir;
+}
+
+export type PrxFrame = {
+  // context is the host's context when the frame started
+  context: Context;
+  adapter: Adapter;
+  // stop stops following the host's context
+  stop(): void;
+};
+
+// initPrxFrame starts a plugin's UI in a frame: it sets the adapter as
+// initPrx does, puts the host's look on the document (its tokens, theme,
+// language and direction), and follows each new context the host sends,
+// such as another theme or language, until stopped. The look goes on the
+// document alone, so a page's root inherits it and changes with it.
+export async function initPrxFrame(host: Host, opts: PrxOptions = {}): Promise<PrxFrame> {
+  const adapter = initPrx(opts);
+  // listening before asking keeps a context the host sends meanwhile
+  const stop = host.onContext((c) => applyContext(c));
+  try {
+    const context = await host.context();
+    applyContext(context);
+    return { context, adapter, stop };
+  } catch (e) {
+    stop();
+    throw e;
+  }
+}
+
+if (typeof customElements !== "undefined") define("piperun-plugin-frame", PiperunPluginFrame);

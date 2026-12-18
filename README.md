@@ -549,6 +549,88 @@ other kind draws as prx's plain HTML until the app gives it a component.
 An embedded element (`embed`) is the app's to draw, in its sandboxed
 frame.
 
+### A plugin's own UI in a frame
+
+A plugin's own UI (its elements, an editor) is code the host doesn't
+trust. The host mounts it with `piperun-plugin-frame`, which runs it in an
+`<iframe sandbox="allow-scripts">` (never `allow-same-origin`, so it runs
+on an opaque origin) and answers it over prx's bridge
+(`@sideways-works/prx/bridge`). The UI reaches the host only through the
+handlers it is given, and the host adds the viewer's identity to its
+calls, so the UI never holds a credential.
+
+In the host's page:
+
+```ts
+import { tokenValues } from "@sideways-works/sideways-ui";
+import "@sideways-works/sideways-ui/prx"; // defines piperun-plugin-frame
+
+const frame = document.createElement("piperun-plugin-frame");
+frame.src = plugin.uiAddress;       // http(s); its fragment becomes #prx-host=<this page's origin>
+frame.label = "Pipeline editor";    // the frame's accessible name, in the viewer's language
+frame.minHeight = 240;              // space held from the start, so the page doesn't move
+mount.append(frame);
+frame.connect(
+  {
+    call: (route, body, signal) => callPluginRoute(plugin, route, body, signal), // your fetch and auth
+    navigate: (href) => router.go(href),
+    toast: (message, tone) => toasts.show(message, tone),
+    confirm: (message, signal) => dialogs.confirm(message, signal),
+    emit: (name, value) => name === "dirty" && guard.set(value), // optional
+  },
+  {
+    plugin: plugin.name,
+    props: {},
+    caller: { name: viewer.name, role: viewer.role },
+    lang: document.documentElement.lang,
+    dir: document.documentElement.dir === "rtl" ? "rtl" : "ltr",
+    theme: "light",
+    tokens: tokenValues(), // the tokens as this page computes them now
+  },
+);
+
+// after the page changes theme or language, read the tokens again
+frame.update({ theme: "dark", tokens: tokenValues() });
+```
+
+`connect` starts listening before it loads the frame, so the UI's first
+hello is answered; a second `connect` closes the first, and taking the
+element out of the page closes the bridge. The element follows what the
+UI tells it: `height` sizes the frame (never under `min-height`, width
+100%), and `shows` false hides the element until the UI says true again.
+Each value also arrives as an event on the element (`prx-height`,
+`prx-shows`, `prx-dirty`, `prx-title`, the value as its `detail`), and
+your own `emit` handler, if given, hears it too. The frame has no border
+or chrome of its own.
+
+`tokenValues()` reads the values the host's page computes for its current
+theme and language. The frame sets them on its own root, where they
+outrank its theme's, so send them again with every theme change.
+
+In the plugin's UI, inside the frame (a page that loads the package and
+its stylesheet like any other):
+
+```ts
+import "@sideways-works/sideways-ui";
+import "@sideways-works/sideways-ui/sideways-ui.css";
+import { connect } from "@sideways-works/prx/bridge";
+import { initPrxFrame } from "@sideways-works/sideways-ui/prx";
+
+const host = connect();
+const { context, stop } = await initPrxFrame(host);
+// the document now has the host's tokens, data-theme, lang and dir, and
+// follows each new context the host sends until stop()
+host.emit("height", document.documentElement.scrollHeight);
+```
+
+`initPrxFrame(host, options)` sets the adapter as `initPrx(options)`
+does, then puts the context's tokens on the document's root as custom
+properties through the CSSOM (`style.setProperty`, which the frame's
+style policy allows where it refuses `style` attributes and `<style>`
+elements), with its theme as `data-theme`, and its `lang` and `dir`.
+`applyContext(context, root?)` does the same for one context, for a UI
+that follows the host its own way.
+
 ## Moving from piperun-ui
 
 Rename the import from `@sideways-works/piperun-ui` to
