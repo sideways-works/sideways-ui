@@ -16,6 +16,7 @@
     "fonts.css",
     "fonts",
     "status.css",
+    "controls.css",
     "markdown.vite.ts",
     "markdown.vite.js",
     "markdown.vite.d.ts",
@@ -44,6 +45,7 @@
     "./tokens.css": "./tokens.css",
     "./fonts.css": "./fonts.css",
     "./status.css": "./status.css",
+    "./controls.css": "./controls.css",
     "./sideways-ui.css": "./dist/sideways-ui.css",
     "./package.json": "./package.json"
   },

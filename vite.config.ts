@@ -52,8 +52,9 @@ export default defineConfig(({ mode }) => ({
           {
             name: "sideways-ui-files",
             generateBundle() {
-              // The fallback faces go in place of the tokens' import of them,
-              // and their files beside the stylesheet, where its urls point.
+              // The fallback faces and the control looks go in place of their
+              // imports, and the faces' files beside the stylesheet, where
+              // its urls point.
               const tokens = read("./tokens.css").replace(
                 '@import "./fonts.css";',
                 read("./fonts.css"),
@@ -61,7 +62,7 @@ export default defineConfig(({ mode }) => ({
               this.emitFile({
                 type: "asset",
                 fileName: "sideways-ui.css",
-                source: `${tokens}\n${read("./status.css")}`,
+                source: `${tokens}\n${read("./status.css").replace('@import "./controls.css";', read("./controls.css"))}`,
               });
               for (const name of readdirSync(new URL("./fonts", import.meta.url))) {
                 this.emitFile({

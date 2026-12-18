@@ -76,6 +76,25 @@
         <ul class="grid" id="icons"></ul>
       </section>
 
+      <section id="controls">
+        <h2>Checkboxes and radio buttons</h2>
+        <p class="note">Native controls in the house look: on, off, mixed and disabled.</p>
+        <div class="row controls">
+          <label><input type="checkbox"> Off</label>
+          <label><input type="checkbox" checked> On</label>
+          <label><input type="checkbox" data-indeterminate> Mixed</label>
+          <label><input type="checkbox" disabled> Off, disabled</label>
+          <label><input type="checkbox" checked disabled> On, disabled</label>
+          <label><input type="checkbox" data-indeterminate disabled> Mixed, disabled</label>
+        </div>
+        <div class="row controls">
+          <label><input type="radio" name="vis"> Public</label>
+          <label><input type="radio" name="vis" checked> Private</label>
+          <label><input type="radio" name="lock" disabled> Off, disabled</label>
+          <label><input type="radio" name="lock" checked disabled> On, disabled</label>
+        </div>
+      </section>
+
       <section>
         <h2>piperun-menu-sheet</h2>
         <p class="note">Below 768px wide, the burger in the top bar opens the phone menu.</p>

@@ -14,6 +14,11 @@ switches?.addEventListener("change", () => {
   root.style.fontSize = `${view.get("text")}%`;
 });
 
+// indeterminate is a property only: no attribute sets it.
+for (const box of document.querySelectorAll<HTMLInputElement>("[data-indeterminate]")) {
+  box.indeterminate = true;
+}
+
 const log = document.querySelector("#search-log");
 const form = document.querySelector<HTMLFormElement>("#search-form");
 for (const type of ["input", "change"]) {

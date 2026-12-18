@@ -338,8 +338,9 @@ React DOM are optional peers; only this entry point needs them.
 `--pass`, `--fail`, `--warn` and `--run`), type (`--type-display`,
 `--type-sans`, `--type-mono`), spacing (`--space-1` to `--space-8`), rules
 and corners, the focus ring and `--target`, the 44px least height of a
-control. `status.css` holds the status looks as `.st-*` classes for
-pages. `sideways-ui.css` is both in one file.
+control. `status.css` holds the page looks: the status set as `.st-*`
+classes, and the native checkboxes and radio buttons (from `controls.css`,
+which it imports). `sideways-ui.css` is all of them in one file.
 
 Every token name is part of the package's interface: plugins read them, and
 `tokens` lists them so a host can pass a page's values into a sandboxed
@@ -380,6 +381,23 @@ is Korean or Chinese (`lang="ko"`, `zh`, `zh-Hant`), which puts its own
 faces first. A run in another of these languages inside the page gets its
 forms when it carries its `lang` and sets its font from a type token, as
 the elements do.
+
+### Checkboxes and radio buttons
+
+Every `input type="checkbox"` and `input type="radio"` on the page takes
+the house look from the tokens, the same in every browser and theme: a
+1.25rem box (a ring for a radio) in `--fg` on `--bg`, filled with `--fg`
+and marked in `--bg` with a tick, a dash for `indeterminate`, or a dot
+when on. Disabled ones turn `--muted` and keep their mark, so on, off and
+mixed differ by shape, not only by shade. They get the house focus ring.
+In forced colours they go back to the system's own controls, which
+follow the reader's palette. `accent-color` no longer changes them.
+
+The rules use `:where()`, so they weigh nothing: a page's own rules set
+another size or colour. A page whose utility classes sit in a cascade
+layer imports `status.css` into a layer below them, as
+`@import "@sideways-works/sideways-ui/status.css" layer(components);`. Markdown
+task lists use the same look at the size of the text.
 
 ### Light and dark
 

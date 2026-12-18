@@ -1,6 +1,10 @@
+import controlsCSS from "../../controls.css?raw";
+
 // GitHub's reading measure and rhythm in piperun's type and colors. Code
-// blocks are dark in both themes, as piperun's logs are.
+// blocks are dark in both themes, as piperun's logs are. Task list boxes
+// take the page's control looks, at the size of the text.
 export const markdownCSS = `
+${controlsCSS}
 :host { display: block; color: var(--fg); font-family: var(--type-sans); }
 :host([inline]) { display: inline; }
 .body { line-height: 1.5; overflow-wrap: break-word; max-width: 60rem; }
@@ -39,7 +43,7 @@ li + li { margin-top: 0.25em; }
 li > p { margin-top: 1rem; }
 ul ul, ul ol, ol ol, ol ul { margin-bottom: 0; }
 .contains-task-list { list-style: none; padding-inline-start: 0.4em; }
-.task-list-item input { margin-inline-end: 0.4em; vertical-align: middle; accent-color: var(--pass); }
+.task-list-item input { width: 1em; height: 1em; margin-inline-end: 0.4em; vertical-align: -0.125em; font-size: inherit; }
 dl dt { font-weight: 600; font-style: italic; margin-top: 1rem; }
 dl dd { margin-inline-start: 0; padding-inline: 1rem; }
 blockquote {

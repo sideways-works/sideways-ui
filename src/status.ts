@@ -1,7 +1,10 @@
-import statusCSS from "../status.css?inline";
+import statusRaw from "../status.css?raw";
 import { Base, h } from "./base";
 import { iconSVG } from "./icons";
 import { look } from "./looks";
+
+// The host looks alone: the page's control looks don't belong in the chip.
+const statusCSS = statusRaw.replace('@import "./controls.css";', "");
 
 // A page's resets win over :host for padding, so the chip's room is inside.
 const css = `
