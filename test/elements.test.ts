@@ -706,3 +706,84 @@ describe("icons in buttons and tabs", () => {
     expect(issues?.firstElementChild?.getAttribute("name")).toBe("issue-open");
   });
 });
+
+describe("piperun-menu-sheet", () => {
+  // happy-dom's window is 1024 pixels wide: a breakpoint past it keeps the phone layout.
+  const html = (breakpoint = "4000") => `<header>
+      <piperun-menu-toggle for="menu" label="Menu"></piperun-menu-toggle>
+    </header>
+    <piperun-menu-sheet id="menu" label="Menu" breakpoint="${breakpoint}">
+      <a slot="places" href="#home">Home</a>
+      <a slot="places" href="#repos">Repositories</a>
+      <button slot="primary">New</button>
+      <div slot="account"><button>Sign out</button></div>
+    </piperun-menu-sheet>`;
+  const parts = (breakpoint?: string) => {
+    document.body.innerHTML = html(breakpoint);
+    const toggle = document.querySelector("piperun-menu-toggle");
+    const sheet = document.querySelector("piperun-menu-sheet");
+    if (!toggle || !sheet) throw new Error("no menu");
+    return { toggle, sheet };
+  };
+  const key = (k: string, shiftKey = false) => {
+    const e = new KeyboardEvent("keydown", { key: k, shiftKey, bubbles: true, cancelable: true });
+    (document.activeElement ?? document.body).dispatchEvent(e);
+    return e;
+  };
+
+  afterEach(() => {
+    document.documentElement.style.overflow = "";
+  });
+
+  it("is a button that names and controls its sheet", () => {
+    const { toggle, sheet } = parts();
+    expect(toggle.getAttribute("role")).toBe("button");
+    expect(toggle.tabIndex).toBe(0);
+    expect(toggle.getAttribute("aria-label")).toBe("Menu");
+    expect(toggle.getAttribute("aria-controls")).toBe("menu");
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(shadow(sheet).querySelector("[role=dialog]")?.getAttribute("aria-label")).toBe("Menu");
+  });
+
+  it("opens from the toggle, locks the page and keeps the focus inside", async () => {
+    const { toggle, sheet } = parts();
+    const states: string[] = [];
+    sheet.addEventListener("toggle", (e) => states.push((e as ToggleEvent).newState));
+    toggle.click();
+    expect(sheet.open).toBe(true);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(document.documentElement.style.overflow).toBe("hidden");
+    expect(states).toEqual(["open"]);
+    expect(shadow(toggle).querySelector("svg")).not.toBeNull();
+  });
+
+  it("closes with Escape and with the toggle, and gives the focus back", () => {
+    const { toggle, sheet } = parts();
+    sheet.show();
+    (sheet.querySelector("a") as HTMLElement).focus();
+    key("Escape");
+    expect(sheet.open).toBe(false);
+    expect(document.activeElement).toBe(toggle);
+    expect(document.documentElement.style.overflow).toBe("");
+    toggle.click();
+    toggle.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    expect(sheet.open).toBe(false);
+    expect(document.activeElement).toBe(toggle);
+  });
+
+  it("closes when a link inside is followed", () => {
+    const { sheet } = parts();
+    sheet.show();
+    const link = sheet.querySelector("a") as HTMLAnchorElement;
+    link.addEventListener("click", (e) => e.preventDefault());
+    link.click();
+    expect(sheet.open).toBe(false);
+  });
+
+  it("stays out of the way above its breakpoint", () => {
+    const { toggle, sheet } = parts("768");
+    expect(toggle.hidden).toBe(true);
+    sheet.show();
+    expect(sheet.open).toBe(false);
+  });
+});

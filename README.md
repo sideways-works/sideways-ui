@@ -36,7 +36,7 @@ That file holds no secret, only the variable, so commit it as it is. Then:
 
 ```sh
 export NODE_AUTH_TOKEN=$(gh auth token)   # needs read:packages
-npm install @sideways-works/sideways-ui@0.6.0 --save-exact
+npm install @sideways-works/sideways-ui@0.6.1 --save-exact
 ```
 
 Locally your GitHub token needs `read:packages` (`gh auth refresh -h
@@ -72,6 +72,7 @@ load it don't collide: an element already defined is kept.
 | `piperun-table` | the caller's table, read as cards on a phone, its `keys` columns on every card |
 | `piperun-tabs`, `piperun-pager`, `piperun-dialog`, `piperun-empty`, `piperun-icon` | what their names say |
 | `piperun-file-icon` | a file tree entry's icon, in its language's colour |
+| `piperun-menu-sheet`, `piperun-menu-toggle` | the phone menu over the page, and the top bar's button that opens it |
 | `piperun-chart`, `piperun-spark` | uPlot charts that read at a glance, and sparklines |
 | `piperun-markdown` | markdown as GitHub renders it |
 
@@ -131,6 +132,39 @@ native marker, and it points down while open and mirrors right to left.
 to see what the reader chose. Each change sends `toggle`, a `ToggleEvent`
 with `oldState` and `newState`, which doesn't bubble, as on `details`. The
 parts `summary` and `body` style the row and the content.
+
+### Menu sheet
+
+```html
+<header>
+  <piperun-menu-toggle for="menu" label="Menu"></piperun-menu-toggle>
+</header>
+<piperun-menu-sheet id="menu" label="Menu">
+  <a slot="places" href="/"><piperun-icon name="home" size="24"></piperun-icon>Home</a>
+  <a slot="places" href="/repositories"><piperun-icon name="repo" size="24"></piperun-icon>Repositories</a>
+  <piperun-button slot="primary" variant="primary" icon="plus">New repository</piperun-button>
+  <div slot="account">…</div>
+</piperun-menu-sheet>
+```
+
+The menu for narrow screens. `piperun-menu-toggle` is the burger in the top
+bar, a cross while its sheet is open. It is the button itself, with
+`aria-expanded` and `aria-controls` naming the sheet that its `for`
+attribute names, and `label` gives its accessible name. The sheet covers
+the viewport below the toggle's `header` (or from `top`, in pixels). It
+holds the `places` slot, rows 56px high, then the `primary` action, then
+`account` at the bottom. It keeps clear of the safe-area insets and mirrors
+right to left.
+
+While the sheet is open, Tab moves between its toggle and what is inside
+it, and the page doesn't scroll. Escape or the toggle closes it and puts
+the focus back on the toggle. Following a link inside it closes it too.
+It opens with a short fade and slide, with no motion under
+`prefers-reduced-motion`. `open`, `show()` and `close()` work from code.
+Each change sends `toggle`, a `ToggleEvent`, as the disclosure does. From
+`breakpoint` pixels wide (768 unless set, on the sheet or the toggle), the
+toggle hides and the sheet stays closed, so the page's wide navigation
+takes over.
 
 ### Icons and file icons
 
@@ -250,7 +284,7 @@ tells the host whether the element has anything to show.
 
 Events a native element has too are listened to in lower case, so React
 attaches them to the element itself: `oninput` and `onchange` on
-`piperun-search`, and `ontoggle` on `piperun-disclosure`. React and
+`piperun-search`, and `ontoggle` on `piperun-disclosure` and `piperun-menu-sheet`. React and
 React DOM are optional peers; only this entry point needs them.
 
 ## Tokens and theming

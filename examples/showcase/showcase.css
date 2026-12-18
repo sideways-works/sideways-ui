@@ -8,7 +8,6 @@ body {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-4);
   padding: var(--space-3) var(--space-4);
   background: var(--bar);
@@ -16,6 +15,7 @@ body {
 }
 .bar h1 {
   margin: 0;
+  margin-inline-end: auto;
   font-family: var(--type-display);
   font-size: 1.25rem;
 }
@@ -31,6 +31,7 @@ body {
 }
 main {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-8);
   max-width: 48rem;
   margin: 0 auto;
@@ -38,6 +39,7 @@ main {
 }
 section {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   padding: var(--space-5);
   background: var(--panel);
@@ -100,4 +102,12 @@ h3 {
   display: flex;
   height: 0.5rem;
   overflow: hidden;
+}
+.account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.account piperun-button {
+  margin-inline-start: auto;
 }

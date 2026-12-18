@@ -9,6 +9,7 @@ import { PiperunField } from "./field";
 import { PiperunFileIcon } from "./file-icon";
 import { PiperunIcon } from "./icon";
 import { PiperunMarkdown } from "./markdown";
+import { PiperunMenuSheet, PiperunMenuToggle } from "./menu";
 import { PiperunPager } from "./pager";
 import { PiperunSearch } from "./search";
 import { PiperunSpark } from "./spark";
@@ -46,6 +47,8 @@ export {
   PiperunFileIcon,
   PiperunIcon,
   PiperunMarkdown,
+  PiperunMenuSheet,
+  PiperunMenuToggle,
   PiperunPager,
   PiperunSearch,
   PiperunSpark,
@@ -69,6 +72,8 @@ export const elements = {
   "piperun-file-icon": PiperunFileIcon,
   "piperun-icon": PiperunIcon,
   "piperun-markdown": PiperunMarkdown,
+  "piperun-menu-sheet": PiperunMenuSheet,
+  "piperun-menu-toggle": PiperunMenuToggle,
   "piperun-pager": PiperunPager,
   "piperun-search": PiperunSearch,
   "piperun-spark": PiperunSpark,
@@ -88,6 +93,8 @@ declare global {
     "piperun-file-icon": PiperunFileIcon;
     "piperun-icon": PiperunIcon;
     "piperun-markdown": PiperunMarkdown;
+    "piperun-menu-sheet": PiperunMenuSheet;
+    "piperun-menu-toggle": PiperunMenuToggle;
     "piperun-pager": PiperunPager;
     "piperun-search": PiperunSearch;
     "piperun-spark": PiperunSpark;

@@ -11,6 +11,7 @@
   </head>
   <body>
     <header class="bar">
+      <piperun-menu-toggle for="menu" label="Menu"></piperun-menu-toggle>
       <h1>sideways-ui</h1>
       <form class="switches" aria-label="View">
         <label>Theme
@@ -24,9 +25,21 @@
         </label>
       </form>
     </header>
+    <piperun-menu-sheet id="menu" label="Menu">
+      <a slot="places" href="#search"><piperun-icon name="home" size="24"></piperun-icon>Home</a>
+      <a slot="places" href="#disclosure"><piperun-icon name="repo" size="24"></piperun-icon>Repositories</a>
+      <a slot="places" href="#file-icon"><piperun-icon name="pull-request" size="24"></piperun-icon>Pull requests</a>
+      <a slot="places" href="#icons-section"><piperun-icon name="pipeline" size="24"></piperun-icon>Pipelines</a>
+      <piperun-button slot="primary" variant="primary" icon="plus">New repository</piperun-button>
+      <div slot="account" class="account">
+        <piperun-icon name="user" size="24"></piperun-icon>
+        <span>mara</span>
+        <piperun-button variant="quiet" icon="sign-out">Sign out</piperun-button>
+      </div>
+    </piperun-menu-sheet>
 
     <main>
-      <section>
+      <section id="search">
         <h2>piperun-search</h2>
         <form class="stack" id="search-form">
           <piperun-search name="q" label="Filter files" clear-label="Clear the filter" placeholder="Name or path"></piperun-search>
@@ -36,20 +49,20 @@
         </form>
       </section>
 
-      <section>
+      <section id="disclosure">
         <h2>piperun-disclosure</h2>
         <div class="tree" id="tree"></div>
         <p class="note">Last toggle: <output id="toggle-log">none</output></p>
       </section>
 
-      <section>
+      <section id="file-icon">
         <h2>piperun-file-icon</h2>
         <ul class="grid" id="file-icons"></ul>
         <h3>A language bar</h3>
         <div class="langbar" id="langbar"></div>
       </section>
 
-      <section>
+      <section id="icons-section">
         <h2>piperun-icon</h2>
         <p class="note">Every name at 20px; an alias names what it draws in brackets.</p>
         <div class="row sizes">
@@ -60,6 +73,11 @@
           <piperun-icon name="reply" size="24"></piperun-icon>
         </div>
         <ul class="grid" id="icons"></ul>
+      </section>
+
+      <section>
+        <h2>piperun-menu-sheet</h2>
+        <p class="note">Below 768px wide, the burger in the top bar opens the phone menu.</p>
       </section>
 
       <section>

@@ -14,6 +14,8 @@ import type {
   PiperunFileIcon,
   PiperunIcon,
   PiperunMarkdown,
+  PiperunMenuSheet,
+  PiperunMenuToggle,
   PiperunPager,
   PiperunSearch,
   PiperunSpark,
@@ -92,6 +94,20 @@ export type PiperunElements = {
       signer?: ImageSigner;
       "onpiperun-rendered"?: (e: CustomEvent) => void;
     }
+  >;
+  "piperun-menu-sheet": PiperunProps<
+    PiperunMenuSheet,
+    {
+      open?: boolean;
+      label?: string;
+      breakpoint?: number;
+      top?: number;
+      ontoggle?: (e: ToggleEvent) => void;
+    }
+  >;
+  "piperun-menu-toggle": PiperunProps<
+    PiperunMenuToggle,
+    { for?: string; label?: string; breakpoint?: number }
   >;
   "piperun-pager": PiperunProps<
     PiperunPager,

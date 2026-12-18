@@ -1,0 +1,299 @@
+import { Base, h } from "./base";
+import { iconSVG } from "./icons";
+
+const focusable =
+  'a[href], area[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), piperun-button:not([disabled]), piperun-search';
+
+const breakpointOf = (el: Element | null): number => {
+  const v = Number(el?.getAttribute("breakpoint") ?? Number.NaN);
+  return Number.isFinite(v) && v > 0 ? v : 768;
+};
+
+const sheetCSS = `
+:host { display: contents; }
+.sheet {
+  position: fixed; inset-inline: 0; bottom: 0; top: var(--top, 0px); z-index: 50;
+  display: none; flex-direction: column; gap: var(--space-4, 1rem);
+  overflow-y: auto; overscroll-behavior: contain;
+  background: var(--bg); color: var(--fg); border-top: var(--rule, 2px) solid var(--fg);
+  padding-top: var(--space-2, 0.5rem);
+  padding-left: max(var(--space-4, 1rem), env(safe-area-inset-left));
+  padding-right: max(var(--space-4, 1rem), env(safe-area-inset-right));
+  padding-bottom: max(var(--space-4, 1rem), env(safe-area-inset-bottom));
+}
+:host([open]) .sheet { display: flex; animation: sheet-in 160ms ease-out; }
+@keyframes sheet-in { from { opacity: 0; translate: 0 -0.5rem; } }
+nav { display: flex; flex-direction: column; }
+::slotted([slot="places"]) {
+  box-sizing: border-box; display: flex; align-items: center; gap: 0.75rem; min-height: 56px;
+  padding-inline: 0.25rem; border-bottom: 2px solid var(--line);
+  font-size: 1.125rem; font-weight: 600; color: inherit; text-decoration: none;
+}
+.primary { display: flex; flex-direction: column; }
+.account { margin-top: auto; padding-top: var(--space-4, 1rem); border-top: 2px solid var(--line); }
+.account[hidden], .primary[hidden] { display: none; }
+`;
+
+// <piperun-menu-sheet id="menu" label="Menu">
+//   <a slot="places" href="/">Home</a>…
+//   <piperun-button slot="primary" variant="primary">New</piperun-button>
+//   <div slot="account">…</div>
+// </piperun-menu-sheet>
+// The phone menu: a sheet over the whole viewport below the top bar,
+// opened by a piperun-menu-toggle naming it in for. While open it keeps
+// the focus between itself and its toggle and the page from scrolling;
+// Escape, the toggle or following a link inside closes it, and every
+// toggle sends toggle as details does. Above breakpoint (768 pixels
+// unless set) it closes, and its toggle hides. top sets where it starts,
+// in pixels; else it starts below the toggle's header.
+export class PiperunMenuSheet extends Base {
+  static observedAttributes = ["open", "label", "breakpoint", "top"];
+  #sheet = h("div", { class: "sheet", part: "sheet", role: "dialog", "aria-modal": "true" });
+  #primary = h("div", { class: "primary", part: "primary" }, h("slot", { name: "primary" }));
+  #account = h("div", { class: "account", part: "account" }, h("slot", { name: "account" }));
+  #wide: MediaQueryList | null = null;
+  #was = false;
+  #overflow = "";
+  #returnFocus = true;
+
+  constructor() {
+    super(sheetCSS);
+    this.#sheet.append(
+      h("nav", { part: "places" }, h("slot", { name: "places" })),
+      this.#primary,
+      this.#account,
+    );
+    this.root.append(this.#sheet);
+    for (const s of this.root.querySelectorAll("slot")) {
+      s.addEventListener("slotchange", () => this.#parts());
+    }
+    this.addEventListener("click", (e) => {
+      const link = e.composedPath().find((n) => n instanceof Element && n.matches("a[href]"));
+      if (link) this.#close(false);
+    });
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.#watch();
+  }
+
+  disconnectedCallback(): void {
+    this.#wide?.removeEventListener("change", this.#onWide);
+    this.#wide = null;
+    if (this.#was) this.#unlock();
+  }
+
+  get open(): boolean {
+    return this.hasAttribute("open");
+  }
+  set open(v: boolean) {
+    this.toggleAttribute("open", v);
+  }
+
+  // toggles are the piperun-menu-toggles that name this sheet.
+  get toggles(): PiperunMenuToggle[] {
+    if (!this.id) return [];
+    return [...document.querySelectorAll("piperun-menu-toggle")].filter(
+      (t): t is PiperunMenuToggle =>
+        t instanceof PiperunMenuToggle && t.getAttribute("for") === this.id,
+    );
+  }
+
+  show(): void {
+    this.open = true;
+  }
+
+  // close closes the sheet and gives the focus back to its toggle.
+  close(): void {
+    this.#close(true);
+  }
+
+  #close(returnFocus: boolean): void {
+    if (!this.open) return;
+    this.#returnFocus = returnFocus;
+    this.open = false;
+  }
+
+  #onWide = (): void => {
+    if (this.#wide?.matches) this.#close(false);
+    for (const t of this.toggles) t.render();
+  };
+
+  #watch(): void {
+    this.#wide?.removeEventListener("change", this.#onWide);
+    this.#wide =
+      typeof matchMedia === "function" ? matchMedia(`(min-width: ${breakpointOf(this)}px)`) : null;
+    this.#wide?.addEventListener("change", this.#onWide);
+  }
+
+  #parts(): void {
+    const filled = (name: string) =>
+      (this.root.querySelector<HTMLSlotElement>(`slot[name="${name}"]`)?.assignedElements()
+        .length ?? 0) > 0;
+    this.#primary.hidden = !filled("primary");
+    this.#account.hidden = !filled("account");
+  }
+
+  // focusables are what Tab moves between while open: the toggle, then the sheet's own.
+  #focusables(): HTMLElement[] {
+    const inside = [...this.querySelectorAll<HTMLElement>(focusable)].filter(
+      (el) => !el.closest("[hidden], [inert]") && el.getClientRects().length > 0,
+    );
+    const toggle = this.toggles.find((t) => !t.hidden);
+    return toggle ? [toggle, ...inside] : inside;
+  }
+
+  #key = (e: KeyboardEvent): void => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      this.close();
+      return;
+    }
+    if (e.key !== "Tab") return;
+    const list = this.#focusables();
+    if (list.length === 0) return;
+    // Tab is always the sheet's while open: the page's order would leave it.
+    e.preventDefault();
+    const at = list.indexOf(document.activeElement as HTMLElement);
+    const to = at < 0 ? 0 : (at + (e.shiftKey ? -1 : 1) + list.length) % list.length;
+    list[to]?.focus();
+  };
+
+  #lock(): void {
+    const html = document.documentElement;
+    this.#overflow = html.style.overflow;
+    html.style.overflow = "hidden";
+    document.addEventListener("keydown", this.#key);
+  }
+
+  #unlock(): void {
+    document.documentElement.style.overflow = this.#overflow;
+    document.removeEventListener("keydown", this.#key);
+  }
+
+  #place(): void {
+    const top = this.getAttribute("top");
+    if (top !== null && Number.isFinite(Number(top))) {
+      this.#sheet.style.setProperty("--top", `${Number(top)}px`);
+      return;
+    }
+    const bar = this.toggles[0]?.closest("header, [role=banner]");
+    const bottom = bar ? Math.max(0, bar.getBoundingClientRect().bottom) : 0;
+    this.#sheet.style.setProperty("--top", `${bottom}px`);
+  }
+
+  protected render(): void {
+    const label = this.getAttribute("label");
+    if (label) this.#sheet.setAttribute("aria-label", label);
+    else this.#sheet.removeAttribute("aria-label");
+    if (this.isConnected && this.#wide?.media !== `(min-width: ${breakpointOf(this)}px)`) {
+      this.#watch();
+    }
+    this.#parts();
+    const open = this.open && !this.#wide?.matches;
+    if (this.open && !open) this.removeAttribute("open");
+    for (const t of this.toggles) t.render();
+    if (open === this.#was) return;
+    this.#was = open;
+    if (open) {
+      this.#place();
+      this.#lock();
+      this.#returnFocus = true;
+      this.#focusables()
+        .find((el) => !(el instanceof PiperunMenuToggle))
+        ?.focus();
+    } else {
+      this.#unlock();
+      if (this.#returnFocus) this.toggles.find((t) => !t.hidden)?.focus();
+    }
+    const states = { oldState: open ? "closed" : "open", newState: open ? "open" : "closed" };
+    this.dispatchEvent(
+      typeof ToggleEvent === "function"
+        ? new ToggleEvent("toggle", states)
+        : Object.assign(new Event("toggle"), states),
+    );
+  }
+}
+
+const toggleCSS = `
+:host {
+  display: inline-grid; place-items: center; width: var(--target, 2.75rem); height: var(--target, 2.75rem);
+  flex-shrink: 0; cursor: pointer; color: inherit;
+}
+:host([hidden]) { display: none; }
+:host(:focus-visible) {
+  outline: 3px solid var(--ring, #15110d); outline-offset: 2px; box-shadow: 0 0 0 6px var(--ring-halo, #fff4e2);
+}
+`;
+
+// <piperun-menu-toggle for="menu" label="Menu">: the top bar's burger,
+// a close cross while its sheet is open. It is the button itself, so
+// aria-expanded and aria-controls point at the sheet; label names it.
+export class PiperunMenuToggle extends Base {
+  static observedAttributes = ["for", "label", "breakpoint"];
+  #wide: MediaQueryList | null = null;
+  #shown = "";
+
+  constructor() {
+    super(toggleCSS);
+    this.addEventListener("click", () => this.#flip());
+    this.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        this.#flip();
+      }
+    });
+  }
+
+  override connectedCallback(): void {
+    if (!this.hasAttribute("role")) this.setAttribute("role", "button");
+    if (!this.hasAttribute("tabindex")) this.tabIndex = 0;
+    super.connectedCallback();
+  }
+
+  disconnectedCallback(): void {
+    this.#wide?.removeEventListener("change", this.#onWide);
+    this.#wide = null;
+  }
+
+  get sheet(): PiperunMenuSheet | null {
+    const id = this.getAttribute("for");
+    const el = id ? document.getElementById(id) : null;
+    return el instanceof PiperunMenuSheet ? el : null;
+  }
+
+  #flip(): void {
+    const sheet = this.sheet;
+    if (!sheet) return;
+    if (sheet.open) sheet.close();
+    else sheet.show();
+  }
+
+  #onWide = (): void => this.render();
+
+  override render(): void {
+    const sheet = this.sheet;
+    const bp = this.hasAttribute("breakpoint") ? breakpointOf(this) : breakpointOf(sheet);
+    const media = `(min-width: ${bp}px)`;
+    if (this.isConnected && this.#wide?.media !== media && typeof matchMedia === "function") {
+      this.#wide?.removeEventListener("change", this.#onWide);
+      this.#wide = matchMedia(media);
+      this.#wide.addEventListener("change", this.#onWide);
+    }
+    this.hidden = !!this.#wide?.matches;
+    const label = this.getAttribute("label");
+    if (label) this.setAttribute("aria-label", label);
+    else this.removeAttribute("aria-label");
+    const open = !!sheet?.open;
+    this.setAttribute("aria-expanded", String(open));
+    const id = this.getAttribute("for");
+    if (id) this.setAttribute("aria-controls", id);
+    else this.removeAttribute("aria-controls");
+    const icon = open ? "x" : "menu";
+    if (this.#shown !== icon) {
+      this.#shown = icon;
+      this.root.replaceChildren(iconSVG(icon, 24));
+    }
+  }
+}
