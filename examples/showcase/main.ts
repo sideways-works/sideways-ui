@@ -184,3 +184,7 @@ for (const b of document.querySelectorAll<HTMLElement>("[data-open]")) {
     d?.show?.();
   });
 }
+
+// The code's value is a property, so it stays out of the markup.
+const qr = document.querySelector("#qr-code") as { value: string } | null;
+if (qr) qr.value = "otpauth://totp/Example:mara@example.com?secret=JBSWY3DPEHPK3PXP&issuer=Example";
