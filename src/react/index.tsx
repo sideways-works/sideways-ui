@@ -3,11 +3,16 @@ import {
   type ComponentType,
   createContext,
   type MouseEvent,
+  type Ref,
+  useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
+  useRef,
 } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { adopt } from "../base";
+import type { PiperunSelect } from "../select";
 import { shows } from "../shows";
 import type { PiperunElements } from "./elements";
 
@@ -163,6 +168,73 @@ export function HostLink({
     navigate(to);
   };
   return <a {...rest} href={to} onClick={click} />;
+}
+
+// SelectEvent is the input or change a piperun-select sends, from the
+// select itself, so target.value is its new value.
+export type SelectEvent = Event & { target: PiperunSelect; currentTarget: PiperunSelect };
+
+export type SelectProps = Omit<
+  PiperunElements["piperun-select"],
+  "value" | "onchange" | "oninput" | "ref"
+> & {
+  // value makes it controlled: it shows value whatever the reader picks,
+  // until onChange changes it.
+  value?: string;
+  // defaultValue is where an uncontrolled select starts, and what a form
+  // reset returns to.
+  defaultValue?: string;
+  onChange?: (e: SelectEvent) => void;
+  onInput?: (e: SelectEvent) => void;
+  ref?: Ref<PiperunSelect>;
+};
+
+// Select is piperun-select as a React form control, in place of select:
+// the same option and optgroup children, value or defaultValue, and
+// onChange with the select as the event's target.
+export function Select({ value, defaultValue, onChange, onInput, ref, ...rest }: SelectProps) {
+  const el = useRef<PiperunSelect | null>(null);
+  // The value attribute is the starting value: React would set value as
+  // the property, so the attribute goes on once, as the select mounts.
+  const start = useRef(defaultValue);
+  const attach = useCallback(
+    (node: PiperunSelect | null) => {
+      el.current = node;
+      if (node && start.current !== undefined && !node.hasAttribute("value")) {
+        node.setAttribute("value", start.current);
+      }
+      if (typeof ref === "function") return ref(node);
+      if (ref) ref.current = node;
+    },
+    [ref],
+  );
+  // A controlled select shows its value again after every render, and
+  // after a change the app didn't take, as React does for select.
+  const latest = useRef(value);
+  useLayoutEffect(() => {
+    latest.current = value;
+    const node = el.current;
+    if (node && value !== undefined && node.value !== value) node.value = value;
+  });
+  const changed = useCallback(
+    (e: Event) => {
+      onChange?.(e as SelectEvent);
+      queueMicrotask(() => {
+        const node = el.current;
+        const v = latest.current;
+        if (node && v !== undefined && node.value !== v) node.value = v;
+      });
+    },
+    [onChange],
+  );
+  return (
+    <piperun-select
+      ref={attach}
+      onchange={changed}
+      oninput={onInput as ((e: Event) => void) | undefined}
+      {...rest}
+    />
+  );
 }
 
 declare module "react" {
