@@ -93,6 +93,14 @@
           <piperun-button icon="settings" label="Settings"></piperun-button>
           <piperun-button variant="quiet" size="small" icon="more-vertical" label="More actions"></piperun-button>
         </div>
+        <p class="note">Each of these is busy for two seconds after a click, and says “Saving” as it starts.</p>
+        <div class="row" id="busy">
+          <piperun-button variant="primary" busy-label="Saving">Save</piperun-button>
+          <piperun-button icon="upload" busy-label="Saving">Upload</piperun-button>
+          <piperun-button icon="refresh" label="Refresh" busy-label="Saving"></piperun-button>
+          <piperun-button size="small" busy-label="Saving">Save</piperun-button>
+          <piperun-button variant="quiet" busy>Busy</piperun-button>
+        </div>
         <piperun-tabs label="Repository">
           <button slot="tab" value="code" icon="code">Code</button>
           <button slot="tab" value="pulls" icon="pull-request">Pull requests</button>

@@ -64,7 +64,7 @@ load it don't collide: an element already defined is kept.
 
 | Element | What it is |
 | --- | --- |
-| `piperun-button` | a native button in the house look, with `variant`, `size="small"` and `pressed` |
+| `piperun-button` | a native button in the house look, with `variant`, `size="small"`, `pressed` and `busy` |
 | `piperun-field` | a label, a hint and an error around the caller's input |
 | `piperun-search` | a search and filter field with its label, a magnifier and a clear button |
 | `piperun-disclosure` | a native details and summary with a touch-sized row and the house chevron |
@@ -86,6 +86,44 @@ The module also exports the helpers that go with them: `look` and
 `fileIcon`, `copyText`,
 `forgeOf` and `fetchSigner` for markdown, and `tokens`, the names of every
 custom property in the tokens.
+
+### Busy buttons
+
+```html
+<piperun-button variant="primary" busy busy-label="Saving">Save</piperun-button>
+```
+
+Set `busy` on a button while the work it started runs, and take it off
+when the work is done.
+
+| Attribute | What it does |
+| --- | --- |
+| `busy` | busy when present with no value, `""` or `"true"`; not busy when absent or `"false"` |
+| `busy-label` | said once by screen readers as busy starts, such as "Saving" |
+
+The `busy` and `busyLabel` properties do the same from code. React 19
+writes `busy={true}` as `busy=""`, which counts as busy, and sets the
+property once the element is defined.
+
+While busy:
+
+- The inner button has `aria-busy="true"` and `aria-disabled="true"`. It
+  isn't disabled, so it keeps the focus and stays in the tab order.
+- Clicks, Enter and Space do nothing. A click doesn't reach the page's
+  listeners, and a submit or reset button leaves its form alone.
+- A small spinner in `currentColor` takes the icon's place, or goes before
+  the label when there is no icon. The label stays and the button keeps
+  its width. Under `prefers-reduced-motion` the spinner stands still. The
+  part `spinner` styles it.
+- `busy-label` goes into a polite live region in the element's shadow
+  root, outside the button, so it never becomes part of the button's name.
+  It is cleared when busy ends, so the next start is announced again.
+
+`disabled` still wins over `busy`: a button that is both is natively
+disabled and leaves the tab order, but still shows the spinner. Set
+`busy` rather than `aria-busy` on the element: `aria-busy` on the host
+says nothing about the button inside it, and React 19 writes
+`aria-busy={true}` as `aria-busy=""`, which reads as not busy.
 
 ### Search
 

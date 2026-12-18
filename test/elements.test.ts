@@ -261,6 +261,162 @@ describe("piperun-button", () => {
   });
 });
 
+describe("a busy piperun-button", () => {
+  const inner = (el: Element) => shadow(el).querySelector("button") as HTMLButtonElement;
+  const spinner = (el: Element) => shadow(el).querySelector(".spinner") as SVGSVGElement;
+  const live = (el: Element) => shadow(el).querySelector("[role=status]") as HTMLElement;
+
+  it("reads busy from an empty value, true or the bare attribute, and not from false", () => {
+    const el = mount(`<piperun-button>Save</piperun-button>`, "piperun-button");
+    expect(el.busy).toBe(false);
+    for (const [value, busy] of [
+      ["", true],
+      ["true", true],
+      ["false", false],
+    ] as const) {
+      el.setAttribute("busy", value);
+      expect(el.busy, `busy="${value}"`).toBe(busy);
+      expect(inner(el).getAttribute("aria-busy"), `busy="${value}"`).toBe(busy ? "true" : null);
+    }
+    el.removeAttribute("busy");
+    expect(el.busy).toBe(false);
+    el.busy = true;
+    expect(el.getAttribute("busy")).toBe("");
+    el.busy = false;
+    expect(el.hasAttribute("busy")).toBe(false);
+    expect(mount(`<piperun-button busy>Save</piperun-button>`, "piperun-button").busy).toBe(true);
+  });
+
+  it("marks the inner button busy and disabled for readers, and keeps it focusable", () => {
+    const el = mount(`<piperun-button busy="">Save</piperun-button>`, "piperun-button");
+    const button = inner(el);
+    expect(button.getAttribute("aria-busy")).toBe("true");
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(button.disabled).toBe(false);
+    expect(button.hasAttribute("disabled")).toBe(false);
+    el.focus();
+    expect(el.shadowRoot?.activeElement).toBe(button);
+    el.busy = false;
+    expect(button.hasAttribute("aria-busy")).toBe(false);
+    expect(button.hasAttribute("aria-disabled")).toBe(false);
+  });
+
+  it("takes a busy set before the element was defined", () => {
+    const early = document.createElement("piperun-button-later") as HTMLElement & {
+      busy: boolean;
+    };
+    early.busy = true;
+    customElements.define(
+      "piperun-button-later",
+      class extends (customElements.get("piperun-button") as CustomElementConstructor) {},
+    );
+    document.body.append(early);
+    expect(early.getAttribute("busy")).toBe("");
+    expect(inner(early).getAttribute("aria-busy")).toBe("true");
+  });
+
+  it("swallows clicks, so neither the page nor the form hears them", () => {
+    document.body.innerHTML = `<form><piperun-button type="submit" busy>Save</piperun-button></form>`;
+    const form = document.querySelector("form") as HTMLFormElement;
+    const submit = vi.fn((e: Event) => e.preventDefault());
+    form.addEventListener("submit", submit);
+    const el = document.querySelector("piperun-button") as HTMLElementTagNameMap["piperun-button"];
+    const heard = vi.fn();
+    el.addEventListener("click", heard);
+    document.addEventListener("click", heard);
+    inner(el).click();
+    el.click();
+    expect(heard).not.toHaveBeenCalled();
+    expect(submit).not.toHaveBeenCalled();
+
+    el.busy = false;
+    inner(el).click();
+    expect(heard).toHaveBeenCalled();
+    expect(submit).toHaveBeenCalledOnce();
+    document.removeEventListener("click", heard);
+  });
+
+  it("swallows Enter and Space", () => {
+    const el = mount(`<piperun-button busy>Save</piperun-button>`, "piperun-button");
+    const heard = vi.fn();
+    el.addEventListener("keydown", heard);
+    el.addEventListener("keyup", heard);
+    for (const key of ["Enter", " "]) {
+      for (const type of ["keydown", "keyup"]) {
+        const e = new KeyboardEvent(type, { key, bubbles: true, composed: true, cancelable: true });
+        inner(el).dispatchEvent(e);
+        expect(e.defaultPrevented, `${type} ${key}`).toBe(true);
+      }
+    }
+    expect(heard).not.toHaveBeenCalled();
+    const tab = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, composed: true });
+    inner(el).dispatchEvent(tab);
+    expect(heard).toHaveBeenCalledOnce();
+    el.busy = false;
+    const enter = new KeyboardEvent("keydown", {
+      key: "Enter",
+      bubbles: true,
+      composed: true,
+      cancelable: true,
+    });
+    inner(el).dispatchEvent(enter);
+    expect(enter.defaultPrevented).toBe(false);
+  });
+
+  it("shows the spinner in the icon's place, or before the label, and keeps the label", () => {
+    const el = mount(`<piperun-button icon="plus">New</piperun-button>`, "piperun-button");
+    const icon = shadow(el).querySelector("piperun-icon") as HTMLElement;
+    expect(spinner(el).hasAttribute("hidden")).toBe(true);
+    el.busy = true;
+    expect(icon.hidden).toBe(true);
+    expect(spinner(el).hasAttribute("hidden")).toBe(false);
+    expect(spinner(el).previousElementSibling).toBe(icon);
+    expect(spinner(el).getAttribute("aria-hidden")).toBe("true");
+    expect(spinner(el).querySelector("circle")?.getAttribute("r")).toBe("6");
+    expect(inner(el).classList.contains("lead")).toBe(false);
+    expect(el.textContent).toBe("New");
+    el.busy = false;
+    expect(icon.hidden).toBe(false);
+    expect(spinner(el).hasAttribute("hidden")).toBe(true);
+
+    el.removeAttribute("icon");
+    el.busy = true;
+    expect(spinner(el).nextElementSibling?.localName).toBe("slot");
+    expect(inner(el).classList.contains("lead")).toBe(true);
+    expect(el.textContent).toBe("New");
+  });
+
+  it("draws the spinner in the house stroke and current colour, still under reduced motion", () => {
+    const el = mount(`<piperun-button busy>Save</piperun-button>`, "piperun-button");
+    const css = [...(el.shadowRoot?.adoptedStyleSheets ?? [])]
+      .flatMap((s) => [...s.cssRules])
+      .map((r) => r.cssText)
+      .join("\n");
+    expect(css).toMatch(/\.spinner circle \{[^}]*stroke: currentcolor;[^}]*stroke-width: 2;/i);
+    expect(css).toMatch(/\.spinner \{[^}]*animation: [^;]*spin/);
+    expect(css).toMatch(
+      /@media \(prefers-reduced-motion: reduce\)[\s\S]*animation: none !important/,
+    );
+  });
+
+  it("says its busy label as busy starts, from outside the button", () => {
+    const el = mount(`<piperun-button busy-label="Saving">Save</piperun-button>`, "piperun-button");
+    expect(live(el).textContent).toBe("");
+    expect(live(el).closest("button")).toBeNull();
+    el.busy = true;
+    expect(live(el).textContent).toBe("Saving");
+    el.busy = false;
+    expect(live(el).textContent).toBe("");
+    el.setAttribute("busy", "");
+    expect(live(el).textContent).toBe("Saving");
+
+    const late = mount(`<piperun-button busy>Save</piperun-button>`, "piperun-button");
+    expect(live(late).textContent).toBe("");
+    late.busyLabel = "Saving";
+    expect(live(late).textContent).toBe("Saving");
+  });
+});
+
 describe("piperun-field", () => {
   it("names, describes and marks the caller's control", async () => {
     const el = mount(

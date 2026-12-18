@@ -26,6 +26,16 @@ form?.addEventListener("submit", (e) => {
   if (log) log.textContent = `submit ${new URLSearchParams(new FormData(form) as never)}`;
 });
 
+// A click makes a button busy for two seconds, as a slow save would.
+document.querySelector("#busy")?.addEventListener("click", (e) => {
+  const button = (e.target as Element).closest("piperun-button");
+  if (!button || button.busy) return;
+  button.busy = true;
+  setTimeout(() => {
+    button.busy = false;
+  }, 2000);
+});
+
 type Entry = { name: string; kind?: "dir" | "symlink" | "submodule"; children?: Entry[] };
 const tree: Entry[] = [
   {

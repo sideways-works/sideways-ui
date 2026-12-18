@@ -44,6 +44,8 @@ export type PiperunElements = {
       pressed?: boolean | null;
       icon?: IconName;
       label?: string;
+      busy?: boolean;
+      "busy-label"?: string;
     }
   >;
   "piperun-chart": PiperunProps<

@@ -216,6 +216,42 @@ describe("the new elements in JSX", () => {
   });
 });
 
+describe("a busy button in JSX", () => {
+  it("follows busy both ways and hears no click while busy", async () => {
+    const clicks = vi.fn();
+    let setBusy: (v: boolean) => void = () => {};
+    defineReactElement("test-busy", () => {
+      const [busy, set] = useState(true);
+      setBusy = set;
+      return (
+        <piperun-button busy={busy} busy-label="Saving" onClick={clicks}>
+          Save
+        </piperun-button>
+      );
+    });
+    const el = await mount("test-busy");
+    const button = shadow(el).querySelector("piperun-button");
+    if (!button) throw new Error("no button");
+    const inner = shadow(button).querySelector("button") as HTMLButtonElement;
+    // happy-dom doesn't retarget a click from inside a shadow root, so
+    // React would never place one from the inner button: click the host.
+    expect(button.busy).toBe(true);
+    expect(inner.getAttribute("aria-busy")).toBe("true");
+    expect(shadow(button).querySelector("[role=status]")?.textContent).toBe("Saving");
+    await act(async () => button.click());
+    expect(clicks).not.toHaveBeenCalled();
+
+    await act(async () => setBusy(false));
+    expect(button.hasAttribute("busy")).toBe(false);
+    expect(inner.hasAttribute("aria-busy")).toBe(false);
+    await act(async () => button.click());
+    expect(clicks).toHaveBeenCalledOnce();
+
+    await act(async () => setBusy(true));
+    expect(inner.getAttribute("aria-busy")).toBe("true");
+  });
+});
+
 describe("HostLink", () => {
   it("moves the page with the host on a plain click", async () => {
     const navigate = vi.fn();
