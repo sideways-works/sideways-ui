@@ -18,6 +18,9 @@ const css = `
 }
 :host(:dir(rtl)) ::slotted(select) { background-position: left 0.75rem center; }
 ::slotted([aria-invalid="true"]) { border-color: var(--fail); }
+@media (pointer: coarse) {
+  ::slotted(input), ::slotted(select), ::slotted(textarea) { font-size: max(16px, 1em); }
+}
 `;
 
 const controls = "input, select, textarea";
