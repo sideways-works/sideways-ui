@@ -35,6 +35,18 @@ licence, below.
 The logos are trademarks of their owners. They are shown to name a
 file's language or tool, and imply no endorsement.
 
+The fallback faces in fonts/ (copied into dist/fonts/ by the build, and
+declared in fonts.css) are unmodified files from fontsource's packages.
+Each is licensed under the SIL Open Font License, Version 1.1, whose text
+is in the file beside it:
+
+- Golos Text, from @fontsource-variable/golos-text 5.3.1: the Cyrillic
+  subsets. Copyright 2019 The Golos Text Project Authors
+  (https://github.com/googlefonts/golos-text). fonts/golos-text.OFL.txt.
+- Noto Sans Hebrew, from @fontsource-variable/noto-sans-hebrew 5.3.1: the
+  Hebrew subset. Copyright 2024 The Noto Project Authors
+  (https://github.com/notofonts/hebrew). fonts/noto-sans-hebrew.OFL.txt.
+
 Lucide's ISC licence:
 
   Permission to use, copy, modify, and/or distribute this software for

@@ -1,5 +1,6 @@
 // Every element on one page, from the source, in each theme, direction and
 // text size: npm run showcase.
+import "./fonts";
 import "../../src/index";
 import { languageColors } from "../../src/generated/languages";
 import { iconAliases, iconNames } from "../../src/index";

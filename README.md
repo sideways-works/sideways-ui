@@ -347,9 +347,39 @@ frame. A version never renames or drops one.
 
 To theme a page, set the properties after the stylesheet, on `:root` or on
 any element whose subtree should look different. The elements read them
-through their shadow roots. The fonts the type tokens name (Bricolage
-Grotesque, Instrument Sans and Martian Mono) come from the app; the package
-doesn't ship them.
+through their shadow roots. The brand faces the type tokens name
+(Bricolage Grotesque, Instrument Sans and Martian Mono) come from the app;
+the package ships only the faces they fall back to.
+
+### Scripts beyond Latin
+
+The brand faces cover Latin, and Martian Mono Cyrillic too. For the other
+scripts each type token falls back to faces sized to its brand face, so a
+Russian word, a Hebrew name or a Japanese title in a line keeps the line's
+size, weight and height:
+
+| Script | Face | Size it adds |
+| --- | --- | --- |
+| Cyrillic | Golos Text, bundled | 22 kB, and 17 kB more only for the letters of the rarer Cyrillic languages, such as Kazakh |
+| Hebrew | Noto Sans Hebrew, bundled (also for code) | 12 kB |
+| Japanese, Korean, Chinese | the system's: Hiragino Sans, Apple SD Gothic Neo and PingFang on Apple systems; Yu Gothic UI, Malgun Gothic, Microsoft YaHei and JhengHei on Windows; Noto Sans CJK elsewhere | nothing |
+
+The bundled files are variable fonts and load only when a page shows
+their letters (`unicode-range`); a page in Latin alone loads none. Every
+fallback is scaled to its brand face's x-height (`size-adjust`) and given
+its ascent, descent and line gap, so it doesn't move the lines. Each weight
+from 400 to 700 is a real face, never a synthesized bold.
+
+`tokens.css` imports the faces from `fonts.css`, whose files sit in
+`fonts/` beside it; `sideways-ui.css` holds them itself and its files sit
+in `dist/fonts/`. An app's Vite build copies the files it needs.
+
+Han letters are shared by Japanese, Korean and Chinese and drawn in each
+one's own forms. They take the Japanese forms unless the page's language
+is Korean or Chinese (`lang="ko"`, `zh`, `zh-Hant`), which puts its own
+faces first. A run in another of these languages inside the page gets its
+forms when it carries its `lang` and sets its font from a type token, as
+the elements do.
 
 ### Light and dark
 
@@ -388,15 +418,21 @@ npm run lint        # Biome, tsc and the whitespace check
 npm test            # Vitest (happy-dom)
 npm run build       # dist/ and markdown.vite.js
 npm run showcase    # every element, with theme, direction and text size switches
+npm run fonts       # fonts.css and fonts/ again, from the fontsource packages
 npm run file-icons  # the file icons and language colours again, from their sources
 npm run ui-icons    # the interface icons again, from Lucide
 ```
 
-The showcase at `examples/showcase/` renders the elements from source.
+The showcase at `examples/showcase/` renders the elements from source,
+in the brand faces, and `scripts.html` beside it sets Latin, Cyrillic,
+Hebrew, Japanese, Korean and Chinese together in both themes and
+directions.
 The file icons and language colours in `src/generated/` are written by
 `tools/file-icons.ts` from pinned versions of Simple Icons, devicon and
 GitHub linguist, and the interface icons by `tools/ui-icons.ts` from
-Lucide. NOTICE names each source and its licence.
+Lucide. `tools/fonts.ts` writes `fonts.css` and copies the bundled faces
+and their licences into `fonts/` from the pinned fontsource packages.
+NOTICE names each source and its licence.
 
 Commit messages are one conventional subject line (`type(scope)?:
 summary`) of at most 72 characters, with nothing after it.

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>sideways-ui scripts</title>
+    <link rel="stylesheet" href="/tokens.css">
+    <link rel="stylesheet" href="/status.css">
+    <link rel="stylesheet" href="./showcase.css">
+    <script type="module" src="./scripts.ts"></script>
+  </head>
+  <body>
+    <header class="bar">
+      <h1>Scripts</h1>
+      <a href="./">Every element</a>
+    </header>
+    <main class="scripts">
+      <p class="note">
+        Latin, Cyrillic, Hebrew, Japanese, Korean and Chinese in one English page, in both themes
+        and both directions. The Cyrillic and Hebrew faces ship with the package and load only
+        when their letters appear; Japanese, Korean and Chinese use the reader's own faces.
+      </p>
+      <div class="samples" id="samples"></div>
+
+      <section>
+        <h2>Han letters by page language</h2>
+        <p class="note">The same letters under each language, which picks the forms.</p>
+        <div class="han">
+          <p lang="ja"><span>ja</span> 骨 直 角 令 化 次 関 海</p>
+          <p lang="ko"><span>ko</span> 骨 直 角 令 化 次 関 海</p>
+          <p lang="zh-Hans"><span>zh-Hans</span> 骨 直 角 令 化 次 関 海</p>
+          <p lang="zh-Hant"><span>zh-Hant</span> 骨 直 角 令 化 次 関 海</p>
+        </div>
+      </section>
+    </main>
+
+    <template id="sample">
+      <section>
+        <h2>Release notes · Заметки · הערות · リリース · 릴리스 · 发布说明</h2>
+        <p>
+          Дмитрий Орлов merged the change from נועה בן־דוד, and 山田 晴人 asked 김민준 and
+          王小明 to check the build. Всё готово к выпуску. הכול מוכן לשחרור.
+          リリースの準備ができました。릴리스 준비가 끝났습니다. 发布已准备就绪。
+        </p>
+        <h3>Weights</h3>
+        <ul class="weights">
+          <li style="font-weight: 400">400 Hamburg Жёлтый שלום かな漢字 한국어 汉字</li>
+          <li style="font-weight: 500">500 Hamburg Жёлтый שלום かな漢字 한국어 汉字</li>
+          <li style="font-weight: 600">600 Hamburg Жёлтый שלום かな漢字 한국어 汉字</li>
+          <li style="font-weight: 700">700 Hamburg Жёлтый שלום かな漢字 한국어 汉字</li>
+        </ul>
+        <div class="row">
+          <piperun-button variant="primary">Сохранить</piperun-button>
+          <piperun-button>שמירה</piperun-button>
+          <piperun-button icon="upload">アップロード</piperun-button>
+          <piperun-button variant="quiet">저장</piperun-button>
+          <piperun-button size="small">保存</piperun-button>
+          <piperun-status status="running">Выполняется</piperun-status>
+        </div>
+        <piperun-field label="Имя · שם · 名前" hint="山田 晴人, נועה בן־דוד, Дмитрий"><input value="김민준"></piperun-field>
+        <p>Branch <code>feature/поиск-חיפוש-検索-검색-搜索</code> is ahead by 3.</p>
+        <pre dir="auto"><code>$ git log --oneline
+a1b2c3d fix: Исправить поиск
+d4e5f6a feat: הוספת חיפוש
+0f9e8d7 docs: 検索の説明を追加
+9c8b7a6 test: 검색 테스트
+5d4c3b2 chore: 更新搜索</code></pre>
+      </section>
+    </template>
+  </body>
+</html>

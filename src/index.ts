@@ -1,4 +1,4 @@
-import tokensCSS from "../tokens.css?inline";
+import tokensCSS from "../tokens.css?raw";
 import { define } from "./base";
 import { PiperunButton } from "./button";
 import { PiperunChart } from "./chart";

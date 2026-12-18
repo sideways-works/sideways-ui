@@ -1,4 +1,6 @@
 /* The design tokens: the light theme on :root, the dark one under [data-theme="dark"]. */
+@import url("./fonts.css");
+
 :root {
   --bg: #fff4e2;
   --fg: #15110d;
@@ -31,9 +33,22 @@
   --ring: #15110d;
   --ring-halo: #fff4e2;
 
-  --type-display: "Bricolage Grotesque Variable", "Arial Narrow", sans-serif;
-  --type-sans: "Instrument Sans Variable", system-ui, sans-serif;
-  --type-mono: "Martian Mono", ui-monospace, Menlo, monospace;
+  /* Each brand face falls back, for the scripts it lacks, to faces sized to
+     it (fonts.css): Cyrillic and Hebrew bundled, then the system's Japanese,
+     Korean and Chinese. Han letters take the first of those that has them,
+     so the page's language puts its own first (below). */
+  --type-display:
+    "Bricolage Grotesque Variable", "Sideways Fallback Display", "Sideways Fallback Display JP",
+    "Sideways Fallback Display KR", "Sideways Fallback Display SC", "Sideways Fallback Display TC",
+    "Arial Narrow", sans-serif;
+  --type-sans:
+    "Instrument Sans Variable", "Sideways Fallback Sans", "Sideways Fallback Sans JP",
+    "Sideways Fallback Sans KR", "Sideways Fallback Sans SC", "Sideways Fallback Sans TC",
+    system-ui, sans-serif;
+  --type-mono:
+    "Martian Mono", "Sideways Fallback Mono", "Sideways Fallback Mono JP",
+    "Sideways Fallback Mono KR", "Sideways Fallback Mono SC", "Sideways Fallback Mono TC",
+    ui-monospace, Menlo, monospace;
 
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -64,4 +79,65 @@
   --term: #0c0b0a;
   --warn: #ffb81f;
   color-scheme: dark;
+}
+
+/* A page in Japanese, Korean or Chinese sets Han letters in its own forms. */
+:lang(ja) {
+  --type-display:
+    "Bricolage Grotesque Variable", "Sideways Fallback Display", "Sideways Fallback Display JP",
+    "Sideways Fallback Display KR", "Sideways Fallback Display SC", "Sideways Fallback Display TC",
+    "Arial Narrow", sans-serif;
+  --type-sans:
+    "Instrument Sans Variable", "Sideways Fallback Sans", "Sideways Fallback Sans JP",
+    "Sideways Fallback Sans KR", "Sideways Fallback Sans SC", "Sideways Fallback Sans TC",
+    system-ui, sans-serif;
+  --type-mono:
+    "Martian Mono", "Sideways Fallback Mono", "Sideways Fallback Mono JP",
+    "Sideways Fallback Mono KR", "Sideways Fallback Mono SC", "Sideways Fallback Mono TC",
+    ui-monospace, Menlo, monospace;
+}
+
+:lang(ko) {
+  --type-display:
+    "Bricolage Grotesque Variable", "Sideways Fallback Display", "Sideways Fallback Display KR",
+    "Sideways Fallback Display JP", "Sideways Fallback Display SC", "Sideways Fallback Display TC",
+    "Arial Narrow", sans-serif;
+  --type-sans:
+    "Instrument Sans Variable", "Sideways Fallback Sans", "Sideways Fallback Sans KR",
+    "Sideways Fallback Sans JP", "Sideways Fallback Sans SC", "Sideways Fallback Sans TC",
+    system-ui, sans-serif;
+  --type-mono:
+    "Martian Mono", "Sideways Fallback Mono", "Sideways Fallback Mono KR",
+    "Sideways Fallback Mono JP", "Sideways Fallback Mono SC", "Sideways Fallback Mono TC",
+    ui-monospace, Menlo, monospace;
+}
+
+:lang(zh) {
+  --type-display:
+    "Bricolage Grotesque Variable", "Sideways Fallback Display", "Sideways Fallback Display SC",
+    "Sideways Fallback Display TC", "Sideways Fallback Display JP", "Sideways Fallback Display KR",
+    "Arial Narrow", sans-serif;
+  --type-sans:
+    "Instrument Sans Variable", "Sideways Fallback Sans", "Sideways Fallback Sans SC",
+    "Sideways Fallback Sans TC", "Sideways Fallback Sans JP", "Sideways Fallback Sans KR",
+    system-ui, sans-serif;
+  --type-mono:
+    "Martian Mono", "Sideways Fallback Mono", "Sideways Fallback Mono SC",
+    "Sideways Fallback Mono TC", "Sideways Fallback Mono JP", "Sideways Fallback Mono KR",
+    ui-monospace, Menlo, monospace;
+}
+
+:is(:lang(zh-Hant), :lang(zh-TW), :lang(zh-HK), :lang(zh-MO)) {
+  --type-display:
+    "Bricolage Grotesque Variable", "Sideways Fallback Display", "Sideways Fallback Display TC",
+    "Sideways Fallback Display SC", "Sideways Fallback Display JP", "Sideways Fallback Display KR",
+    "Arial Narrow", sans-serif;
+  --type-sans:
+    "Instrument Sans Variable", "Sideways Fallback Sans", "Sideways Fallback Sans TC",
+    "Sideways Fallback Sans SC", "Sideways Fallback Sans JP", "Sideways Fallback Sans KR",
+    system-ui, sans-serif;
+  --type-mono:
+    "Martian Mono", "Sideways Fallback Mono", "Sideways Fallback Mono TC",
+    "Sideways Fallback Mono SC", "Sideways Fallback Mono JP", "Sideways Fallback Mono KR",
+    ui-monospace, Menlo, monospace;
 }

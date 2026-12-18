@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { searchForWorkspaceRoot } from "vite";
@@ -52,11 +52,24 @@ export default defineConfig(({ mode }) => ({
           {
             name: "sideways-ui-files",
             generateBundle() {
+              // The fallback faces go in place of the tokens' import of them,
+              // and their files beside the stylesheet, where its urls point.
+              const tokens = read("./tokens.css").replace(
+                '@import url("./fonts.css");',
+                read("./fonts.css"),
+              );
               this.emitFile({
                 type: "asset",
                 fileName: "sideways-ui.css",
-                source: `${read("./tokens.css")}\n${read("./status.css")}`,
+                source: `${tokens}\n${read("./status.css")}`,
               });
+              for (const name of readdirSync(new URL("./fonts", import.meta.url))) {
+                this.emitFile({
+                  type: "asset",
+                  fileName: `fonts/${name}`,
+                  source: readFileSync(new URL(`./fonts/${name}`, import.meta.url)),
+                });
+              }
               this.emitFile({
                 type: "asset",
                 fileName: "LICENSE.uplot.txt",

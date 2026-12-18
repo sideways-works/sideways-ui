@@ -19,6 +19,9 @@ body {
   font-family: var(--type-display);
   font-size: 1.25rem;
 }
+.bar a {
+  color: inherit;
+}
 .switches {
   display: flex;
   flex-wrap: wrap;
@@ -110,4 +113,50 @@ h3 {
 }
 .account piperun-button {
   margin-inline-start: auto;
+}
+.scripts {
+  max-width: 96rem;
+}
+.samples {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 36rem), 1fr));
+  gap: var(--space-4);
+}
+.sample {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  background: var(--bg);
+  color: var(--fg);
+}
+.sample p,
+.sample ul {
+  margin: 0;
+}
+.weights {
+  padding: 0;
+  list-style: none;
+}
+.sample code,
+.sample pre {
+  font-family: var(--type-mono);
+  font-size: 0.8125rem;
+}
+.sample pre {
+  margin: 0;
+  padding: var(--space-3);
+  overflow-x: auto;
+  background: var(--term);
+  color: var(--term-fg);
+}
+.han p {
+  margin: 0;
+  font-family: var(--type-sans);
+  font-size: 1.5rem;
+}
+.han span {
+  display: inline-block;
+  min-width: 5rem;
+  color: var(--muted);
+  font-size: 1rem;
 }
