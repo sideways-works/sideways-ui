@@ -62,6 +62,19 @@ export const tokens: string[] = [
   ...new Set([...tokensCSS.matchAll(/(--[a-z0-9-]+)\s*:/g)].map((m) => m[1] ?? "")),
 ];
 
+// tokenValues are the tokens' values on root as computed now, for the
+// page's current theme and language: what a host hands a plugin's frame as
+// its context's tokens. Read them again after the theme changes.
+export function tokenValues(root: Element = document.documentElement): Record<string, string> {
+  const style = getComputedStyle(root);
+  const values: Record<string, string> = {};
+  for (const name of tokens) {
+    const value = style.getPropertyValue(name).trim();
+    if (value) values[name] = value;
+  }
+  return values;
+}
+
 export const elements = {
   "piperun-button": PiperunButton,
   "piperun-chart": PiperunChart,

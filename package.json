@@ -96,7 +96,7 @@
     "vscode-oniguruma": "2.0.1"
   },
   "peerDependencies": {
-    "@sideways-works/prx": "^0.2.0",
+    "@sideways-works/prx": "^0.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
@@ -118,7 +118,7 @@
     "@fontsource-variable/instrument-sans": "5.3.0",
     "@fontsource-variable/noto-sans-hebrew": "5.3.1",
     "@fontsource/martian-mono": "5.3.1",
-    "@sideways-works/prx": "0.2.0",
+    "@sideways-works/prx": "0.3.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "happy-dom": "^21.0.4",
