@@ -160,7 +160,8 @@ jobs:
             echo "$name $version is already published; the release gets the registry's tarball"
             NODE_AUTH_TOKEN=$token npm pack "$name@$version" --ignore-scripts --userconfig "$npmrc" --pack-destination release
           else
-            NODE_AUTH_TOKEN=$token npm publish "pack/$file" --ignore-scripts --userconfig "$npmrc"
+            # ./ makes npm read the path as a file, not as a GitHub user/repo.
+            NODE_AUTH_TOKEN=$token npm publish "./pack/$file" --ignore-scripts --userconfig "$npmrc"
             echo "published $name $version"
             cp "pack/$file" release/
           fi
