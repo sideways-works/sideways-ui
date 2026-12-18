@@ -31,20 +31,29 @@ export default defineConfig(({ mode }) => ({
           lib: { entry: "src/react/index.tsx", formats: ["es"], fileName: () => "react.js" },
           rolldownOptions: { external: [/^react($|\/)/, /^react-dom($|\/)/] },
         }
-      : {
-          outDir: "dist",
-          emptyOutDir: true,
-          target: "es2022",
-          minify: true,
-          // languages is an entry of its own, so the colour map stays out of the elements' module.
-          lib: {
-            entry: { "sideways-ui": "src/index.ts", languages: "src/generated/languages.ts" },
-            formats: ["es"],
-            fileName: (_, name) => `${name}.js`,
+      : mode === "prx"
+        ? {
+            outDir: "dist",
+            emptyOutDir: false,
+            target: "es2022",
+            minify: true,
+            lib: { entry: "src/prx.ts", formats: ["es"], fileName: () => "prx.js" },
+            rolldownOptions: { external: [/^@sideways-works\/prx($|\/)/] },
+          }
+        : {
+            outDir: "dist",
+            emptyOutDir: true,
+            target: "es2022",
+            minify: true,
+            // languages is an entry of its own, so the colour map stays out of the elements' module.
+            lib: {
+              entry: { "sideways-ui": "src/index.ts", languages: "src/generated/languages.ts" },
+              formats: ["es"],
+              fileName: (_, name) => `${name}.js`,
+            },
           },
-        },
   plugins:
-    mode === "react"
+    mode === "react" || mode === "prx"
       ? []
       : [
           ...markdownBuild(),
