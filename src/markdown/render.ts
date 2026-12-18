@@ -98,11 +98,11 @@ export async function render(source: string, o: RenderOptions = {}): Promise<Roo
   plugins.push([remarkRehype, { allowDangerousHtml: raw, clobberPrefix: "" }]);
   if (rehypeRaw) plugins.push(rehypeRaw);
   plugins.push([rehypeSanitize, schema]);
-  // what follows is piperun's and the plugins' own markup, past the sanitizer
+  // what follows is the renderer's and the plugins' own markup, past the sanitizer
   plugins.push(rehypeGithubAlert, [rehypeGithubHeading, { build: heading }]);
   if (emoji) plugins.push([emoji, { custom: [] }]);
   const rel = ["nofollow", "noopener", "noreferrer", "ugc"];
-  // an image piperun serves itself stays as it is; only an outside one goes through the proxy
+  // an image the app serves itself stays as it is; only an outside one goes through the proxy
   const proxy = o.proxy;
   const toProxyUrl = proxy && ((u: string) => (/^https?:/i.test(u) ? proxy(u) : u));
   plugins.push(

@@ -112,7 +112,7 @@ async function mermaid(root: ParentNode, dark: boolean, font: string): Promise<v
   m.initialize({
     startOnLoad: false,
     securityLevel: "strict",
-    // mermaid draws with ELK unless told otherwise, which piperun leaves out
+    // mermaid draws with ELK unless told otherwise, which the build leaves out
     layout: "dagre",
     // labels as SVG text: a label's HTML is never markup
     htmlLabels: false,

@@ -28,7 +28,7 @@ const looks: Record<string, Look> = {
   unchanged: { cls: "st-skip", icon: "skip" },
 };
 
-// The states piperun knows; any other shows as waiting.
+// The states the status set knows; any other shows as waiting.
 export const statuses = Object.keys(looks);
 
 // succeeded is a state that counts as a success: passed, or warned.

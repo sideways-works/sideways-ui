@@ -9,7 +9,7 @@ const context = new Proxy(
 );
 HTMLCanvasElement.prototype.getContext = (() => context) as never;
 
-// starry-night's WASM, which a page fetches from the gateway, read from disk.
+// starry-night's WASM, which a page fetches from the app, read from disk.
 const wasm = createRequire(import.meta.url).resolve("vscode-oniguruma/release/onig.wasm");
 const fetched = globalThis.fetch;
 globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) =>
