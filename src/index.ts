@@ -12,6 +12,7 @@ import { PiperunMarkdown } from "./markdown";
 import { PiperunMenuSheet, PiperunMenuToggle } from "./menu";
 import { PiperunPager } from "./pager";
 import { PiperunSearch } from "./search";
+import { PiperunSelect } from "./select";
 import { PiperunSpark } from "./spark";
 import { PiperunStatus } from "./status";
 import { PiperunTable } from "./table";
@@ -34,6 +35,7 @@ export {
   type MarkdownLabels,
 } from "./markdown";
 export type { PageEvent } from "./pager";
+export type { SelectLook } from "./select";
 export { type ShowsEvent, shows, showsEvent } from "./shows";
 export { label as labelTable, stackCSS } from "./table";
 export type { SelectEvent } from "./tabs";
@@ -51,6 +53,7 @@ export {
   PiperunMenuToggle,
   PiperunPager,
   PiperunSearch,
+  PiperunSelect,
   PiperunSpark,
   PiperunStatus,
   PiperunTable,
@@ -89,6 +92,7 @@ export const elements = {
   "piperun-menu-toggle": PiperunMenuToggle,
   "piperun-pager": PiperunPager,
   "piperun-search": PiperunSearch,
+  "piperun-select": PiperunSelect,
   "piperun-spark": PiperunSpark,
   "piperun-status": PiperunStatus,
   "piperun-table": PiperunTable,
@@ -110,6 +114,7 @@ declare global {
     "piperun-menu-toggle": PiperunMenuToggle;
     "piperun-pager": PiperunPager;
     "piperun-search": PiperunSearch;
+    "piperun-select": PiperunSelect;
     "piperun-spark": PiperunSpark;
     "piperun-status": PiperunStatus;
     "piperun-table": PiperunTable;
