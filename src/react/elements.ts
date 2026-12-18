@@ -18,6 +18,7 @@ import type {
   PiperunMenuToggle,
   PiperunPager,
   PiperunSearch,
+  PiperunSelect,
   PiperunSpark,
   PiperunStatus,
   PiperunTable,
@@ -25,6 +26,7 @@ import type {
 } from "../index";
 import type { ImageSigner, MarkdownContext, MarkdownLabels } from "../markdown";
 import type { PageEvent } from "../pager";
+import type { SelectLook } from "../select";
 import type { SelectEvent } from "../tabs";
 
 // Props of a piperun-* element in JSX: the element's own attributes and
@@ -135,6 +137,27 @@ export type PiperunElements = {
       disabled?: boolean;
       autocomplete?: string;
       oninput?: (e: InputEvent) => void;
+      onchange?: (e: Event) => void;
+    }
+  >;
+  "piperun-select": PiperunProps<
+    PiperunSelect,
+    {
+      name?: string;
+      value?: string;
+      disabled?: boolean;
+      required?: boolean;
+      placeholder?: string;
+      searchable?: boolean;
+      mono?: boolean;
+      look?: SelectLook;
+      breakpoint?: number;
+      "filter-label"?: string;
+      "filter-placeholder"?: string;
+      "empty-label"?: string;
+      "required-message"?: string;
+      form?: string;
+      oninput?: (e: Event) => void;
       onchange?: (e: Event) => void;
     }
   >;

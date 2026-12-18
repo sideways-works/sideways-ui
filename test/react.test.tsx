@@ -1,12 +1,14 @@
 import { act, useEffect, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "../src/index";
+import { createRoot } from "react-dom/client";
 import type { PageEvent } from "../src/index";
 import {
   defineReactElement,
   type ElementProps,
   type Host,
   HostLink,
+  Select,
   useLang,
   usePiperun,
 } from "../src/react";
@@ -276,5 +278,124 @@ describe("HostLink", () => {
     a?.addEventListener("click", (e) => e.preventDefault());
     await act(async () => a?.dispatchEvent(click));
     expect(a?.textContent).toBe("loads");
+  });
+});
+
+// A language picker that takes every change, recording what it saw.
+const picked: string[] = [];
+const pick = { shown: "" };
+function Pick() {
+  const [lang, setLang] = useState("de");
+  pick.shown = lang;
+  return (
+    <Select
+      aria-label="Language"
+      value={lang}
+      onChange={(e) => {
+        picked.push(e.target.value);
+        setLang(e.target.value);
+      }}
+    >
+      <option value="en">English</option>
+      <option value="de">Deutsch</option>
+      <option value="he" lang="he">
+        עברית
+      </option>
+    </Select>
+  );
+}
+
+// A branch picker whose options load after it mounts.
+const branches = { load: (_: string[]) => {} };
+function Branches() {
+  const [names, setNames] = useState<string[]>([]);
+  branches.load = setNames;
+  return (
+    <Select aria-label="Branch" name="ref" defaultValue="develop" mono>
+      {names.map((n) => (
+        <option key={n} value={n}>
+          {n}
+        </option>
+      ))}
+    </Select>
+  );
+}
+
+describe("Select", () => {
+  const press = (el: Element, key: string) => {
+    const t = el.shadowRoot?.querySelector(".trigger");
+    t?.dispatchEvent(
+      new KeyboardEvent("keydown", { key, bubbles: true, composed: true, cancelable: true }),
+    );
+  };
+  async function render(node: React.ReactNode) {
+    const into = document.createElement("div");
+    document.body.append(into);
+    const root = createRoot(into);
+    await act(async () => root.render(node));
+    const el = into.querySelector("piperun-select");
+    if (!el) throw new Error("no piperun-select");
+    return { el, root };
+  }
+
+  it("is a controlled select: value in, onChange out with the select as target", async () => {
+    picked.length = 0;
+    const { el, root } = await render(<Pick />);
+    expect(el.value).toBe("de");
+    await act(async () => {
+      press(el, "ArrowDown");
+      press(el, "ArrowDown");
+      press(el, "Enter");
+    });
+    expect(picked).toEqual(["he"]);
+    expect(pick.shown).toBe("he");
+    expect(el.value).toBe("he");
+    await act(async () => root.unmount());
+  });
+
+  it("shows its value again when the change isn't taken", async () => {
+    const onChange = vi.fn();
+    const { el, root } = await render(
+      <Select aria-label="Theme" value="light" onChange={onChange}>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </Select>,
+    );
+    await act(async () => {
+      press(el, "End");
+      press(el, "Enter");
+    });
+    expect(onChange).toHaveBeenCalledOnce();
+    expect(el.value).toBe("light");
+    await act(async () => root.unmount());
+  });
+
+  it("starts on defaultValue, kept for a reset, and follows options that load later", async () => {
+    const { el, root } = await render(<Branches />);
+    expect(el.getAttribute("value")).toBe("develop");
+    expect(el.value).toBe("");
+    await act(async () => branches.load(["main", "develop"]));
+    await act(async () => new Promise((done) => setTimeout(done, 0)));
+    expect(el.value).toBe("develop");
+    expect(el.shadowRoot?.querySelectorAll("[role=option]")).toHaveLength(2);
+    await act(async () => root.unmount());
+  });
+
+  it("works as the element in JSX, with the property and a lower-case onchange", async () => {
+    const onchange = vi.fn();
+    const { el, root } = await render(
+      <piperun-select aria-label="Org" value="b" onchange={onchange}>
+        <option value="a">a</option>
+        <option value="b">b</option>
+      </piperun-select>,
+    );
+    expect(el.value).toBe("b");
+    await act(async () => {
+      press(el, "Home");
+      press(el, "Enter");
+    });
+    expect(onchange).toHaveBeenCalledOnce();
+    expect(el.value).toBe("a");
+    await act(async () => root.unmount());
   });
 });
