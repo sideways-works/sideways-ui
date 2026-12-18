@@ -182,3 +182,7 @@ h3 {
 .last {
   margin-bottom: var(--space-4);
 }
+.wrapped {
+  display: grid;
+  gap: var(--space-1);
+}

@@ -170,9 +170,9 @@ export function HostLink({
   return <a {...rest} href={to} onClick={click} />;
 }
 
-// SelectEvent is the input or change a piperun-select sends, from the
+// SelectChangeEvent is the input or change a piperun-select sends, from the
 // select itself, so target.value is its new value.
-export type SelectEvent = Event & { target: PiperunSelect; currentTarget: PiperunSelect };
+export type SelectChangeEvent = Event & { target: PiperunSelect; currentTarget: PiperunSelect };
 
 export type SelectProps = Omit<
   PiperunElements["piperun-select"],
@@ -184,8 +184,8 @@ export type SelectProps = Omit<
   // defaultValue is where an uncontrolled select starts, and what a form
   // reset returns to.
   defaultValue?: string;
-  onChange?: (e: SelectEvent) => void;
-  onInput?: (e: SelectEvent) => void;
+  onChange?: (e: SelectChangeEvent) => void;
+  onInput?: (e: SelectChangeEvent) => void;
   ref?: Ref<PiperunSelect>;
 };
 
@@ -218,7 +218,7 @@ export function Select({ value, defaultValue, onChange, onInput, ref, ...rest }:
   });
   const changed = useCallback(
     (e: Event) => {
-      onChange?.(e as SelectEvent);
+      onChange?.(e as SelectChangeEvent);
       queueMicrotask(() => {
         const node = el.current;
         const v = latest.current;

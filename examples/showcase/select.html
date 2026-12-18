@@ -37,6 +37,14 @@
           <piperun-select id="branch" name="branch" searchable mono value="main"
             filter-label="Filter branches" filter-placeholder="Filter branches" empty-label="No branch matches"></piperun-select>
 
+          <label class="label wrapped">Base branch (a label around it)
+            <piperun-select name="base" mono value="main">
+              <option value="main" data-icon="branch">main</option>
+              <option value="develop" data-icon="branch">develop</option>
+              <option value="release/2026-12" data-icon="branch">release/2026-12</option>
+            </piperun-select>
+          </label>
+
           <piperun-field label="Language" hint="Each name in its own language and script">
             <piperun-select name="lang" id="lang" searchable filter-label="Filter languages" empty-label="No language matches"></piperun-select>
           </piperun-field>

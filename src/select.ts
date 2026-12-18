@@ -241,6 +241,7 @@ export class PiperunSelect extends Base {
   #typed = "";
   #typedAt = 0;
   #overflow = "";
+  #gutter = "";
   #pointer = "";
   #reading = false;
   #observer = new MutationObserver((records) => {
@@ -273,7 +274,9 @@ export class PiperunSelect extends Base {
     this.#trigger.addEventListener("click", () => {
       if (this.#off()) return;
       if (this.#open) this.close();
-      else this.#show(!(this.#sheet && this.#pointer === "touch"));
+      // A tap opening the sheet leaves the filter alone, so the phone's
+      // keyboard doesn't cover the list; a tap on the filter brings it.
+      else this.#show(!(this.#narrow() && this.#pointer === "touch"));
       this.#pointer = "";
     });
     this.#trigger.addEventListener("keydown", (e) => this.#key(e, false));
@@ -623,12 +626,12 @@ export class PiperunSelect extends Base {
       name = clean(
         by
           .split(/\s+/)
-          .map((id) => root.getElementById(id)?.textContent ?? "")
+          .map((id) => this.#textOf(root.getElementById(id)))
           .join(" "),
       );
     }
     if (!name) {
-      name = clean([...this.labels].map((l) => l.textContent ?? "").join(" "));
+      name = clean([...this.labels].map((l) => this.#textOf(l)).join(" "));
     }
     for (const el of [this.#trigger, this.#list]) {
       if (name) el.setAttribute("aria-label", name);
@@ -638,6 +641,18 @@ export class PiperunSelect extends Base {
     const filter = this.getAttribute("filter-label") || name;
     if (filter) this.#input.setAttribute("aria-label", filter);
     else this.#input.removeAttribute("aria-label");
+  }
+
+  // textOf is an element's text without the select's own, which a label
+  // around it holds too: its options.
+  #textOf(el: Node | null): string {
+    if (!el) return "";
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let text = "";
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      if (!this.contains(n)) text += n.textContent ?? "";
+    }
+    return text;
   }
 
   // apply shows the rows that match the filter, and the groups that still hold one.
@@ -775,14 +790,20 @@ export class PiperunSelect extends Base {
     if (!e.composedPath().includes(this)) this.#hide(false);
   };
 
+  // lock holds the page still under the sheet. Where the page has a
+  // scrollbar that takes room, its gutter stays, so nothing moves.
   #lock(): void {
     const html = document.documentElement;
     this.#overflow = html.style.overflow;
+    this.#gutter = html.style.scrollbarGutter;
+    if (window.innerWidth > html.clientWidth) html.style.scrollbarGutter = "stable";
     html.style.overflow = "hidden";
   }
 
   #unlock(): void {
-    document.documentElement.style.overflow = this.#overflow;
+    const html = document.documentElement;
+    html.style.overflow = this.#overflow;
+    html.style.scrollbarGutter = this.#gutter;
   }
 
   // place puts the popup under the trigger, or over it where there is more

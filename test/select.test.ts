@@ -462,6 +462,15 @@ describe("piperun-select", () => {
     expect(t.getAttribute("aria-invalid")).toBe("true");
   });
 
+  it("is named by a label around it without its options' words", async () => {
+    document.body.innerHTML = `<label>Base <piperun-select><option>main</option><option>develop</option></piperun-select> branch</label>`;
+    await flush();
+    const el = document.querySelector("piperun-select") as Select;
+    expect(trigger(el).getAttribute("aria-label")).toBe("Base branch");
+    trigger(el).click();
+    expect(root(el).querySelector(".head")?.textContent).toBe("Base branch");
+  });
+
   it("carries each option's language and direction, and mono for code", async () => {
     const el = await mount(
       "mono",
