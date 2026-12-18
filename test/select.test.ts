@@ -401,6 +401,35 @@ describe("piperun-select", () => {
     expect(trigger(el).textContent).toContain("develop (renamed)");
   });
 
+  it("keeps the value it shows when that option is replaced by a new list", async () => {
+    const el = await mount("", '<option value="feature/x">feature/x</option>');
+    expect(el.value).toBe("feature/x");
+    el.replaceChildren(option("main"), option("feature/x"));
+    await flush();
+    expect(el.value).toBe("feature/x");
+    expect(trigger(el).textContent).toContain("feature/x");
+  });
+
+  it("holds a value set from code while its option is gone, and shows it again when it is back", async () => {
+    const el = await mount();
+    el.value = "develop";
+    el.replaceChildren(option("main"));
+    await flush();
+    expect(el.value).toBe("");
+    el.replaceChildren(option("main"), option("develop"));
+    await flush();
+    expect(el.value).toBe("develop");
+  });
+
+  it("reads the new options at once after they change", async () => {
+    const el = await mount("", '<option value="a">a</option><option value="b">b</option>');
+    el.value = "b";
+    el.replaceChildren(option("c"), option("b"));
+    expect(el.value).toBe("b");
+    expect(el.selectedIndex).toBe(1);
+    expect(el.selectedOptions[0]?.isConnected).toBe(true);
+  });
+
   it("gives its form its value, and returns to its start on reset", async () => {
     const el = await mount('value="develop"');
     const i = internals.get(el);
