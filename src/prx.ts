@@ -31,7 +31,13 @@ export type PrxOptions = {
   // each page's root, by name with or without its leading dashes
   tokens?: Record<string, string>;
   theme?: "light" | "dark" | "auto";
+  // closeLabel names a dialog's close button in the page's language
+  // ("Close" unless set)
+  closeLabel?: string;
 };
+
+// The close button's name on every dialog the adapter draws.
+let closeLabel = "";
 
 // The tones a prx button takes, as the button's variants.
 const variants: Record<string, string> = { primary: "primary", danger: "danger", quiet: "quiet" };
@@ -110,6 +116,7 @@ const dialog: Draw = (n, ctx) => {
   const d = h("piperun-dialog", {
     label: ctx.text(n.p?.text),
     open: open === true || open === "true",
+    "close-label": closeLabel || undefined,
   });
   d.append(...ctx.children(n));
   d.addEventListener("piperun-close", () => n.p?.on && ctx.press(n.k, n.p.on));
@@ -189,6 +196,7 @@ export function initPrx(opts: PrxOptions = {}): Adapter {
     throw new Error(
       "initPrx: import @sideways-works/sideways-ui first, which defines its elements",
     );
+  closeLabel = opts.closeLabel ?? "";
   return setAdapter({
     components: { ...components, ...opts.components },
     tokens: opts.tokens ?? {},
