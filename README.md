@@ -156,9 +156,14 @@ holds the `places` slot, rows 56px high, then the `primary` action, then
 `account` at the bottom. It keeps clear of the safe-area insets and mirrors
 right to left.
 
-While the sheet is open, Tab moves between its toggle and what is inside
-it, and the page doesn't scroll. Escape or the toggle closes it and puts
-the focus back on the toggle. Following a link inside it closes it too.
+When the sheet opens, the focus goes to the first thing in it, in the
+order of the slots. The sheet waits for content the app renders as it
+opens: a frame, or longer while the slots are still filling, for half a
+second at most. Where the reader has already moved the focus inside, it
+stays. While the sheet is open, Tab moves between its toggle and what is
+inside it, in the same order, and the page doesn't scroll. Escape or the
+toggle closes it and puts the focus back on the toggle. Following a link
+inside it closes it too.
 It opens with a short fade and slide, with no motion under
 `prefers-reduced-motion`. `open`, `show()` and `close()` work from code.
 Each change sends `toggle`, a `ToggleEvent`, as the disclosure does. From

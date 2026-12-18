@@ -4,6 +4,26 @@ import { iconSVG } from "./icons";
 const focusable =
   'a[href], area[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), piperun-button:not([disabled]), piperun-search';
 
+// The slots in the order the sheet shows them, which is the focus order.
+const slots = ["places", "primary", "account"] as const;
+
+// How long an opening sheet waits for the app's content before it gives up
+// on placing the first focus, in milliseconds.
+const settleFor = 500;
+
+// nextFrame runs f at the next frame, or after a moment where frames
+// don't come (a hidden tab), whichever is first.
+const nextFrame = (f: () => void): void => {
+  let done = false;
+  const once = () => {
+    if (done) return;
+    done = true;
+    f();
+  };
+  if (typeof requestAnimationFrame === "function") requestAnimationFrame(once);
+  setTimeout(once, 50);
+};
+
 const breakpointOf = (el: Element | null): number => {
   const v = Number(el?.getAttribute("breakpoint") ?? Number.NaN);
   return Number.isFinite(v) && v > 0 ? v : 768;
@@ -43,9 +63,12 @@ nav { display: flex; flex-direction: column; }
 // opened by a piperun-menu-toggle naming it in for. While open it keeps
 // the focus between itself and its toggle and the page from scrolling;
 // Escape, the toggle or following a link inside closes it, and every
-// toggle sends toggle as details does. Above breakpoint (768 pixels
-// unless set) it closes, and its toggle hides. top sets where it starts,
-// in pixels; else it starts below the toggle's header.
+// toggle sends toggle as details does. The first focus goes to the first
+// thing to focus in slot order once the content the app renders as it
+// opens has arrived: a frame later, or as it comes, for half a second at
+// most. Above breakpoint (768 pixels unless set) it closes, and its
+// toggle hides. top sets where it starts, in pixels; else it starts below
+// the toggle's header.
 export class PiperunMenuSheet extends Base {
   static observedAttributes = ["open", "label", "breakpoint", "top"];
   #sheet = h("div", { class: "sheet", part: "sheet", role: "dialog", "aria-modal": "true" });
@@ -55,6 +78,9 @@ export class PiperunMenuSheet extends Base {
   #was = false;
   #overflow = "";
   #returnFocus = true;
+  // opening counts the openings, so a late first focus knows it is stale.
+  #opening = 0;
+  #changed = false;
 
   constructor() {
     super(sheetCSS);
@@ -65,7 +91,10 @@ export class PiperunMenuSheet extends Base {
     );
     this.root.append(this.#sheet);
     for (const s of this.root.querySelectorAll("slot")) {
-      s.addEventListener("slotchange", () => this.#parts());
+      s.addEventListener("slotchange", () => {
+        this.#changed = true;
+        this.#parts();
+      });
     }
     this.addEventListener("click", (e) => {
       const link = e.composedPath().find((n) => n instanceof Element && n.matches("a[href]"));
@@ -135,13 +164,47 @@ export class PiperunMenuSheet extends Base {
     this.#account.hidden = !filled("account");
   }
 
-  // focusables are what Tab moves between while open: the toggle, then the sheet's own.
+  // focusables are what Tab moves between while open: the toggle, then the
+  // sheet's own in the order of its slots.
   #focusables(): HTMLElement[] {
-    const inside = [...this.querySelectorAll<HTMLElement>(focusable)].filter(
-      (el) => !el.closest("[hidden], [inert]") && el.getClientRects().length > 0,
-    );
+    const inside = this.#inside();
     const toggle = this.toggles.find((t) => !t.hidden);
     return toggle ? [toggle, ...inside] : inside;
+  }
+
+  #inside(): HTMLElement[] {
+    const found: HTMLElement[] = [];
+    for (const name of slots) {
+      const slot = this.root.querySelector<HTMLSlotElement>(`slot[name="${name}"]`);
+      for (const el of slot?.assignedElements() ?? []) {
+        if (el instanceof HTMLElement && el.matches(focusable)) found.push(el);
+        found.push(...el.querySelectorAll<HTMLElement>(focusable));
+      }
+    }
+    return found.filter((el) => !el.closest("[hidden], [inert]") && el.getClientRects().length > 0);
+  }
+
+  // focusFirst puts the focus on the first thing inside once the content
+  // has settled: a frame after opening, and again each frame while the
+  // slots are still changing or hold nothing to focus, for settleFor at
+  // most. It leaves the focus alone where the reader has moved it inside.
+  #focusFirst(): void {
+    const opening = ++this.#opening;
+    const until = Date.now() + settleFor;
+    this.#changed = false;
+    const pick = () => {
+      if (opening !== this.#opening || !this.#was || !this.isConnected) return;
+      if (this.contains(document.activeElement)) return;
+      this.#parts();
+      const inside = this.#inside();
+      if ((this.#changed || inside.length === 0) && Date.now() < until) {
+        this.#changed = false;
+        nextFrame(pick);
+        return;
+      }
+      inside[0]?.focus();
+    };
+    nextFrame(pick);
   }
 
   #key = (e: KeyboardEvent): void => {
@@ -200,9 +263,7 @@ export class PiperunMenuSheet extends Base {
       this.#place();
       this.#lock();
       this.#returnFocus = true;
-      this.#focusables()
-        .find((el) => !(el instanceof PiperunMenuToggle))
-        ?.focus();
+      this.#focusFirst();
     } else {
       this.#unlock();
       if (this.#returnFocus) this.toggles.find((t) => !t.hidden)?.focus();

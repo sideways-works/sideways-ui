@@ -780,6 +780,87 @@ describe("piperun-menu-sheet", () => {
     expect(sheet.open).toBe(false);
   });
 
+  const frames = async (n = 2) => {
+    for (let i = 0; i < n; i++) await new Promise((r) => requestAnimationFrame(r));
+  };
+  const empty = () => {
+    document.body.innerHTML = `<header>
+        <piperun-menu-toggle for="menu" label="Menu"></piperun-menu-toggle>
+      </header>
+      <piperun-menu-sheet id="menu" label="Menu" breakpoint="4000"></piperun-menu-sheet>`;
+    const toggle = document.querySelector("piperun-menu-toggle");
+    const sheet = document.querySelector("piperun-menu-sheet");
+    if (!toggle || !sheet) throw new Error("no menu");
+    return { toggle, sheet };
+  };
+
+  it("puts the first focus on what the app renders as it opens", async () => {
+    const { toggle, sheet } = empty();
+    sheet.addEventListener("toggle", (e) => {
+      if ((e as ToggleEvent).newState !== "open") return;
+      sheet.insertAdjacentHTML(
+        "beforeend",
+        `<div slot="account"><button>Sign out</button></div>
+         <button slot="primary">New repository</button>`,
+      );
+    });
+    toggle.focus();
+    toggle.click();
+    await frames();
+    expect(document.activeElement?.textContent).toBe("New repository");
+    expect(shadow(sheet).querySelector<HTMLElement>(".primary")?.hidden).toBe(false);
+  });
+
+  it("waits a little for content that comes a task later", async () => {
+    const { sheet } = empty();
+    sheet.addEventListener("toggle", (e) => {
+      if ((e as ToggleEvent).newState !== "open") return;
+      setTimeout(() =>
+        sheet.insertAdjacentHTML("beforeend", `<a slot="places" href="#home">Home</a>`),
+      );
+    });
+    sheet.show();
+    await new Promise((r) => setTimeout(r, 100));
+    await frames();
+    expect(document.activeElement?.textContent).toBe("Home");
+  });
+
+  it("takes the first focus and Tab in the order of the slots", async () => {
+    document.body.innerHTML = `<header>
+        <piperun-menu-toggle for="menu" label="Menu"></piperun-menu-toggle>
+      </header>
+      <piperun-menu-sheet id="menu" label="Menu" breakpoint="4000">
+        <div slot="account"><button>Sign out</button></div>
+        <button slot="primary">New</button>
+        <a slot="places" href="#home">Home</a>
+      </piperun-menu-sheet>`;
+    const sheet = document.querySelector("piperun-menu-sheet");
+    sheet?.show();
+    await frames();
+    expect(document.activeElement?.textContent).toBe("Home");
+    key("Tab");
+    expect(document.activeElement?.textContent).toBe("New");
+    key("Tab");
+    expect(document.activeElement?.textContent).toBe("Sign out");
+  });
+
+  it("leaves the focus where the reader moved it, and gives up on an empty sheet", async () => {
+    const { sheet } = parts();
+    sheet.show();
+    const link = sheet.querySelectorAll("a")[1] as HTMLElement;
+    link.focus();
+    await frames();
+    expect(document.activeElement).toBe(link);
+    sheet.close();
+
+    const bare = empty();
+    bare.toggle.focus();
+    bare.sheet.show();
+    await new Promise((r) => setTimeout(r, 700));
+    expect(bare.sheet.open).toBe(true);
+    expect(document.activeElement).toBe(bare.toggle);
+  });
+
   it("stays out of the way above its breakpoint", () => {
     const { toggle, sheet } = parts("768");
     expect(toggle.hidden).toBe(true);
