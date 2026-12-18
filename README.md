@@ -36,7 +36,7 @@ That file holds no secret, only the variable, so commit it as it is. Then:
 
 ```sh
 export NODE_AUTH_TOKEN=$(gh auth token)   # needs read:packages
-npm install @sideways-works/sideways-ui@0.6.4 --save-exact
+npm install @sideways-works/sideways-ui@0.6.5 --save-exact
 ```
 
 Locally your GitHub token needs `read:packages` (`gh auth refresh -h
