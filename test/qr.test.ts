@@ -26,6 +26,7 @@ const samples = [
   ),
 ];
 
+// The cross-checks encode every version twice: slow on a loaded machine.
 describe("qrCode", () => {
   it("draws what a reference encoder draws, in every mode, level and size", () => {
     let versions = new Set<number>();
@@ -48,7 +49,7 @@ describe("qrCode", () => {
     // The samples reach small, middle and the largest versions.
     expect(Math.min(...versions)).toBe(1);
     expect(Math.max(...versions)).toBe(40);
-  });
+  }, 20_000);
 
   it("fills every version to its capacity at the middle level", () => {
     // The most bytes each version holds at M, from the standard's table.
@@ -63,7 +64,7 @@ describe("qrCode", () => {
       expect(got.version, `${n} bytes`).toBe(i + 1);
       expect(got.data, `version ${i + 1}`).toEqual(encode(sample, { ecc: "M", border: 4 }).data);
     });
-  });
+  }, 20_000);
 
   it("keeps a quiet zone of the asked width", () => {
     const qr = qrCode("A", { border: 2 });

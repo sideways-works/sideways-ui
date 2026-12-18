@@ -1,5 +1,136 @@
 # Changelog
 
+## 0.11.0
+
+### Dialogs and sheets
+
+- `piperun-dialog` has a close button by default: an X, 44px square, at
+  the top end (the top left right to left), last in the focus order and
+  named by `close-label` ("Close" unless set). `no-close` leaves it out,
+  for a dialog that must be answered with its own buttons.
+- A tap on the shade around the dialog closes it. It counts only when the
+  press starts and ends on the shade outside the dialog's box, so a text
+  selection dragged out of a field, or a tap on a select's own sheet inside,
+  doesn't. `no-scrim-close` keeps the dialog open, for content that can't
+  be shown again.
+- `sheet` opens the dialog from the bottom of a touch screen, or of a
+  screen narrower than `breakpoint` (768 unless set): full width, at most
+  85% of the screen high, with a handle that closes it when dragged down
+  past a quarter of its height and springs back short of that. On a touch
+  screen a sheet opens on its heading, so the keyboard waits until the
+  reader asks for it.
+- The dialog keeps clear of the screen's safe areas: centred inside them,
+  and as a sheet padded by the home indicator's inset and the side insets.
+- The dialog opens on what is marked `autofocus`, else its first control,
+  else its close button, in every browser. Firefox focused the dialog
+  itself, as it doesn't look into the content a shadow root shows.
+- `piperun-select`'s sheet has a close button beside its name (named by
+  `close-label`) and a drag handle, and its shade closes it only for a tap
+  that starts and ends there. The anchored list on a wide screen keeps
+  closing on a press outside, Escape and Tab, as a select's does.
+
+### Select
+
+- When the option a select shows is replaced, as when a list is drawn
+  again or a stand-in option for a value is taken away, it keeps showing
+  that value if the new options have it. A value set from code that has no
+  option now is held until one arrives, as before. It fell back to the
+  first option.
+- `value`, `selectedIndex` and `selectedOptions` read options changed in
+  the same task at once.
+- New options no longer move a select nobody has picked on: it keeps the
+  option it shows, as a select does, unless `value` or `selected` names
+  another.
+- The React `Select` writes a controlled `value` to the select even when
+  it shows it already, so the select holds it when its option goes away
+  later.
+- `tone` fills the trigger with a state's colour (`doing`, `done`,
+  `pull-open`, `pull-merged`, `pull-closed`), hovered at 85% with 15% ink.
+
+### Tabs
+
+- The tab row scrolls sideways only, never up or down; with tabs wider
+  than the row, an end with more tabs past it fades out, and the selected
+  tab is scrolled clear of the fade by moving the row alone. The scrollbar
+  is hidden.
+- The row's line is drawn under the tabs (an inset shadow) rather than
+  as a border the tabs overlap by 2px, and the selected tab's underline is
+  in `--accent`.
+
+### Colours that mean something
+
+- New tokens, in light and dark: `--accent` (the logo's violet: 5.5:1 on
+  the light page, `--grape` at 6.8:1 on the dark one), `--accent-on-bar`,
+  `--state-doing`, `--state-done`, `--pull-open`, `--pull-merged`,
+  `--pull-closed`, `--on-state` and `--state-edge`.
+- The focus ring is `--accent` with the page's own ground as its halo,
+  in both themes (it was ink with a cream halo).
+- Every filled status look has a 2px ink edge on the light page, where
+  the fills are under 3:1 against the ground; none on the dark page.
+- New looks: `.st-todo`, `.st-doing`, `.st-done`, `.st-pull-open`,
+  `.st-pull-draft`, `.st-pull-merged` and `.st-pull-closed`, and
+  `piperun-status` statuses of the same names with their glyphs.
+- `.label-chip`: a label as a 24% tint of its colour (`--label`), edged in
+  it, with the text in ink.
+- `piperun-file-icon` draws folders in `--accent`.
+
+### QR codes
+
+- New: `piperun-qr` draws a QR code of its `value`, dark on white with its
+  quiet zone, named by `label`; `qrCode(text, { level, border })` returns
+  the modules. The encoder draws the same codes as Project Nayuki's
+  library.
+
+### prx pages
+
+- `initPrx({ closeLabel })` names the close button of every dialog it
+  draws, in the page's language. Closing one by its X or its shade tells
+  prx as Escape did.
+
+### Fonts
+
+- The bundled Noto Sans Hebrew no longer names a name record its subset
+  dropped, which Firefox reported ("STAT: Invalid nameID 17") before
+  discarding the table. Only that reference changed; the sizing is the
+  same.
+
+Migrating an app:
+
+- The look changes where an app sets nothing: the focus ring is violet
+  with a halo of the page's ground, the selected tab's underline violet,
+  folders violet, filled status chips edged in ink on the light page, and
+  every dialog has an X and closes on a tap on its shade. To keep the old
+  look, set `--accent: var(--fg)`, `--ring: var(--fg)`, `--ring-halo:
+  #fff4e2` and `--state-edge: transparent` after the tokens (`--ring`
+  and `--ring-halo` again under `[data-theme="dark"]`, as they are set
+  there), and `no-close` or `no-scrim-close` on dialogs.
+- Dialogs now show an X: remove the app's own close button from each
+  `piperun-dialog`, or set `no-close` where the dialog must be answered.
+  Give `close-label` the app's word for Close in the reader's language, on
+  every dialog and on every `piperun-select`.
+- A tap on the shade now closes every dialog: remove the app's own shade
+  handling, and set `no-scrim-close` where losing the content would hurt
+  (a token shown once, a long form).
+- Replace an app-made sheet (its handle, its `[data-sheet]` rules, its
+  safe-area padding, and its focus on the heading) with `sheet`. Remove
+  the padding that kept a heading clear of the app's X: a heading that is
+  the dialog's first child keeps clear of the library's.
+- Tests that expected a dialog's own element to hold the focus in Firefox
+  will now find its first control.
+- Remove workarounds that remounted a select (a changing `key`) to keep
+  its value when its options changed.
+- Remove the app's own `--accent`, `--accent-on-bar`, `--ring`,
+  `--ring-halo`, `--state-*`, `--pull-*`, `--on-state` and `--state-edge`
+  declarations, or keep them only where the app's values differ.
+- Remove app rules that edge filled status chips in ink, that fill
+  `piperun-status` for a pull request's state (use the `pull-*` statuses),
+  that fill a select's trigger by state (use `tone`), that colour folders,
+  and the app's label chip rules (use `.label-chip`).
+- Rules that styled `piperun-tabs`'s `tablist` part's bottom border style
+  an inset shadow now.
+- An app drawing QR codes with its own encoder can use `piperun-qr`.
+- An app drawing prx pages passes `closeLabel` to `initPrx`.
+
 ## 0.10.0
 
 ### A plugin's own UI in a sandboxed frame
