@@ -82,8 +82,11 @@
   color-scheme: dark;
 }
 
-/* A page in Japanese, Korean or Chinese sets Han letters in its own forms. */
-:lang(ja) {
+/* A page in Japanese, Korean or Chinese, or a run marked with one of them,
+   puts that language's faces first, so Han letters take its forms. Only the
+   root and elements with a lang take these, at the specificity of :root, so
+   a page's own :root values still win. */
+:lang(ja):where(:root, [lang]) {
   --type-display:
     "Bricolage Grotesque Variable", "Sideways Fallback Display", "Sideways Fallback Display JP",
     "Sideways Fallback Display KR", "Sideways Fallback Display SC", "Sideways Fallback Display TC",
@@ -98,7 +101,7 @@
     ui-monospace, Menlo, monospace;
 }
 
-:lang(ko) {
+:lang(ko):where(:root, [lang]) {
   --type-display:
     "Bricolage Grotesque Variable", "Sideways Fallback Display", "Sideways Fallback Display KR",
     "Sideways Fallback Display JP", "Sideways Fallback Display SC", "Sideways Fallback Display TC",
@@ -113,7 +116,7 @@
     ui-monospace, Menlo, monospace;
 }
 
-:lang(zh) {
+:lang(zh):where(:root, [lang]) {
   --type-display:
     "Bricolage Grotesque Variable", "Sideways Fallback Display", "Sideways Fallback Display SC",
     "Sideways Fallback Display TC", "Sideways Fallback Display JP", "Sideways Fallback Display KR",
@@ -128,7 +131,7 @@
     ui-monospace, Menlo, monospace;
 }
 
-:is(:lang(zh-Hant), :lang(zh-TW), :lang(zh-HK), :lang(zh-MO)) {
+:is(:lang(zh-Hant), :lang(zh-TW), :lang(zh-HK), :lang(zh-MO)):where(:root, [lang]) {
   --type-display:
     "Bricolage Grotesque Variable", "Sideways Fallback Display", "Sideways Fallback Display TC",
     "Sideways Fallback Display SC", "Sideways Fallback Display JP", "Sideways Fallback Display KR",
