@@ -209,12 +209,20 @@ export function Select({ value, defaultValue, onChange, onInput, ref, ...rest }:
     [ref],
   );
   // A controlled select shows its value again after every render, and
-  // after a change the app didn't take, as React does for select.
+  // after a change the app didn't take, as React does for select. The value
+  // is written to the select even when it shows it already, so the select
+  // holds it: an option that goes away later doesn't take the value with it.
   const latest = useRef(value);
+  const held = useRef<{ node: PiperunSelect; value: string } | null>(null);
   useLayoutEffect(() => {
     latest.current = value;
     const node = el.current;
-    if (node && value !== undefined && node.value !== value) node.value = value;
+    if (!node || value === undefined) return;
+    const h = held.current;
+    if (node.value !== value || h?.node !== node || h.value !== value) {
+      node.value = value;
+      held.current = { node, value };
+    }
   });
   const changed = useCallback(
     (e: Event) => {

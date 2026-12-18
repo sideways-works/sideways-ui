@@ -245,7 +245,7 @@ export class PiperunSelect extends Base {
   #pointer = "";
   #reading = false;
   #observer = new MutationObserver((records) => {
-    if (records.some((r) => r.target !== this || r.type === "childList")) this.#schedule();
+    if (records.some((r) => this.#relevant(r))) this.#schedule();
   });
 
   constructor() {
@@ -327,6 +327,7 @@ export class PiperunSelect extends Base {
   }
 
   get value(): string {
+    this.#flush();
     return this.#selected?.value ?? "";
   }
   set value(v: string) {
@@ -370,10 +371,12 @@ export class PiperunSelect extends Base {
   }
 
   get selectedOptions(): HTMLOptionElement[] {
+    this.#flush();
     return this.#selected ? [this.#selected] : [];
   }
 
   get selectedIndex(): number {
+    this.#flush();
     return this.#selected ? this.options.indexOf(this.#selected) : -1;
   }
   set selectedIndex(i: number) {
@@ -446,6 +449,16 @@ export class PiperunSelect extends Base {
     return this.disabled || this.#formDisabled;
   }
 
+  // flush reads options changed since the last read at once, so a value
+  // read right after a change is the new one, not the option just removed.
+  #flush(): void {
+    if (this.#observer.takeRecords().some((r) => this.#relevant(r))) this.#read();
+  }
+
+  #relevant(r: MutationRecord): boolean {
+    return r.target !== this || r.type === "childList";
+  }
+
   #schedule(): void {
     if (this.#reading) return;
     this.#reading = true;
@@ -456,14 +469,19 @@ export class PiperunSelect extends Base {
   }
 
   // fallback is the option a select starts on: the one the value attribute
-  // names, else the last marked selected, else (with no placeholder) the
-  // first that can be picked.
-  #fallback(options: HTMLOptionElement[]): HTMLOptionElement | null {
+  // names, else the last marked selected, else the one it shows now if it
+  // is still there (new options don't move it, as in a select), else (with
+  // no placeholder) the first that can be picked.
+  #fallback(
+    options: HTMLOptionElement[],
+    shown: HTMLOptionElement | null = null,
+  ): HTMLOptionElement | null {
     const v = this.getAttribute("value");
     const named = v === null ? undefined : options.find((o) => o.value === v);
     if (named) return named;
     const marked = options.filter((o) => o.hasAttribute("selected")).at(-1);
     if (marked) return marked;
+    if (shown && options.includes(shown) && !disabledOf(shown)) return shown;
     if (this.hasAttribute("placeholder")) return null;
     return options.find((o) => !disabledOf(o)) ?? null;
   }
@@ -500,9 +518,14 @@ export class PiperunSelect extends Base {
       else out.push(row.el);
     }
     this.#list.replaceChildren(...out);
-    if (this.#selected && !options.includes(this.#selected)) {
-      if (this.#dirty) this.#want ??= this.#selected.value;
-      this.#selected = null;
+    const gone = this.#selected;
+    if (gone && !options.includes(gone)) {
+      // An option replaced by a new one with the same value, as when a list
+      // is drawn again, keeps the selection; a value set from code that has
+      // no option now is held until one arrives.
+      const same = options.find((o) => o.value === gone.value) ?? null;
+      if (this.#dirty && !same) this.#want ??= gone.value;
+      this.#selected = same;
     }
     if (this.#want !== null) {
       const o = options.find((o) => o.value === this.#want);
@@ -512,7 +535,7 @@ export class PiperunSelect extends Base {
       }
     }
     if ((!this.#dirty && this.#want === null) || (!this.#selected && this.#want === null)) {
-      this.#selected = this.#fallback(options);
+      this.#selected = this.#fallback(options, this.#selected);
     }
     this.#active = active ? this.#rows.findIndex((r) => r.option === active) : -1;
     this.#apply();
@@ -608,7 +631,7 @@ export class PiperunSelect extends Base {
     if (!set) return;
     if (this.#custom) {
       set({ customError: true }, this.#custom, this.#trigger);
-    } else if (this.required && this.value === "") {
+    } else if (this.required && !this.#selected?.value) {
       const message = this.getAttribute("required-message") || missingMessage() || "\u200b";
       set({ valueMissing: true }, message, this.#trigger);
     } else {

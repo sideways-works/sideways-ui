@@ -321,6 +321,49 @@ function Branches() {
   );
 }
 
+// A picker for a value it may not list yet: a stand-in option shows it
+// until the list that holds it loads.
+const refs = { load: (_: string[]) => {} };
+function Ref() {
+  const [names, setNames] = useState<string[]>([]);
+  refs.load = setNames;
+  const value = "feature/x";
+  return (
+    <Select aria-label="From" value={value} onChange={() => {}}>
+      {!names.includes(value) && <option value={value}>{value}</option>}
+      {names.length > 0 && (
+        <optgroup label="Branches">
+          {names.map((n) => (
+            <option key={n} value={n}>
+              {n}
+            </option>
+          ))}
+        </optgroup>
+      )}
+    </Select>
+  );
+}
+
+// A picker whose list, drawn by a component of its own, may lose the
+// option of its value for a while: the Select itself doesn't render again.
+const listed = { load: (_: string[]) => {} };
+function Names() {
+  const [names, setNames] = useState(["feature/x"]);
+  listed.load = setNames;
+  return names.map((n) => (
+    <option key={n} value={n}>
+      {n}
+    </option>
+  ));
+}
+function Listed() {
+  return (
+    <Select aria-label="From" value="feature/x" onChange={() => {}}>
+      <Names />
+    </Select>
+  );
+}
+
 describe("Select", () => {
   const press = (el: Element, key: string) => {
     const t = el.shadowRoot?.querySelector(".trigger");
@@ -378,6 +421,28 @@ describe("Select", () => {
     await act(async () => new Promise((done) => setTimeout(done, 0)));
     expect(el.value).toBe("develop");
     expect(el.shadowRoot?.querySelectorAll("[role=option]")).toHaveLength(2);
+    await act(async () => root.unmount());
+  });
+
+  it("keeps a controlled value when the option showing it is replaced", async () => {
+    const { el, root } = await render(<Ref />);
+    expect(el.value).toBe("feature/x");
+    await act(async () => refs.load(["main", "feature/x"]));
+    await act(async () => new Promise((done) => setTimeout(done, 0)));
+    expect(el.value).toBe("feature/x");
+    expect(el.shadowRoot?.querySelector(".trigger")?.textContent).toContain("feature/x");
+    await act(async () => root.unmount());
+  });
+
+  it("holds a controlled value whose option goes away until it is back", async () => {
+    const { el, root } = await render(<Listed />);
+    expect(el.value).toBe("feature/x");
+    await act(async () => listed.load(["main"]));
+    await act(async () => new Promise((done) => setTimeout(done, 0)));
+    expect(el.value).toBe("");
+    await act(async () => listed.load(["main", "feature/x"]));
+    await act(async () => new Promise((done) => setTimeout(done, 0)));
+    expect(el.value).toBe("feature/x");
     await act(async () => root.unmount());
   });
 
