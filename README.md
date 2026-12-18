@@ -461,10 +461,12 @@ summary`) of at most 72 characters, with nothing after it.
 1. Bump `version` in `package.json` and push it to `main`. A visual change
    to an existing element is at least a minor version.
 2. Tag it and push the tag: `git tag v0.4.1 && git push origin v0.4.1`.
-3. The Concourse pipeline in `ci/pipeline.yml`
-   checks that the tag names the package's version, builds it and
-   publishes it to GitHub Packages. A version already published is left as
-   it is.
+3. The Concourse pipeline in `ci/pipeline.yml` checks that the tag names
+   the package's version, builds it and publishes it to GitHub Packages.
+   It attaches the same tarball to the tag's GitHub release, as
+   `sideways-works-sideways-ui-<version>.tgz`, and creates the release if
+   there is none. A version already published is left as it is, and its
+   release gets the registry's tarball.
 4. Update the pinned version in the apps.
 
 Every push to `main` runs the lint, the tests and the build, and the result
