@@ -26,6 +26,16 @@ const looks: Record<string, Look> = {
   stopped: { cls: "st-paused", icon: "stop" },
   stopping: { cls: "st-run", icon: "stop" },
   unchanged: { cls: "st-skip", icon: "skip" },
+  // An item's state group.
+  todo: { cls: "st-todo", icon: "issue-open" },
+  doing: { cls: "st-doing", icon: "busy" },
+  done: { cls: "st-done", icon: "issue-closed" },
+  // A pull request's state; an open one is "pull-open" here, "open" being
+  // the neutral look for a state nobody has decided on.
+  "pull-open": { cls: "st-pull-open", icon: "pull-request" },
+  "pull-merged": { cls: "st-pull-merged", icon: "pull-request-merged" },
+  "pull-closed": { cls: "st-pull-closed", icon: "pull-request-closed" },
+  "pull-draft": { cls: "st-pull-draft", icon: "pull-request-draft" },
 };
 
 // The states the status set knows; any other shows as waiting.

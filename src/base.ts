@@ -11,7 +11,7 @@ button, input, select, textarea {
 svg, canvas { display: block; vertical-align: middle; }
 [hidden]:where(:not([hidden="until-found"])) { display: none !important; }
 :focus-visible {
-  outline: 3px solid var(--ring, #15110d);
+  outline: 3px solid var(--ring, #6a48d7);
   outline-offset: 2px;
   box-shadow: 0 0 0 6px var(--ring-halo, #fff4e2);
 }

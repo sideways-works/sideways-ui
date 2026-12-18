@@ -430,6 +430,17 @@ describe("piperun-select", () => {
     expect(el.selectedOptions[0]?.isConnected).toBe(true);
   });
 
+  it("fills its trigger with a state's colour by tone", async () => {
+    const el = await mount('look="button" tone="done"');
+    const rules = [...root(el).adoptedStyleSheets]
+      .flatMap((sheet) => [...sheet.cssRules].map((r) => r.cssText))
+      .join("\n");
+    for (const tone of ["doing", "done", "pull-open", "pull-merged", "pull-closed"]) {
+      expect(rules).toContain(`:host([tone="${tone}"])`);
+    }
+    expect(rules).toContain(":host([tone]) .trigger:hover");
+  });
+
   it("gives its form its value, and returns to its start on reset", async () => {
     const el = await mount('value="develop"');
     const i = internals.get(el);

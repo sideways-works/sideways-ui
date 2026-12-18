@@ -3,6 +3,7 @@ import { type IconName, iconSVG } from "./icons";
 
 const css = `
 :host { display: block; flex-shrink: 0; width: fit-content; line-height: 0; color: var(--muted); }
+:host([type="dir"]) { color: var(--accent, var(--muted)); }
 svg { color: light-dark(var(--light), var(--dark)); }
 `;
 

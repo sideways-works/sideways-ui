@@ -138,6 +138,37 @@
           <piperun-status status="failed">Failed</piperun-status>
           <piperun-status status="running">Running</piperun-status>
           <piperun-status status="busy">Busy</piperun-status>
+          <piperun-status status="asks">Asks</piperun-status>
+          <piperun-status status="paused">Paused</piperun-status>
+        </div>
+        <div class="row">
+          <piperun-status status="todo">To do</piperun-status>
+          <piperun-status status="doing">Doing</piperun-status>
+          <piperun-status status="done">Done</piperun-status>
+          <piperun-status status="pull-open">Open</piperun-status>
+          <piperun-status status="pull-draft">Draft</piperun-status>
+          <piperun-status status="pull-merged">Merged</piperun-status>
+          <piperun-status status="pull-closed">Closed</piperun-status>
+        </div>
+        <div class="row">
+          <span class="label-chip" style="--label: #d73a4a">bug</span>
+          <span class="label-chip" style="--label: #0e8a16">good first issue</span>
+          <span class="label-chip" style="--label: #fbca04">needs review</span>
+          <span class="label-chip" style="--label: #000000">blocked</span>
+          <span class="label-chip">no colour</span>
+          <piperun-file-icon name="src" type="dir"></piperun-file-icon>
+          <piperun-file-icon name="main.go"></piperun-file-icon>
+        </div>
+        <div class="row">
+          <piperun-select look="button" tone="doing" aria-label="State">
+            <option>In progress</option><option>Review</option>
+          </piperun-select>
+          <piperun-select look="button" tone="done" aria-label="State">
+            <option>Shipped</option><option>Reopen</option>
+          </piperun-select>
+          <piperun-select look="button" tone="pull-merged" aria-label="Pull request">
+            <option>Merged</option>
+          </piperun-select>
         </div>
       </section>
     </main>

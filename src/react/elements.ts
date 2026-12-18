@@ -26,7 +26,7 @@ import type {
 } from "../index";
 import type { ImageSigner, MarkdownContext, MarkdownLabels } from "../markdown";
 import type { PageEvent } from "../pager";
-import type { SelectLook } from "../select";
+import type { SelectLook, SelectTone } from "../select";
 import type { SelectEvent } from "../tabs";
 
 // Props of a piperun-* element in JSX: the element's own attributes and
@@ -151,6 +151,7 @@ export type PiperunElements = {
       searchable?: boolean;
       mono?: boolean;
       look?: SelectLook;
+      tone?: SelectTone;
       breakpoint?: number;
       "filter-label"?: string;
       "filter-placeholder"?: string;
