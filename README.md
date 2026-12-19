@@ -84,6 +84,8 @@ load it don't collide: an element already defined is kept.
 | `piperun-pager`, `piperun-empty`, `piperun-icon` | what their names say |
 | `piperun-qr` | a QR code drawn in the page, dark on white |
 | `piperun-file-icon` | a file tree entry's icon, in its language's colour |
+| `piperun-app-shell` | the app's top bar and phone menu: the brand, the entries with More, a status, New and the account |
+| `piperun-nav-tabs` | a row of tabs that are links to pages, sticking under the bar |
 | `piperun-menu-sheet`, `piperun-menu-toggle` | the phone menu over the page, and the top bar's button that opens it |
 | `piperun-chart`, `piperun-spark` | uPlot charts that read at a glance, and sparklines |
 | `piperun-markdown` | markdown as GitHub renders it |
@@ -96,7 +98,8 @@ them.
 The module also exports the helpers that go with them: `look` and
 `statuses` for the status set, `iconNames`, `iconAliases`, `flips`,
 `fileIcon`, `copyText`, `qrCode` (a QR code's modules, to draw elsewhere),
-`forgeOf` and `fetchSigner` for markdown, and `tokens`, the names of every
+`forgeOf` and `fetchSigner` for markdown, `fitBar` (how many of a bar's
+entries fit, as the app shell fits them), and `tokens`, the names of every
 custom property in the tokens.
 
 ### Dialog
@@ -378,6 +381,138 @@ native marker, and it points down while open and mirrors right to left.
 to see what the reader chose. Each change sends `toggle`, a `ToggleEvent`
 with `oldState` and `newState`, which doesn't bubble, as on `details`. The
 parts `summary` and `body` style the row and the content.
+
+### App shell
+
+```html
+<piperun-app-shell label="Main" menu-label="Menu" more-label="More" close-label="Close"
+    new-label="New" new-menu-label="Create new" breakpoint="900">
+  <a slot="brand" href="/" aria-label="piperun, home">…logo and wordmark…</a>
+  <button slot="switcher">mara-k/platform</button>
+
+  <a slot="nav" href="/" aria-current="page">Pipelines</a>
+  <a slot="nav" href="/queue" data-label="Queue" data-note="3 waiting">Queue <span class="count">3</span></a>
+  <a slot="nav" href="/nodes">Nodes</a>
+  <a slot="more" href="/x/grafana"><img src="…" alt="">Grafana</a>
+
+  <a slot="status" href="/nodes"><piperun-status status="passed">4/4</piperun-status></a>
+  <button slot="actions" aria-label="Help">?</button>
+  <a slot="new" href="/new"><piperun-icon name="repo" size="18"></piperun-icon>New repository</a>
+  <div slot="account">…the account's own menu…</div>
+
+  <a slot="menu" href="/" aria-current="page"><piperun-icon name="pipeline" size="20"></piperun-icon>Pipelines</a>
+  <a slot="menu" href="/queue"><piperun-icon name="clock" size="20"></piperun-icon>Queue <span>3 waiting</span></a>
+  <a slot="menu-new" href="/new" aria-label="New repository"><piperun-icon name="repo" size="20"></piperun-icon>Repository</a>
+  <div slot="menu-account">…who is signed in, the theme, the language, Sign out…</div>
+</piperun-app-shell>
+<main id="main">…</main>
+```
+
+The app's top bar, sticky at the top of the page, and its phone menu.
+Every word, link, badge and control is the page's, in slots; the shell
+lays them out and draws its own few controls (More, New, the burger, the
+X that closes a menu) with the words its attributes give. Put it first in
+the page, before the main content.
+
+| Slot | What goes in it | Where it shows |
+| --- | --- | --- |
+| `brand` | the logo's link | the bar's start |
+| `switcher` | what finds and switches the place shown, such as a repository (optional) | beside the brand; on a phone it takes the bar's free room |
+| `nav` | the entries, one element each, usually links; the current one has `aria-current="page"` | the bar, from the breakpoint up |
+| `more` | entries that always sit under More, such as pages added at runtime | under More, after the entries that didn't fit |
+| `status` | a status, such as a crew pill and a queue chip (optional) | after the nav, and beside the burger on a phone |
+| `actions` | search, help (optional) | before New, from the breakpoint up |
+| `new` | New's links (optional; without them there is no New) | New's menu in the bar |
+| `account` | the account's menu, or Sign in | the bar's end, from the breakpoint up |
+| `menu` | the phone menu's rows: links or buttons, and `data-heading` elements over a group | the phone menu |
+| `menu-new` | New's links as the phone menu shows them, an icon and a short word, `aria-label` the full name | under the New row |
+| `menu-primary` | one primary action, such as Sign in | below the rows |
+| `menu-account` | who is signed in, the tenant and its switch, the theme and the language | the bottom of the phone menu |
+
+A light-DOM element sits in one slot only, so what shows both in the bar
+and in the phone menu (the entries, New, the account) is given twice, once
+for each. The React wrapper does that from one list.
+
+From `breakpoint` pixels wide (900 unless set) the bar shows the entries
+that fit, in order, and puts the rest under More from the end. The
+current entry always keeps its place, and its room is kept for it until
+it comes. When even the current entry and More don't fit (a long
+account name, a narrow window), the bar folds into the burger until the
+window is wide enough again, so it is never squeezed. An entry that
+doesn't fit stays where the page put it, lifted out of the row unseen, and
+More shows a row for it, named by its `data-label` (else its text) and its
+`data-note`. A plain click on that row clicks the entry itself, so the
+app's router takes it; a click with a modifier or the middle button opens
+the link as links do. The shell measures again when the window, an
+entry's words or a badge change, and when fonts load. `fitBar` is the
+rule it fits by.
+
+Under the breakpoint, or while folded, the bar keeps the brand, the
+switcher and the status, and the burger opens the menu over the page
+below the bar (`piperun-menu-sheet`, with its focus and keys): the `menu`
+rows, 48px high with their icons at 20px and the current one marked by a
+bar in the gutter before it, so nothing in its row moves; then New as a
+quiet row that opens its choices under it, as one row of buttons when
+every word fits its button and as a list when one doesn't; then
+`menu-primary`; then `menu-account` at the bottom. Following a link in
+it closes it.
+
+More and New in the bar are menus under their buttons, headed by their
+name and an X. They open with a click, or ArrowDown and ArrowUp on the
+button at their first or last item; the arrows, Home and End move between
+the items; the X or Escape closes them and gives the focus back to the
+button; a link followed in them, or a press or the focus outside, closes
+them.
+
+The shell gives the slotted entries, rows and choices their box (display,
+size, padding, borders), with `!important`: a page's own rules win over a
+shadow root's for slotted elements otherwise, a reset such as
+`* { padding: 0 }` among them. Leave the box to it and style what is
+inside the entry. A badge in an entry reads `var(--shell-fg)` and
+`var(--shell-bg)`, which are the bar's colours in the bar and the menu's
+under More and in the phone menu, so the same badge reads on both.
+
+| Attribute | |
+| --- | --- |
+| `label` | names the bar's navigation |
+| `menu-label` | names the burger and the phone menu |
+| `more-label`, `close-label` | More's word, and the X's name |
+| `new-label`, `new-menu-label` | New's word, and its menu's name ("Create new"), which follows the word for a screen reader |
+| `breakpoint` | the width in pixels from which the bar shows its entries; 900 unless set |
+| `sticky` | `always` (the default), `wide` (only while the bar is unfolded) or `none` |
+| `open` | the phone menu is open; `show()` and `close()` too, and `close()` closes More and New as well |
+
+`collapsed` is set while the bar is folded (read it as the `collapsed`
+property too), and `piperun-collapse` tells the page when that changes,
+with `{ collapsed }` as its detail, after the task that changed it. Each
+opening and closing of the phone menu sends `toggle`, a `ToggleEvent`.
+
+The shell keeps `--bar-h` on the page's root at the bar's height while it
+sticks, and at 0 while it doesn't, so a page can keep what it scrolls to
+clear of it (`scroll-padding-top`) and stick rows under it. The bar keeps
+clear of an iPhone's notch and rounded corners (`env(safe-area-inset-*)`,
+with `viewport-fit=cover` in the page's viewport), and mirrors right to
+left: the entries run from the right, More's menu hangs from its button's
+right edge, and the current row's mark sits on the right.
+
+### Link tabs
+
+```html
+<piperun-nav-tabs label="Repository" sticky>
+  <a href="/o/r" aria-current="page"><piperun-icon name="code" size="16"></piperun-icon>Code</a>
+  <a href="/o/r/pulls">Pull requests <span class="count">3</span></a>
+</piperun-nav-tabs>
+```
+
+A row of tabs that are links to pages, in `piperun-tabs`' look, for a
+place's own pages under its header; the page marks the current one with
+`aria-current="page"`. The row never wraps and never scrolls up or down:
+tabs wider than it scroll sideways, an end with more tabs past it fades
+out, and the current tab is kept clear of the fade by moving the row
+alone, never the page. `sticky` keeps it under the app shell's bar as the
+page scrolls (at `top: var(--bar-h)`) and keeps `--tabs-h` on the page's
+root at its height, so `calc(var(--bar-h) + var(--tabs-h))` is where the
+page's own sticky parts start.
 
 ### Menu sheet
 
@@ -832,6 +967,51 @@ import { MarkdownEditor } from "@sideways-works/sideways-ui/react";
 <MarkdownEditor name="body" label={t("Description")} value={body} onChange={setBody}
   labels={editorWords} providers={lookups} upload={uploadFile} mode-key={user.id} />;
 ```
+
+`AppShell` is `piperun-app-shell` from data. It renders each entry into
+the bar and into the phone menu, New into the bar's menu and the phone
+menu's row, and each part into its slot, through the app's own link
+component, which must pass `slot`, `aria-current` and the `data-*` props
+on to its anchor:
+
+```tsx
+import { AppShell, type ShellLink } from "@sideways-works/sideways-ui/react";
+import { Link as RouterLink } from "react-router";
+
+// A router's plain link: the shell marks the current entry itself.
+const Link: ShellLink = ({ href, ...rest }) => <RouterLink to={href} {...rest} />;
+
+<AppShell
+  Link={Link}
+  labels={{ nav: t("nav.main"), menu: t("nav.menu"), more: t("nav.more"), close: t("close") }}
+  breakpoint={1280}
+  here={pathname}
+  current={currentId}
+  brand={<Link href="/" aria-label={t("home")}><Logo />piperun</Link>}
+  entries={[
+    { id: "pipelines", label: t("nav.pipelines"), href: "/", icon: "pipeline" },
+    { id: "queue", label: t("nav.queue"), href: "/queue", icon: "clock",
+      badge: <Count n={waiting} />, note: t("nav.waiting", { count: waiting }) },
+    ...extensionPages.map((p) => ({ id: p.to, label: p.title, href: p.to, mark: <PageLogo page={p} />, more: true })),
+  ]}
+  status={<CrewPill />}
+  account={<Account />}
+  menuAccount={<Account accordion />}
+  onCollapse={setFolded}
+/>;
+```
+
+An entry's `icon` (or its `mark`, such as a page's logo) marks it in the
+phone menu; `badge` follows its label in the bar, and `note`, the badge in
+words, stands in for it under More and in the phone menu. `more: true`
+keeps an entry under More, and in a group of its own under the More
+heading in the phone menu; `where: "menu"` shows an entry only in the
+phone menu (Home, Search) and `where: "bar"` only in the bar. `create`
+(`{ label, menuLabel, links }`, each link with its `short` word and
+`icon` for the phone menu) adds New. `switcher`, `status`, `actions`,
+`account`, `menuPrimary` and `menuAccount` are rendered into their slots
+as they are. A change of `here` closes the menus, as on the browser's
+Back; `onCollapse` and `onToggle` hear the bar fold and the menu open.
 
 It also has what a plugin needs to write its own elements in React:
 `defineReactElement(name, Component, options)` renders a component into a

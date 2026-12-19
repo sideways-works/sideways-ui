@@ -21,6 +21,15 @@ import type { PiperunElements } from "./elements";
 
 export { type ShowsEvent, shows, showsEvent } from "../shows";
 export type * from "./elements";
+export {
+  AppShell,
+  type AppShellLabels,
+  type AppShellProps,
+  type ShellCreate,
+  type ShellEntry,
+  type ShellLink,
+  type ShellLinkProps,
+} from "./shell";
 
 // useShows tells the host whether the element has anything to show, for a
 // mount with asks: undefined while it doesn't know yet, which shows

@@ -1,6 +1,6 @@
 import { defineConfig } from "@playwright/test";
 
-// The browser tests: the flow canvas, the forms and a prx page in their
+// The browser tests: the flow canvas, the forms, a prx page and the app shell in their
 // showcase pages, at a phone's width (with touch) and a desktop's, in each engine.
 // npm run test:browser.
 const port = Number(process.env.SHOWCASE_PORT ?? 8987);

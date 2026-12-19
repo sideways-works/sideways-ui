@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+- `piperun-app-shell`, the app's top bar and phone menu, for every app to
+  share. The page gives every word, link, badge and control in slots:
+  the brand, an optional switcher, the entries, a status, actions, New,
+  the account, and the phone menu's rows, New choices, primary action and
+  account. From its `breakpoint` (900 unless set) the bar shows the
+  entries that fit and puts the rest under More from the end, keeping the
+  current one; when even that doesn't fit it folds into the burger rather
+  than squeeze. Under More a plain click on an entry's row clicks the
+  entry, so the app's router takes it. The phone menu has 48px rows with
+  20px icons, the current one marked in the gutter, and New as a row
+  that opens its choices as buttons, or as a list when the words don't
+  fit. It sticks to the top (`sticky="wide"` only while unfolded, or
+  `none`), keeps `--bar-h` on the page's root, keeps clear of the safe
+  areas and mirrors right to left. See "App shell" in the README.
+- `piperun-nav-tabs`, a row of tabs that are links to pages, which scrolls
+  sideways with fading ends, keeps the current tab in view and, with
+  `sticky`, sticks under the bar and keeps `--tabs-h` on the page's root.
+- `AppShell` in `@sideways-works/sideways-ui/react` draws the shell from a
+  list of entries, New's links and the parts, through the app's link
+  component.
+- `fitBar`, the rule the shell fits its entries by, is exported.
 - `piperun-menu-toggle` and `piperun-menu-sheet` find each other inside
   a shadow root as well as in the page, so an element can hold both in
   its own shadow root. The sheet takes its first focus and moves Tab

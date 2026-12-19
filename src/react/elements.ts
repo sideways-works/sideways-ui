@@ -24,6 +24,8 @@ import type {
 } from "../flow/index";
 import type { IconName } from "../icons";
 import type {
+  CollapseEvent,
+  PiperunAppShell,
   PiperunButton,
   PiperunChart,
   PiperunDialog,
@@ -36,6 +38,7 @@ import type {
   PiperunMarkdown,
   PiperunMenuSheet,
   PiperunMenuToggle,
+  PiperunNavTabs,
   PiperunPager,
   PiperunQr,
   PiperunSearch,
@@ -151,6 +154,23 @@ export type PiperunElements = {
     PiperunMenuToggle,
     { for?: string; label?: string; breakpoint?: number }
   >;
+  "piperun-app-shell": PiperunProps<
+    PiperunAppShell,
+    {
+      label?: string;
+      "menu-label"?: string;
+      "more-label"?: string;
+      "close-label"?: string;
+      "new-label"?: string;
+      "new-menu-label"?: string;
+      breakpoint?: number;
+      sticky?: "always" | "wide" | "none";
+      open?: boolean;
+      ontoggle?: (e: ToggleEvent) => void;
+      "onpiperun-collapse"?: (e: CollapseEvent) => void;
+    }
+  >;
+  "piperun-nav-tabs": PiperunProps<PiperunNavTabs, { label?: string; sticky?: boolean }>;
   "piperun-pager": PiperunProps<
     PiperunPager,
     {

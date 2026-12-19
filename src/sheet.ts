@@ -6,6 +6,31 @@
 export const focusable =
   'a[href], area[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), piperun-button:not([disabled]), piperun-search, piperun-select:not([disabled])';
 
+// deepActive is the focused element, looked for inside shadow roots too.
+export const deepActive = (): Element | null => {
+  let el = document.activeElement;
+  while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+  return el;
+};
+
+// slotted is what a slot shows: the elements given to it, and through a
+// slot given to it, the elements given to that one.
+export const slotted = (slot: HTMLSlotElement | null): Element[] =>
+  slot?.assignedElements({ flatten: true }) ?? [];
+
+// focusablesIn is what el holds that takes the focus, in order, through
+// the slots it holds as well.
+export const focusablesIn = (el: Element): HTMLElement[] => {
+  const found: HTMLElement[] = [];
+  if (el instanceof HTMLElement && el.matches(focusable)) found.push(el);
+  for (const n of el.querySelectorAll<HTMLElement>(`${focusable}, slot`)) {
+    if (n instanceof HTMLSlotElement) {
+      for (const s of slotted(n)) found.push(...focusablesIn(s));
+    } else found.push(n);
+  }
+  return found;
+};
+
 // firstFocusable is the first of els, or of what they hold, that takes the
 // focus and is shown.
 export function firstFocusable(els: Iterable<Element>): HTMLElement | null {
