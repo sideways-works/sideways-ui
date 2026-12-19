@@ -640,7 +640,7 @@ element is a plain textarea that keeps working.
 
 `@sideways-works/sideways-ui/flow` is a canvas of nodes and the links
 between them, for editors such as a pipeline or workflow designer. It is
-an entry of its own (`dist/flow.js`, about 49 kB gzip, and a 19 kB layout
+an entry of its own (`dist/flow.js`, about 51 kB gzip, and a 19 kB layout
 chunk that loads on first layout), so a page that doesn't draw one loads
 none of it. It needs only the stylesheet's tokens. Load it before the
 first render of the elements, so React sets `edges` and `refuse` as

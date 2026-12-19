@@ -7,7 +7,7 @@ Becomes 0.14.0.
 ### Flow canvas
 
 - A new entry, `@sideways-works/sideways-ui/flow` (`dist/flow.js`, about
-  49 kB gzip, and a 19 kB layout chunk that loads on the first layout).
+  51 kB gzip, and a 19 kB layout chunk that loads on the first layout).
   The main module doesn't change. Built on `@xyflow/system` for pan, zoom,
   drag and links, and on `@dagrejs/dagre` for layout.
 - `piperun-flow`: a canvas of nodes the host draws (its children with
