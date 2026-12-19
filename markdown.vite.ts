@@ -95,7 +95,7 @@ function packageOf(file: string): string | undefined {
 
 // licenceFile writes LICENSES.txt beside the bundle: the licence of every
 // package the bundle carries a part of, and starry-night's grammar notice.
-export function licenceFile(): Plugin {
+export function licenceFile(fileName = "LICENSES.txt"): Plugin {
   return {
     name: "piperun-licences",
     apply: "build",
@@ -118,7 +118,7 @@ export function licenceFile(): Plugin {
       }
       this.emitFile({
         type: "asset",
-        fileName: "LICENSES.txt",
+        fileName,
         source: `${parts.join(`\n\n${"=".repeat(72)}\n\n`)}\n`,
       });
     },
