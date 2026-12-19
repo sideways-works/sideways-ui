@@ -1,0 +1,2 @@
+# The editor corpus keeps its line endings as written: round-tripping them is what it tests.
+test/editor/corpus/** -text

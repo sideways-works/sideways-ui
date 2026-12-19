@@ -137,6 +137,22 @@ const icons: Record<string, string | { from: string; filled: true }> = {
   monitor: "monitor",
   help: "circle-help",
   info: "info",
+  // writing
+  bold: "bold",
+  italic: "italic",
+  strikethrough: "strikethrough",
+  heading: "heading",
+  "list-bullet": "list",
+  "list-ordered": "list-ordered",
+  "list-task": "list-todo",
+  quote: "text-quote",
+  "code-block": "square-code",
+  image: "image",
+  table: "table",
+  math: "sigma",
+  undo: "undo-2",
+  redo: "redo-2",
+  source: "file-code",
 };
 
 const attrs: Record<string, string[]> = {
