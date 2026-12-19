@@ -33,7 +33,14 @@ export {
   forgeOf,
   type ImageSigner,
   type MarkdownContext,
+  type MarkdownItems,
   type MarkdownLabels,
+  type MarkdownRenderer,
+  type MarkdownTheme,
+  type OutlineEntry,
+  type Permalink,
+  type Snippet,
+  type SnippetLoader,
 } from "./markdown";
 export type { PageEvent } from "./pager";
 export { type QrCode, type QrLevel, qrCode } from "./qr";

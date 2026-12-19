@@ -1,13 +1,24 @@
 import { adopt, Base, upgrade } from "./base";
+import type { HostRenderer } from "./markdown/blocks/index";
+import { themeOf } from "./markdown/blocks/theme";
 import type { MarkdownContext } from "./markdown/context";
-import { englishLabels, type Labels, scheme, target } from "./markdown/enhance";
+import { scheme, target } from "./markdown/enhance";
+import { englishLabels, type Labels } from "./markdown/labels";
 import { batched, type ImageSigner } from "./markdown/proxy";
+import type { SnippetLoader } from "./markdown/snippets";
 import { markdownCSS } from "./markdown/styles";
 
+export type { HostRenderer as MarkdownRenderer } from "./markdown/blocks/index";
+export type { Theme as MarkdownTheme } from "./markdown/blocks/theme";
 export type { Forge, MarkdownContext } from "./markdown/context";
 export { forgeOf } from "./markdown/context";
-export type { Labels as MarkdownLabels } from "./markdown/enhance";
+export type { Labels as MarkdownLabels } from "./markdown/labels";
 export { fetchSigner, type ImageSigner } from "./markdown/proxy";
+export type { Items as MarkdownItems } from "./markdown/refs";
+export type { Permalink, Snippet, SnippetLoader } from "./markdown/snippets";
+
+// An entry of the document's outline: a heading, its level and its id.
+export type OutlineEntry = { level: number; text: string; id: string };
 
 const darkQuery = "(prefers-color-scheme: dark)";
 
@@ -16,9 +27,13 @@ const darkQuery = "(prefers-color-scheme: dark)";
 // relative links and images resolve; inline renders a line of words; signer
 // links outside images through the app's image proxy, and without one each
 // is a link naming its host. Until the renderer loads, and if it can't,
-// the source shows as text.
+// the source shows as text. Fenced diagrams, charts, maps, music and 3D
+// models are drawn, each kind's engine loaded only when a block of it is
+// there; renderers draw kinds the app adds, such as Graphviz.
 export class PiperunMarkdown extends Base {
-  static observedAttributes = ["source", "inline"];
+  static observedAttributes = ["source", "inline", "breaks", "tiles"];
+  #renderers?: Record<string, HostRenderer>;
+  #snippet?: SnippetLoader;
   #context: MarkdownContext = {};
   #signer?: ImageSigner;
   #proxy?: (url: string) => Promise<string>;
@@ -31,7 +46,7 @@ export class PiperunMarkdown extends Base {
 
   constructor() {
     super(markdownCSS);
-    upgrade(this, ["source", "context", "labels", "signer"]);
+    upgrade(this, ["source", "context", "labels", "signer", "renderers", "snippets"]);
     this.root.addEventListener("click", (e) => this.#follow(e));
   }
 
@@ -73,6 +88,55 @@ export class PiperunMarkdown extends Base {
     if (this.isConnected) this.render();
   }
 
+  // renderers draw fenced blocks by language, for kinds the package leaves
+  // to the app; their SVG is sanitized like the package's own.
+  get renderers(): Record<string, HostRenderer> | undefined {
+    return this.#renderers;
+  }
+  set renderers(v: Record<string, HostRenderer> | undefined) {
+    if (v === this.#renderers) return;
+    this.#renderers = v;
+    if (this.isConnected) this.render();
+  }
+
+  // snippets reads the lines a permalink to code points at, so the link
+  // shows them.
+  get snippets(): SnippetLoader | undefined {
+    return this.#snippet;
+  }
+  set snippets(v: SnippetLoader | undefined) {
+    if (v === this.#snippet) return;
+    this.#snippet = v;
+    if (this.isConnected) this.render();
+  }
+
+  // outline is the document's headings, once it is drawn.
+  get outline(): OutlineEntry[] {
+    return [...this.root.querySelectorAll(".markdown-heading")].flatMap((d) => {
+      const h = d.querySelector("h1, h2, h3, h4, h5, h6");
+      const id = d.querySelector("a.anchor")?.getAttribute("href")?.slice(1);
+      return h && id ? [{ level: Number(h.tagName[1]), text: h.textContent ?? "", id }] : [];
+    });
+  }
+
+  // breaks makes each line break a break, as comments on a forge do.
+  get breaks(): boolean {
+    return this.hasAttribute("breaks");
+  }
+  set breaks(v: boolean) {
+    this.toggleAttribute("breaks", v);
+  }
+
+  // tiles is the app's map tile URL with {z}, {x} and {y}; without it maps
+  // draw on a plain ground and load nothing.
+  get tiles(): string {
+    return this.getAttribute("tiles") ?? "";
+  }
+  set tiles(v: string) {
+    if (v) this.setAttribute("tiles", v);
+    else this.removeAttribute("tiles");
+  }
+
   get inline(): boolean {
     return this.hasAttribute("inline");
   }
@@ -107,7 +171,7 @@ export class PiperunMarkdown extends Base {
     const dark = this.#isDark();
     if (dark === this.#dark) return;
     this.#dark = dark;
-    if (this.root.querySelector(".mermaid")) this.render();
+    if (this.root.querySelector(".drawn .graphic")) this.render();
     else scheme(this.root, dark);
   };
 
@@ -139,13 +203,20 @@ export class PiperunMarkdown extends Base {
         const tree = await m.render(source, {
           context: this.#context,
           inline: this.inline,
+          breaks: this.breaks,
           proxy: this.#proxy,
+          labels: this.#labels,
+          snippet: this.#snippet,
         });
         if (run !== this.#run) return;
         adopt(this.root, [m.syntaxCSS]);
         body.append(m.toFragment(tree));
-        const font = getComputedStyle(this).fontFamily;
-        await m.enhance(body, { labels: this.#labels, dark: this.#dark, font });
+        await m.enhance(body, {
+          labels: this.#labels,
+          theme: themeOf(this, this.#dark),
+          renderers: this.#renderers,
+          tiles: this.tiles || undefined,
+        });
         if (run !== this.#run) return;
         this.root.replaceChildren(body);
         // a link to a heading of the document lands on it once it is drawn

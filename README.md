@@ -472,11 +472,82 @@ is an entry of its own and stays out of the elements' module.
 
 `<piperun-markdown>` is the one markdown renderer, for every surface that
 shows markdown. It renders GitHub flavoured markdown with GitHub's own
-sanitizing allowlist, alerts, emoji, heading anchors, math, Mermaid
-diagrams and highlighted code. `context` places a repository's document so
-its relative links and images resolve, and a `signer` sends outside images
-through the app's image proxy. The grammars, KaTeX and Mermaid load only
+sanitizing allowlist, alerts, emoji, heading anchors, footnotes, math and
+highlighted code. `context` places a repository's document so its relative
+links and images resolve, and a `signer` sends outside images through the
+app's image proxy. The grammars, KaTeX and every drawing engine load only
 when a document needs them.
+
+Fenced blocks of these languages are drawn rather than shown as code:
+
+| Fence | Drawn by | Where |
+|---|---|---|
+| `mermaid` | Mermaid (strict, dagre layout) | page |
+| `plantuml`, `puml` | PlantUML's own JavaScript build; no Java, no server | worker |
+| `wavedrom` | WaveDrom (WaveJSON read as data) | worker |
+| `vega`, `vega-lite` | Vega and Vega-Lite (expressions interpreted, no outside data) | worker |
+| `nomnoml` | Nomnoml | worker |
+| `abc` | abcjs | page |
+| `bpmn` | the package, from the file's diagram interchange | page |
+| `geojson`, `topojson` | the package: shapes over no tiles, or the app's `tiles` | page |
+| `stl` (ASCII) | the package, with WebGL; drag or arrow keys turn it | page |
+| `csv`, `tsv` | a table, rendered with the document | |
+| `dot`, `graphviz`, `d2`, any other | the app's `renderers` | the app's choice |
+
+Every drawing is sanitized SVG in a shadow root of its own: no script,
+handlers, foreign HTML or animation, and nothing that loads from outside
+(only `#` references and inline PNG, JPEG, GIF or WebP). The engines that
+need no page run in a module worker whose network APIs throw, one block at
+a time, stopped after 15 seconds; each kind has a size limit (64 KiB for
+most diagrams, 256 KiB for charts, 1 MiB for BPMN and maps, 2 MiB for STL).
+A drawing is named by its own title and its kind (`labels.diagram`, such
+as "{kind} diagram") and described by the words it shows; a Source switch
+shows its code. Colours come from the tokens where the element is, and a
+change of theme draws again. A block that doesn't draw stays as its code,
+with a line saying so (`labels.notDrawn`).
+
+Graphviz and D2 are not part of the package: Graphviz is EPL-2.0, and D2's
+engine includes ELK, also EPL-2.0, which the package does not carry (as
+with Mermaid's ELK layout). An app that carries them gives a renderer; its
+SVG is sanitized and themed like the package's own drawings:
+
+```ts
+import { instance } from "@viz-js/viz";
+
+const viz = instance();
+markdown.renderers = {
+  graphviz: async (source, { theme }) =>
+    (await viz).renderString(source, {
+      format: "svg",
+      graphAttributes: { bgcolor: "transparent", fontcolor: theme.fg, color: theme.fg },
+      nodeAttributes: { fontcolor: theme.fg, color: theme.fg },
+      edgeAttributes: { fontcolor: theme.fg, color: theme.fg },
+    }),
+};
+```
+
+`renderers` keys are fence languages or kinds (`graphviz` covers `dot` and
+`gv`), and a renderer may return `{ svg, title }`. The same hook draws a
+kind on the app's server, or one a plugin adds.
+
+Beyond GitHub's syntax:
+
+- `[[Page]]`, `[[Page|words]]` and `[[Page#Heading]]` link to
+  `context.wiki` (`Page-Name`), or to `Page.md` beside the document.
+- `[[toc]]` alone in a paragraph is a table of contents of the headings
+  below the title; `outline` lists every heading for the app's own menu.
+- `context.items = { keys: ["API"], url: "/p/items/{key}-{number}" }`
+  links `API-91`.
+- A permalink to lines of a file at a commit, alone in a paragraph, shows
+  those lines when the app gives `snippets`, a function that reads them.
+- A code span that is only a colour (`#0969da`, `rgb()`, `hsl()`) gets a
+  chip, as on GitHub.
+- `breaks` makes every line break a break, as in comments.
+
+The words the renderer writes (`Source`, the drawing names, footnotes,
+table of contents, snippet headings) are in `labels`, with English
+defaults. A page's CSP needs `worker-src 'self'`, and `'wasm-unsafe-eval'`
+in `script-src` for highlighting (as before).
 
 An app that builds the package from its sources, through the `source`
 export condition, adds the renderer's Vite plugins to its own config:
