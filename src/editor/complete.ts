@@ -1,0 +1,160 @@
+import {
+  autocompletion,
+  type Completion,
+  type CompletionContext,
+  type CompletionResult,
+} from "@codemirror/autocomplete";
+import { type Extension, Facet } from "@codemirror/state";
+import type { EditorView } from "@codemirror/view";
+import { inCode } from "./commands";
+
+// Suggestion is what a provider offers for what was typed: value is what
+// goes into the text (a login, an issue number, an item key), label and
+// detail what the list shows beside it.
+export type Suggestion = { value: string; label?: string; detail?: string };
+
+export type Provider = (query: string, signal: AbortSignal) => Promise<Suggestion[]>;
+
+// Providers are the app's lookups: people for @, issues and pull requests
+// for #, project items for KEY-12. Each is asked as the reader types.
+export type Providers = {
+  mentions?: Provider;
+  references?: Provider;
+  keys?: Provider;
+};
+
+export const providers = Facet.define<Providers, Providers>({
+  combine: (v) => Object.assign({}, ...v),
+});
+
+export type SlashCommand = {
+  name: string;
+  label: string;
+  // keywords are other words that find it, such as h1 for a heading.
+  keywords?: string;
+  run: (view: EditorView) => void;
+};
+
+export const slashCommands = Facet.define<SlashCommand[], SlashCommand[]>({
+  combine: (v) => v.flat(),
+});
+
+const fold = (s: string) => s.normalize("NFKD").replace(/\p{M}/gu, "").toLocaleLowerCase();
+
+// after says whether the text before from lets a reference start there:
+// the line's start, a space or an opening bracket, not inside a word or address.
+const after = (ctx: CompletionContext, from: number) => {
+  const prev = ctx.state.sliceDoc(from - 1, from);
+  return from === ctx.state.doc.lineAt(from).from || /[\s([{>"'“‘]/.test(prev);
+};
+
+async function ask(
+  ctx: CompletionContext,
+  provider: Provider | undefined,
+  query: string,
+): Promise<Suggestion[] | null> {
+  if (!provider) return null;
+  const abort = new AbortController();
+  ctx.addEventListener("abort", () => abort.abort(), { onDocChange: true });
+  try {
+    const found = await provider(query, abort.signal);
+    return ctx.aborted ? null : found;
+  } catch {
+    return null;
+  }
+}
+
+export async function references(ctx: CompletionContext): Promise<CompletionResult | null> {
+  if (inCode(ctx.state, ctx.pos)) return null;
+  const p = ctx.state.facet(providers);
+  const mention = ctx.matchBefore(/@[\p{L}\p{N}_.-]*/u);
+  if (mention && after(ctx, mention.from)) {
+    const found = await ask(ctx, p.mentions, mention.text.slice(1));
+    if (!found) return null;
+    return {
+      from: mention.from,
+      filter: false,
+      options: found.map(
+        (s): Completion => ({
+          label: `@${s.value}`,
+          detail: s.label ?? s.detail,
+          apply: `@${s.value} `,
+          type: "mention",
+        }),
+      ),
+    };
+  }
+  const issue = ctx.matchBefore(/#[\p{L}\p{N}_-]*/u);
+  if (issue && after(ctx, issue.from)) {
+    const found = await ask(ctx, p.references, issue.text.slice(1));
+    if (!found) return null;
+    return {
+      from: issue.from,
+      filter: false,
+      options: found.map(
+        (s): Completion => ({
+          label: `#${s.value}`,
+          detail: s.label ?? s.detail,
+          apply: `#${s.value}`,
+          type: "reference",
+        }),
+      ),
+    };
+  }
+  const key = ctx.matchBefore(/[A-Z][A-Z0-9]{1,9}-\d*/);
+  if (key && after(ctx, key.from)) {
+    const found = await ask(ctx, p.keys, key.text);
+    if (!found) return null;
+    return {
+      from: key.from,
+      filter: false,
+      options: found.map(
+        (s): Completion => ({
+          label: s.value,
+          detail: s.label ?? s.detail,
+          apply: s.value,
+          type: "key",
+        }),
+      ),
+    };
+  }
+  return null;
+}
+
+// slash lists the commands after a / at the start of a line or after a space.
+export function slash(ctx: CompletionContext): CompletionResult | null {
+  const typed = ctx.matchBefore(/\/[\p{L}\p{N}-]*/u);
+  if (!typed || !after(ctx, typed.from) || inCode(ctx.state, ctx.pos)) return null;
+  const q = fold(typed.text.slice(1));
+  const all = ctx.state.facet(slashCommands);
+  const found = all.filter((c) =>
+    fold(`${c.label} ${c.keywords ?? ""} ${c.name}`)
+      .split(/\s+/)
+      .some((w) => w.startsWith(q)),
+  );
+  if (!found.length) return null;
+  return {
+    from: typed.from,
+    filter: false,
+    options: found.map(
+      (c, i): Completion => ({
+        label: c.label,
+        type: "command",
+        boost: -i,
+        apply: (view, _completion, from, to) => {
+          view.dispatch({ changes: { from, to }, userEvent: "delete" });
+          c.run(view);
+        },
+      }),
+    ),
+  };
+}
+
+export function completion(): Extension {
+  return autocompletion({
+    override: [slash, references],
+    icons: false,
+    activateOnTypingDelay: 150,
+    tooltipClass: () => "cm-md-complete",
+  });
+}

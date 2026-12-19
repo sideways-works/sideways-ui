@@ -16,6 +16,10 @@ bundles @xyflow/system (MIT), d3's zoom, drag and their parts (ISC; d3-ease
 BSD-3-Clause) and @dagrejs/dagre with its graphlib (MIT);
 dist/LICENSES.flow.txt carries each licence.
 
+The markdown editor (src/editor/) is built on CodeMirror 6 and Lezer,
+https://codemirror.net, Copyright (C) 2018-2021 by Marijn Haverbeke and
+others, MIT licence; dist/LICENSES.txt carries their texts with the rest.
+
 The file icons (src/generated/file-glyphs.ts, written by
 tools/file-icons.ts) draw on these sources:
 

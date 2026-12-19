@@ -12,6 +12,9 @@ import {
 } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { adopt } from "../base";
+import type { EditorLabels, Mode, Providers, Upload } from "../editor";
+import type { PiperunEditor } from "../index";
+import type { ImageSigner, MarkdownContext, MarkdownLabels } from "../markdown";
 import type { PiperunSelect } from "../select";
 import { shows } from "../shows";
 import type { PiperunElements } from "./elements";
@@ -243,6 +246,83 @@ export function Select({ value, defaultValue, onChange, onInput, ref, ...rest }:
       {...rest}
     />
   );
+}
+
+export type MarkdownEditorProps = Omit<
+  PiperunElements["piperun-editor"],
+  "value" | "onchange" | "oninput" | "onmodechange" | "ref" | "onChange"
+> & {
+  // value makes it controlled: the editor shows it, and an app value that
+  // differs changes only the characters that differ.
+  value?: string;
+  // defaultValue is where an uncontrolled editor starts, and what a form
+  // reset returns to.
+  defaultValue?: string;
+  // onChange gets the markdown after every edit, as React's onChange does for a textarea.
+  onChange?: (value: string) => void;
+  // onModeChange hears the reader switch between the page and the markdown, to keep the choice.
+  onModeChange?: (mode: Mode) => void;
+  providers?: Providers;
+  upload?: Upload;
+  labels?: Partial<EditorLabels>;
+  context?: MarkdownContext;
+  signer?: ImageSigner;
+  markdownLabels?: Partial<MarkdownLabels>;
+  ref?: Ref<PiperunEditor>;
+};
+
+// MarkdownEditor is piperun-editor as a React form control, in place of a
+// textarea for markdown.
+export function MarkdownEditor({
+  value,
+  defaultValue,
+  onChange,
+  onModeChange,
+  providers,
+  upload,
+  labels,
+  context,
+  signer,
+  markdownLabels,
+  ref,
+  ...rest
+}: MarkdownEditorProps) {
+  const el = useRef<PiperunEditor | null>(null);
+  const start = useRef(defaultValue ?? value);
+  const attach = useCallback(
+    (node: PiperunEditor | null) => {
+      el.current = node;
+      if (node && start.current !== undefined && !node.hasAttribute("value")) {
+        node.setAttribute("value", start.current);
+      }
+      if (typeof ref === "function") return ref(node);
+      if (ref) ref.current = node;
+    },
+    [ref],
+  );
+  useLayoutEffect(() => {
+    const node = el.current;
+    if (!node) return;
+    if (providers && node.providers !== providers) node.providers = providers;
+    if (node.upload !== upload) node.upload = upload;
+    if (labels && node.labels !== labels) node.labels = labels;
+    if (context && node.context !== context) node.context = context;
+    if (node.signer !== signer) node.signer = signer;
+    if (node.markdownLabels !== markdownLabels) node.markdownLabels = markdownLabels;
+  }, [providers, upload, labels, context, signer, markdownLabels]);
+  useLayoutEffect(() => {
+    const node = el.current;
+    if (node && value !== undefined && node.value !== value) node.value = value;
+  });
+  const input = useCallback(
+    (e: Event) => onChange?.((e.currentTarget as PiperunEditor).value),
+    [onChange],
+  );
+  const mode = useCallback(
+    (e: CustomEvent<{ mode: Mode }>) => onModeChange?.(e.detail.mode),
+    [onModeChange],
+  );
+  return <piperun-editor ref={attach} oninput={input} onmodechange={mode} {...rest} />;
 }
 
 declare module "react" {

@@ -1,5 +1,59 @@
 # Changelog
 
+## 0.13.0
+
+### Markdown editor
+
+- `piperun-editor`: a markdown editor that shows the written page as it is
+  typed, with the markup back wherever the cursor is, and the markdown one
+  switch away (Ctrl or Cmd and `/`). The reader's choice is kept per
+  `mode-key` and sent as `modechange`. Headings, emphasis, links, images,
+  lists, task lists (ticked with a click or Ctrl/Cmd+Enter), tables
+  (edited cell by cell in a grid), code blocks with highlighting, quotes,
+  alerts and footnotes. Math and diagrams are drawn by `piperun-markdown`
+  once the cursor leaves the block.
+- Lossless: the value is the markdown exactly as loaded until something is
+  edited, line breaks included (CRLF, mixed, a byte order mark, no final
+  newline). Every edit changes only the characters it needs. Tested on the
+  353 READMEs of the package's dependencies and on issue and pull request
+  texts.
+- `@`, `#123` and `KEY-12` completion through the app's async `providers`;
+  slash commands; keyboard shortcuts; undo that covers every change,
+  table cells and uploads included.
+- Pasted HTML becomes markdown through GitHub's allowlist, parsed as text
+  and never put in the page. Pasted, dropped or picked files go through
+  the app's `upload`.
+- A form control like a textarea: `name`, `value`, `required`,
+  `disabled`, `readonly`, reset, `input` and `change`. React:
+  `MarkdownEditor` with `value` and `onChange(markdown)`.
+- Phones: 16px text, the toolbar just above the keyboard, the browser's
+  own selection handles. Each line takes its own direction.
+- Built on CodeMirror 6, in a chunk of its own that loads with the first
+  editor on a page (154 kB gzip). The main module grows by 5 kB gzip.
+- Icons: bold, italic, strikethrough, heading, list-bullet, list-ordered,
+  list-task, quote, code-block, image, table, math, undo, redo, source.
+
+### For apps
+
+1. Pin 0.13.0 (it includes 0.12.1).
+2. Swap each markdown textarea (issue and pull request descriptions,
+   comments, reviews, Pages, the wiki) for `<MarkdownEditor>` in React or
+   `<piperun-editor>`. Keep the same `name`, and use `value` with
+   `onChange(markdown)` in place of `e.target.value`.
+3. Pass `labels` in the reader's language: `editorLabels` lists every key
+   with its English words. Pass `markdownLabels`, `context` and `signer`
+   as you do for `piperun-markdown`, so previews resolve the repository's
+   images and links.
+4. Pass `providers` for people (`@`), issues and pull requests (`#`) and
+   item keys (`KEY-12`); each gets the typed query and an `AbortSignal`.
+5. Pass `upload`, which stores a file and resolves to its `url`. Without
+   it, files aren't taken and the image button is hidden.
+6. Set `mode-key` to the reader's id so the rich/source choice is kept per
+   reader, and save `onModeChange` in their settings if it should follow
+   them between devices (then pass it back as `mode`).
+7. Drop any app-side Write and Preview tabs for these fields: the editor
+   is both.
+
 ## 0.12.1
 
 - `MarkdownLabels`: the 14 words added in 0.12.0 (`source`, `diagram`,

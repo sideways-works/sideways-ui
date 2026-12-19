@@ -2,6 +2,7 @@ import type { DetailedHTMLProps, HTMLAttributes } from "react";
 import type { ButtonVariant } from "../button";
 import type { Line, ZoomEvent } from "../chart";
 import type { CloseEvent } from "../dialog";
+import type { Mode } from "../editor";
 import type { FileKind } from "../file-icon";
 import type {
   FlowConnectEvent,
@@ -26,6 +27,7 @@ import type {
   PiperunChart,
   PiperunDialog,
   PiperunDisclosure,
+  PiperunEditor,
   PiperunEmpty,
   PiperunField,
   PiperunFileIcon,
@@ -173,6 +175,25 @@ export type PiperunElements = {
       autocomplete?: string;
       oninput?: (e: InputEvent) => void;
       onchange?: (e: Event) => void;
+    }
+  >;
+  "piperun-editor": PiperunProps<
+    PiperunEditor,
+    {
+      name?: string;
+      value?: string;
+      label?: string;
+      placeholder?: string;
+      disabled?: boolean;
+      readonly?: boolean;
+      required?: boolean;
+      mode?: Mode;
+      "mode-key"?: string;
+      "required-message"?: string;
+      form?: string;
+      oninput?: (e: Event) => void;
+      onchange?: (e: Event) => void;
+      onmodechange?: (e: CustomEvent<{ mode: Mode }>) => void;
     }
   >;
   "piperun-select": PiperunProps<

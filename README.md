@@ -37,7 +37,7 @@ That file holds no secret, only the variable, so commit it as it is. Then:
 
 ```sh
 export NODE_AUTH_TOKEN=$(gh auth token)   # needs read:packages
-npm install @sideways-works/sideways-ui@0.12.1 --save-exact
+npm install @sideways-works/sideways-ui@0.13.0 --save-exact
 ```
 
 Locally your GitHub token needs `read:packages` (`gh auth refresh -h
@@ -53,7 +53,7 @@ Each release also carries its package as a file on the tag's GitHub
 release, which installs without a token:
 
 ```sh
-npm install https://github.com/sideways-works/sideways-ui/releases/download/v0.12.1/sideways-works-sideways-ui-0.12.1.tgz
+npm install https://github.com/sideways-works/sideways-ui/releases/download/v0.13.0/sideways-works-sideways-ui-0.13.0.tgz
 ```
 
 Pin an exact version and upgrade on purpose.
@@ -560,6 +560,82 @@ export default defineConfig({ plugins: [...markdownBuild()] });
 
 An app that imports the built module needs nothing more.
 
+### Markdown editor
+
+```html
+<label for="body">Description</label>
+<piperun-editor id="body" name="body" required mode-key="user-42"
+  placeholder="Type / for blocks, @ for people, # for issues"></piperun-editor>
+```
+
+`piperun-editor` writes markdown the way it reads: headings, emphasis,
+links, images, lists, task lists, tables, code blocks, quotes, alerts and
+footnotes show as they will on the page, and the markup comes back
+wherever the cursor is. Math and diagrams are drawn by `piperun-markdown`
+once the cursor leaves the block. The markdown itself is one switch away
+(the button at the end of the toolbar, or Ctrl or Cmd and `/`).
+
+The value is the markdown exactly as it was loaded until something is
+edited: line breaks, spacing, list markers and escapes stay as written.
+An edit changes only the characters it needs. Ticking a task changes one
+character, and typing in a table cell changes that cell's text, not the
+table's padding. A value set from code changes only the part that
+differs, so the cursor and the undo history stay.
+
+| Attribute | What it does |
+| --- | --- |
+| `name`, `disabled`, `readonly`, `required`, `placeholder` | as on a textarea |
+| `value` | the starting value, which a form reset returns to |
+| `label` | the text box's name, when no `label` element, `aria-label` or `aria-labelledby` names it |
+| `mode` | `rich` (the written page) or `source` (the markdown); without it, the reader's last choice |
+| `mode-key` | the key the last choice is kept under in the browser, such as the reader's id |
+| `required-message` | the message for a required editor left empty; the browser's own unless set |
+
+| Property | What it is |
+| --- | --- |
+| `value`, `defaultValue`, `mode` | as the attributes |
+| `labels` | the words it shows and says, in the reader's language (`editorLabels` has the English ones and every key) |
+| `providers` | `{ mentions, references, keys }`: async lookups for `@`, `#` and `KEY-12` completion, each `(query, signal) => Promise<{ value, label?, detail? }[]>` |
+| `upload` | `(file) => Promise<{ url, name? }>`: takes a pasted, dropped or picked file; without it, files aren't taken and the image button is hidden |
+| `context`, `signer`, `markdownLabels` | passed to the `piperun-markdown` that draws math, diagrams and images |
+| `run(command)`, `toggleMode()` | carry out a toolbar command (`"bold"`, `"table"`, …) or switch modes |
+
+It sends `input` on every change, `change` when the focus leaves after one
+(or at once, for a change made without the focus, such as a ticked task),
+and `modechange` (`detail.mode`) when the reader switches, so the app can
+keep the choice with the reader's settings. It takes part in its form
+under `name` as a textarea does: `required`, `setCustomValidity()`,
+`checkValidity()`, `reportValidity()` and reset all work.
+
+Typing `/` at the start of a line or after a space lists blocks to insert.
+Shortcuts (Ctrl on Windows and Linux, Cmd on a Mac): B bold, I italic, E
+code, Shift+X strikethrough, K link, Alt+1 to 3 headings, Alt+0 paragraph,
+Shift+7, 8 and 9 numbered, bulleted and task lists, Shift+. quote, Alt+C
+code block, Enter ticks the task on the cursor's line, Z and Shift+Z undo
+and redo. Enter continues a list or a quote and ends it on an empty item.
+Tab indents a list item or code and otherwise moves on. Escape, then Tab,
+always leaves the editor. Alt+F10 moves to the toolbar, the arrow keys
+move along it, and Escape goes back to the text. In a table, Tab and
+Shift+Tab move between cells (Tab past the last adds a row), Enter moves
+down, and the arrow keys or Escape leave it. A format turned on or off is
+said aloud.
+
+Pasted HTML becomes markdown. It is parsed as text and never put in the
+page, cut down to GitHub's allowlist, then written as markdown: scripts,
+styles, frames, event handlers and `javascript:` links never reach the
+text. Shift paste or a paste into code stays plain text. An address
+pasted over selected words makes them a link. The editor never runs what
+the text holds: HTML shows as its source, and every drawing goes through
+the renderer's sanitiser.
+
+On a phone the text is at least 16px, so the page doesn't zoom, and the
+toolbar sits just above the keyboard while the editor has the focus.
+Selection is the browser's own, with its handles. Each line takes its own
+direction, so Hebrew and English lines sit side by side.
+
+The editor itself (CodeMirror 6) is a chunk of its own that loads with
+the first editor on the page. Until it arrives, or if it can't load, the
+element is a plain textarea that keeps working.
 ### Flow canvas
 
 `@sideways-works/sideways-ui/flow` is a canvas of nodes and the links
@@ -695,6 +771,19 @@ import { Select } from "@sideways-works/sideways-ui/react";
 </Select>;
 ```
 
+`MarkdownEditor` is `piperun-editor` as a React form control, in place of
+a textarea for markdown. It takes `value` (controlled: an app value that
+differs changes only what differs) or `defaultValue`, `onChange` with the
+markdown after every edit, `onModeChange`, and `providers`, `upload`,
+`labels`, `context`, `signer` and `markdownLabels`:
+
+```tsx
+import { MarkdownEditor } from "@sideways-works/sideways-ui/react";
+
+<MarkdownEditor name="body" label={t("Description")} value={body} onChange={setBody}
+  labels={editorWords} providers={lookups} upload={uploadFile} mode-key={user.id} />;
+```
+
 It also has what a plugin needs to write its own elements in React:
 `defineReactElement(name, Component, options)` renders a component into a
 custom element (in a shadow root unless `shadow: false`), `usePiperun()`
@@ -705,7 +794,7 @@ tells the host whether the element has anything to show.
 
 Events a native element has too are listened to in lower case, so React
 attaches them to the element itself: `oninput` and `onchange` on
-`piperun-search` and `piperun-select`, and `ontoggle` on `piperun-disclosure` and `piperun-menu-sheet`. React and
+`piperun-search`, `piperun-select` and `piperun-editor`, and `ontoggle` on `piperun-disclosure` and `piperun-menu-sheet`. React and
 React DOM are optional peers; only this entry point needs them.
 
 ## Tokens and theming
