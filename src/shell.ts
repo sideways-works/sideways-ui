@@ -35,6 +35,12 @@ const css = `
   display: flex; align-items: center; gap: 0.75rem; flex: none; min-width: 0;
 }
 :host([collapsed]) .switcher { flex: 1 1 auto; }
+/* What the page puts beside the brand gives way before the bar overflows:
+   the switcher is a flex box, so a button in it can narrow too. */
+.switcher slot::slotted(*) {
+  display: flex !important; align-items: center; min-width: 0 !important; max-width: 100%;
+}
+.status slot::slotted(*) { min-width: 0 !important; max-width: 100%; }
 .end { display: flex; align-items: center; gap: 0.75rem; margin-inline-start: auto; flex: none; white-space: nowrap; }
 :host([collapsed]) .wide, :host([collapsed]) .nav { display: none; }
 .nav { display: flex; align-items: center; flex: 1 1 0; min-width: 0; }

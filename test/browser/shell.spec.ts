@@ -39,7 +39,8 @@ const reloaded = (page: Page) =>
   page.evaluate(() => (window as unknown as { shellPage?: string }).shellPage !== "loaded");
 
 test("lays the bar out for the width, with no sideways scroll", async ({ page }) => {
-  await open(page);
+  // a long repository in the switcher gives way rather than push the page
+  await open(page, "switcher");
   const collapsed = await shell(page).evaluate((el) => el.hasAttribute("collapsed"));
   expect(collapsed).toBe(!wide(page));
   await expect(burger(page)).toBeVisible({ visible: !wide(page) });

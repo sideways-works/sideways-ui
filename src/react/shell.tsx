@@ -156,8 +156,16 @@ export function AppShell({
   const toggle = useCallback((e: ToggleEvent) => onToggle?.(e.newState === "open"), [onToggle]);
 
   const at = (e: ShellEntry) => (e.id === current ? ("page" as const) : undefined);
+  // Where some rows have a mark, a row without one keeps its column, so
+  // the words line up.
+  const marked = entries.some((e) => e.mark || e.icon);
   const mark = (e: ShellEntry) =>
-    e.mark ?? (e.icon ? <piperun-icon name={e.icon} size={20} /> : null);
+    e.mark ??
+    (e.icon ? (
+      <piperun-icon name={e.icon} size={20} />
+    ) : marked ? (
+      <span aria-hidden="true" style={{ flex: "none", width: 20 }} />
+    ) : null);
   const note = (text: string) => (
     <span
       style={{
