@@ -49,8 +49,10 @@
 - Allow `worker-src 'self'` in the page's CSP. The workers are files beside
   the module in dist/assets/, so an app that copies dist/ to serve it (as
   to plugin frames) copies them too.
-- The code view's syntax highlighting is unchanged; a drawn kind's source
-  is no longer highlighted.
+- A drawn kind's source is no longer highlighted.
+- `<piperun-markdown>` keeps its API (`source`, `context`, `signer`,
+  `labels`, `inline`); everything above is additive. It is also the
+  entry point for drawing a single block: give it the fence as `source`.
 
 ## 0.11.0
 
