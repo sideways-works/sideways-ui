@@ -1,5 +1,5 @@
-import { adopt } from "../base";
-import type { PortType } from "./types";
+import { adopt, reflect, upgrade } from "../base";
+import type { HandleSide, PortType } from "./types";
 
 // The classes and attributes the canvas's connection code looks for on a
 // handle; written by the handle onto itself, never by the host.
@@ -38,14 +38,29 @@ export class PiperunFlowHandle extends HTMLElement {
   constructor() {
     super();
     adopt(this.attachShadow({ mode: "open" }), [css]);
+    upgrade(this, ["type", "port", "side"]);
   }
 
   get type(): PortType {
     return this.getAttribute("type") === "target" ? "target" : "source";
   }
+  set type(v: PortType | null) {
+    reflect(this, "type", v);
+  }
 
   get port(): string | null {
     return this.getAttribute("port");
+  }
+  set port(v: string | null) {
+    reflect(this, "port", v);
+  }
+
+  // side is the side asked for; null leaves it to the flow's direction.
+  get side(): HandleSide | null {
+    return this.getAttribute("side") as HandleSide | null;
+  }
+  set side(v: HandleSide | null) {
+    reflect(this, "side", v);
   }
 
   connectedCallback(): void {

@@ -1,5 +1,5 @@
 import controlsCSS from "../controls.css?raw";
-import { Base, h, upgrade } from "./base";
+import { Base, formOf, h, reflect, upgrade } from "./base";
 import type { Format } from "./editor/commands";
 import type { Providers } from "./editor/complete";
 import type { Command, Engine, Mode, Upload } from "./editor/engine";
@@ -177,6 +177,7 @@ export class PiperunEditor extends Base {
       "context",
       "signer",
       "markdownLabels",
+      "form",
     ]);
     try {
       this.#internals = this.attachInternals();
@@ -228,14 +229,14 @@ export class PiperunEditor extends Base {
     return this.getAttribute("value") ?? "";
   }
   set defaultValue(v: string) {
-    this.setAttribute("value", v);
+    reflect(this, "value", v);
   }
 
   get name(): string {
     return this.getAttribute("name") ?? "";
   }
   set name(v: string) {
-    this.setAttribute("name", v);
+    reflect(this, "name", v);
   }
 
   get disabled(): boolean {
@@ -365,7 +366,12 @@ export class PiperunEditor extends Base {
   }
 
   get form(): HTMLFormElement | null {
-    return this.#internals?.form ?? this.closest("form");
+    return this.#internals?.form ?? formOf(this);
+  }
+  // form takes the id of a form elsewhere in the page, as the attribute
+  // does; React sets the form prop this way.
+  set form(id: string | null) {
+    reflect(this, "form", id);
   }
   get validity(): ValidityState | undefined {
     return this.#internals?.validity;

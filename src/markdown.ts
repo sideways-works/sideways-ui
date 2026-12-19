@@ -124,7 +124,7 @@ export class PiperunMarkdown extends Base {
     return this.hasAttribute("breaks");
   }
   set breaks(v: boolean) {
-    this.toggleAttribute("breaks", v);
+    this.toggleAttribute("breaks", !!v);
   }
 
   // tiles is the app's map tile URL with {z}, {x} and {y}; without it maps
@@ -141,7 +141,7 @@ export class PiperunMarkdown extends Base {
     return this.hasAttribute("inline");
   }
   set inline(v: boolean) {
-    this.toggleAttribute("inline", v);
+    this.toggleAttribute("inline", !!v);
   }
 
   override connectedCallback(): void {

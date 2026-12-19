@@ -132,7 +132,7 @@ export class PiperunDialog extends Base {
     return this.hasAttribute("open");
   }
   set open(v: boolean) {
-    this.toggleAttribute("open", v);
+    this.toggleAttribute("open", !!v);
   }
 
   show(): void {

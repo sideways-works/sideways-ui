@@ -1,6 +1,6 @@
 import uPlot from "uplot";
 import uplotCSS from "uplot/dist/uPlot.min.css?inline";
-import { Base, h, upgrade } from "./base";
+import { Base, h, reflect, upgrade } from "./base";
 
 export type Line = {
   label: string;
@@ -58,6 +58,8 @@ function niceStep(top: number): number {
 // touched is the chart a finger last picked: only it shows its values.
 let touched: PiperunChart | null = null;
 
+const atISO = (s: number) => new Date(s * 1000).toISOString();
+
 const props = ["x", "lines", "format", "at", "tick", "range", "floor", "ceiling", "sync"] as const;
 
 // <piperun-chart label="CPU busy, in cores" capacity="of 8 cores">: a quiet
@@ -77,7 +79,7 @@ export class PiperunChart extends Base {
   #x: number[] = [];
   #lines: Line[] = [];
   #format: (v: number) => string = String;
-  #at: (seconds: number) => string = (s) => new Date(s * 1000).toISOString();
+  #at: (seconds: number) => string = atISO;
   #tick: ((seconds: number) => string) | undefined;
   #range: [number, number] | undefined;
 
@@ -85,16 +87,17 @@ export class PiperunChart extends Base {
   get x(): number[] {
     return this.#x;
   }
-  set x(v: number[]) {
-    this.#x = v;
+  // React sets null or undefined where a prop is taken away: back to none.
+  set x(v: number[] | null | undefined) {
+    this.#x = v ?? [];
     this.update();
   }
 
   get lines(): Line[] {
     return this.#lines;
   }
-  set lines(v: Line[]) {
-    this.#lines = v;
+  set lines(v: Line[] | null | undefined) {
+    this.#lines = v ?? [];
     this.update();
   }
 
@@ -102,31 +105,31 @@ export class PiperunChart extends Base {
   get format(): (v: number) => string {
     return this.#format;
   }
-  set format(v: (v: number) => string) {
-    this.#format = v;
+  set format(v: ((v: number) => string) | null | undefined) {
+    this.#format = v ?? String;
   }
 
   // at names a moment as the page does; tick an axis mark, shorter.
   get at(): (seconds: number) => string {
     return this.#at;
   }
-  set at(v: (seconds: number) => string) {
-    this.#at = v;
+  set at(v: ((seconds: number) => string) | null | undefined) {
+    this.#at = v ?? atISO;
   }
 
   get tick(): ((seconds: number) => string) | undefined {
     return this.#tick;
   }
-  set tick(v: ((seconds: number) => string) | undefined) {
-    this.#tick = v;
+  set tick(v: ((seconds: number) => string) | null | undefined) {
+    this.#tick = v ?? undefined;
   }
 
   // range is the shown span, so an empty stretch reads as empty.
   get range(): [number, number] | undefined {
     return this.#range;
   }
-  set range(v: [number, number] | undefined) {
-    this.#range = v;
+  set range(v: [number, number] | null | undefined) {
+    this.#range = v ?? undefined;
     this.update();
   }
 
@@ -161,24 +164,23 @@ export class PiperunChart extends Base {
   get sync(): string {
     return this.getAttribute("sync") ?? "piperun-timeline";
   }
-  set sync(v: string) {
-    this.setAttribute("sync", v);
+  set sync(v: string | null) {
+    reflect(this, "sync", v);
   }
 
   get floor(): number {
     return this.num("floor", 0);
   }
-  set floor(v: number) {
-    this.setAttribute("floor", String(v));
+  set floor(v: number | null) {
+    reflect(this, "floor", v);
   }
 
   get ceiling(): number | undefined {
     const v = this.num("ceiling", 0);
     return v > 0 ? v : undefined;
   }
-  set ceiling(v: number | undefined) {
-    if (v === undefined) this.removeAttribute("ceiling");
-    else this.setAttribute("ceiling", String(v));
+  set ceiling(v: number | null | undefined) {
+    reflect(this, "ceiling", v);
   }
 
   override connectedCallback(): void {

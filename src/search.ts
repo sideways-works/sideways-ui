@@ -1,4 +1,4 @@
-import { Base, h, submit } from "./base";
+import { Base, formOf, h, reflect, submit, upgrade } from "./base";
 import { iconSVG } from "./icons";
 
 const css = `
@@ -94,6 +94,7 @@ export class PiperunSearch extends Base {
       }
     });
     this.#clear.addEventListener("click", () => this.clear());
+    upgrade(this, ["form"]);
   }
 
   get value(): string {
@@ -109,18 +110,23 @@ export class PiperunSearch extends Base {
     return this.getAttribute("name") ?? "";
   }
   set name(v: string) {
-    this.setAttribute("name", v);
+    reflect(this, "name", v);
   }
 
   get disabled(): boolean {
     return this.hasAttribute("disabled");
   }
   set disabled(v: boolean) {
-    this.toggleAttribute("disabled", v);
+    this.toggleAttribute("disabled", !!v);
   }
 
   get form(): HTMLFormElement | null {
-    return this.#internals?.form ?? this.closest("form");
+    return this.#internals?.form ?? formOf(this);
+  }
+  // form takes the id of a form elsewhere in the page, as the attribute
+  // does; React sets the form prop this way.
+  set form(id: string | null) {
+    reflect(this, "form", id);
   }
 
   // input is the field's own input, for selection and the like.

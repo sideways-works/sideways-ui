@@ -115,7 +115,7 @@ export class PiperunMenuSheet extends Base {
     return this.hasAttribute("open");
   }
   set open(v: boolean) {
-    this.toggleAttribute("open", v);
+    this.toggleAttribute("open", !!v);
   }
 
   // toggles are the piperun-menu-toggles that name this sheet.

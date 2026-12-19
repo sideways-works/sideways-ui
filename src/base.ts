@@ -127,6 +127,25 @@ export function upgrade(el: HTMLElement, names: readonly string[]): void {
   }
 }
 
+// reflect writes a property's value to its attribute, or takes the
+// attribute away for null or undefined.
+export function reflect(el: Element, name: string, v: unknown): void {
+  if (v === null || v === undefined) el.removeAttribute(name);
+  else el.setAttribute(name, String(v));
+}
+
+// formOf is a control's form: the one its form attribute names in its
+// tree, else the one around it.
+export function formOf(el: Element): HTMLFormElement | null {
+  const id = el.getAttribute("form");
+  if (id === null) return el.closest("form");
+  const root = el.getRootNode();
+  // a control outside any document or shadow root has no form by id
+  if (!("getElementById" in root)) return null;
+  const named = (root as Document | ShadowRoot).getElementById(id);
+  return named?.localName === "form" ? (named as HTMLFormElement) : null;
+}
+
 // h makes an element with attributes and children.
 export function h<K extends keyof HTMLElementTagNameMap>(
   tag: K,

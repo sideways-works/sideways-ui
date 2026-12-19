@@ -21,7 +21,7 @@ import {
   XYHandle,
   XYPanZoom,
 } from "@xyflow/system";
-import { adopt, baseCSS, upgrade } from "../base";
+import { adopt, baseCSS, reflect, upgrade } from "../base";
 import { handleClass, type PiperunFlowHandle } from "./handle";
 import { type FlowLabels, fill, flowLabels, percent } from "./labels";
 import type {
@@ -362,6 +362,9 @@ export class PiperunFlow extends HTMLElement {
   get direction(): FlowDirection {
     return this.getAttribute("direction") === "column" ? "column" : "row";
   }
+  set direction(v: FlowDirection | null) {
+    reflect(this, "direction", v);
+  }
 
   get readOnly(): boolean {
     return this.hasAttribute("readonly");
@@ -370,7 +373,7 @@ export class PiperunFlow extends HTMLElement {
   // --- lifecycle ------------------------------------------------------------
 
   connectedCallback(): void {
-    upgrade(this, ["edges", "selection", "labels", "refuse"]);
+    upgrade(this, ["edges", "selection", "labels", "refuse", "direction"]);
     this.#rtl = getComputedStyle(this).direction === "rtl";
     this.#resize ??=
       typeof ResizeObserver === "function"

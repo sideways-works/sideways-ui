@@ -7,6 +7,9 @@ export type FlowDirection = "row" | "column";
 
 export type PortType = "source" | "target";
 
+// HandleSide is the edge of its node a handle sits on.
+export type HandleSide = "start" | "end" | "top" | "bottom";
+
 // A position is logical: x counts from the inline start of the canvas, so
 // a right-to-left page draws the same flow mirrored.
 export type FlowPosition = { id: string; x: number; y: number };

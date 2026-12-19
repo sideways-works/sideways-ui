@@ -1,4 +1,4 @@
-import { Base, h, submit, upgrade } from "./base";
+import { Base, formOf, h, reflect, submit, upgrade } from "./base";
 
 const css = `
 :host { display: inline-flex; vertical-align: middle; }
@@ -67,16 +67,6 @@ const submitsOnEnter = new Set([
 ]);
 
 type FormButton = HTMLElement & { busy?: boolean };
-
-// formOf is a button's form: the one its form attribute names in its tree,
-// else the one around it. A property would do, but React 19 sets a form
-// attribute as a property when the element has one, which a getter refuses.
-function formOf(b: Element): HTMLFormElement | null {
-  const id = b.getAttribute("form");
-  if (id === null) return b.closest("form");
-  const named = (b.getRootNode() as Document | ShadowRoot).getElementById(id);
-  return named?.localName === "form" ? (named as HTMLFormElement) : null;
-}
 
 // A browser submits a form on Enter in one of its fields through the form's
 // default button, which is only ever a native submit button. With a
@@ -203,7 +193,7 @@ export class PiperunButton extends Base {
     return this.hasAttribute("disabled");
   }
   set disabled(v: boolean) {
-    this.toggleAttribute("disabled", v);
+    this.toggleAttribute("disabled", !!v);
   }
 
   // busy is the attribute present and not "false": busy="" (as React
@@ -213,7 +203,7 @@ export class PiperunButton extends Base {
     return b !== null && b !== "false";
   }
   set busy(v: boolean | "true" | "false" | null) {
-    if (v === null || v === false || v === "false") this.removeAttribute("busy");
+    if (v === null || v === undefined || v === false || v === "false") this.removeAttribute("busy");
     else this.setAttribute("busy", "");
   }
 
@@ -221,7 +211,7 @@ export class PiperunButton extends Base {
     return this.getAttribute("busy-label") ?? "";
   }
   set busyLabel(v: string) {
-    this.setAttribute("busy-label", v);
+    reflect(this, "busy-label", v);
   }
 
   get pressed(): boolean | null {
@@ -229,8 +219,7 @@ export class PiperunButton extends Base {
     return p === null ? null : p !== "false";
   }
   set pressed(v: boolean | null) {
-    if (v === null) this.removeAttribute("pressed");
-    else this.setAttribute("pressed", String(v));
+    reflect(this, "pressed", v);
   }
 
   get type(): "button" | "submit" | "reset" {
@@ -238,7 +227,7 @@ export class PiperunButton extends Base {
     return t === "submit" || t === "reset" ? t : "button";
   }
   set type(v: "button" | "submit" | "reset") {
-    this.setAttribute("type", v);
+    reflect(this, "type", v);
   }
 
   get variant(): ButtonVariant {
@@ -246,7 +235,7 @@ export class PiperunButton extends Base {
     return v === "primary" || v === "danger" || v === "confirm" || v === "quiet" ? v : "secondary";
   }
   set variant(v: ButtonVariant) {
-    this.setAttribute("variant", v);
+    reflect(this, "variant", v);
   }
 
   override focus(options?: FocusOptions): void {

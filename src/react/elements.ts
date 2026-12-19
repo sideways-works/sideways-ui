@@ -175,6 +175,7 @@ export type PiperunElements = {
       value?: string;
       disabled?: boolean;
       autocomplete?: string;
+      form?: string;
       oninput?: (e: InputEvent) => void;
       onchange?: (e: Event) => void;
     }
