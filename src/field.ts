@@ -1,4 +1,5 @@
 import { Base, h } from "./base";
+import type { PiperunEditor } from "./editor";
 import type { PiperunSelect } from "./select";
 
 const chevron =
@@ -24,10 +25,10 @@ const css = `
 }
 `;
 
-const controls = "input, select, textarea, piperun-select";
+const controls = "input, select, textarea, piperun-select, piperun-editor";
 
 // <piperun-field label="Name" hint="Shown on the nodes page"><input></piperun-field>:
-// a labelled input, select, piperun-select or textarea. The control stays the caller's (so
+// a labelled input, select, piperun-select, piperun-editor or textarea. The control stays the caller's (so
 // forms and events work as ever); the field names it, describes it with
 // hint or error, and marks it invalid while error is set.
 export class PiperunField extends Base {
@@ -44,8 +45,15 @@ export class PiperunField extends Base {
     this.#label.addEventListener("click", () => this.control?.focus());
   }
 
-  // control is the input, select, piperun-select or textarea the field labels.
-  get control(): HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | PiperunSelect | null {
+  // control is the input, select, piperun-select, piperun-editor or
+  // textarea the field labels.
+  get control():
+    | HTMLInputElement
+    | HTMLSelectElement
+    | HTMLTextAreaElement
+    | PiperunSelect
+    | PiperunEditor
+    | null {
     for (const n of this.#slot.assignedElements({ flatten: true })) {
       if (n.matches(controls)) return n as HTMLInputElement;
       const inner = n.querySelector<HTMLInputElement>(controls);

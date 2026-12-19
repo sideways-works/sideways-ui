@@ -116,3 +116,82 @@ describe("initPrx", () => {
     expect(root.querySelector("piperun-status")).toBeNull();
   });
 });
+
+describe("initPrx's fields", () => {
+  const fields = (value: string): Node => ({
+    k: "root",
+    t: "form",
+    p: { on: "@save" },
+    c: [
+      {
+        k: "root/body",
+        t: "field",
+        p: {
+          name: "body",
+          input: "markdown",
+          text: { v: "Body" },
+          hint: { v: "Markdown" },
+          placeholder: { v: "Write" },
+          value: { v: value },
+          required: true,
+        },
+      },
+      {
+        k: "root/notes",
+        t: "field",
+        p: { name: "notes", input: "multiline", text: { v: "Notes" }, value: { v: "a\nb" } },
+      },
+      { k: "root/n", t: "field", p: { name: "n", input: "number", text: { v: "Count" } } },
+      { k: "root/t", t: "field", p: { name: "t", text: { v: "Title" }, value: { v: "x" } } },
+    ],
+  });
+
+  it("draws markdown in an editor, several lines in a textarea, and the rest in inputs", () => {
+    initPrx({ editorLabels: { bold: "Fett" } });
+    const root = document.createElement("div");
+    document.body.append(root);
+    mount(root, page({ tree: fields("**hi**") }) as unknown as PageClient, { lang: "de" });
+    const editor = root.querySelector("piperun-field piperun-editor") as HTMLElement & {
+      value: string;
+      labels: { bold: string };
+    };
+    expect(editor.getAttribute("name")).toBe("body");
+    expect(editor.getAttribute("value")).toBe("**hi**");
+    expect(editor.value).toBe("**hi**");
+    expect(editor.hasAttribute("required")).toBe(true);
+    expect(editor.getAttribute("placeholder")).toBe("Write");
+    expect(editor.labels.bold).toBe("Fett");
+    // the field names the editor and describes it with its hint
+    expect(editor.getAttribute("aria-label")).toBe("Body");
+    const area = editor.shadowRoot?.querySelector("textarea");
+    expect(area?.getAttribute("aria-label")).toBe("Body");
+    expect(area?.getAttribute("aria-description")).toMatch(/^Markdown\. /);
+    const notes = root.querySelector("piperun-field textarea") as HTMLTextAreaElement;
+    expect([notes.name, notes.value, notes.defaultValue]).toEqual(["notes", "a\nb", "a\nb"]);
+    const inputs = [...root.querySelectorAll("piperun-field input")] as HTMLInputElement[];
+    expect(inputs.map((i) => [i.name, i.type, i.value])).toEqual([
+      ["n", "number", ""],
+      ["t", "text", "x"],
+    ]);
+    root.remove();
+  });
+});
+
+describe("a piperun-field around a piperun-editor", () => {
+  it("names it, describes it with its error and marks it invalid", () => {
+    const field = document.createElement("piperun-field");
+    field.setAttribute("label", "Description");
+    field.setAttribute("error", "Too long");
+    const editor = document.createElement("piperun-editor");
+    field.append(editor);
+    document.body.append(field);
+    const area = editor.shadowRoot?.querySelector("textarea");
+    expect((field as HTMLElement & { control: Element | null }).control).toBe(editor);
+    expect(area?.getAttribute("aria-label")).toBe("Description");
+    expect(area?.getAttribute("aria-description")).toMatch(/^Too long\. /);
+    expect(area?.getAttribute("aria-invalid")).toBe("true");
+    field.removeAttribute("error");
+    expect(area?.hasAttribute("aria-invalid")).toBe(false);
+    field.remove();
+  });
+});

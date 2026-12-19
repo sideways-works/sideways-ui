@@ -2,6 +2,13 @@
 
 ## 0.14.2
 
+- `initPrx` draws a prx markdown field (`input: "markdown"`, prx 0.4.1's
+  `Markdown()`) as `piperun-editor` and a field of several lines
+  (`"multiline"`) as a textarea. Both came out as one-line inputs. The
+  form sends the editor's markdown with the other fields. `editorLabels`
+  in its options gives the editor's words in the page's language.
+- `piperun-field` names `piperun-editor` as it does its other controls,
+  and its hint, its error and the invalid mark reach the editor's text.
 - Every prop the JSX types offer can now be set by React 19, which sets a
   prop as a property when the element has one. `type`, `port` and `side`
   on `piperun-flow-handle`, `direction` on `piperun-flow`, and `form` on

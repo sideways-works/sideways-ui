@@ -20,6 +20,7 @@ import {
 } from "@sideways-works/prx";
 import type { Context, Host } from "@sideways-works/prx/bridge";
 import { define } from "./base";
+import type { EditorLabels } from "./editor/labels";
 import { PiperunPluginFrame } from "./plugin-frame";
 
 export { PiperunPluginFrame, type PluginFrameEvents } from "./plugin-frame";
@@ -34,10 +35,15 @@ export type PrxOptions = {
   // closeLabel names a dialog's close button in the page's language
   // ("Close" unless set)
   closeLabel?: string;
+  // editorLabels are the words of a markdown field's editor in the page's
+  // language (English unless set)
+  editorLabels?: Partial<EditorLabels>;
 };
 
 // The close button's name on every dialog the adapter draws.
 let closeLabel = "";
+// The words of every markdown field's editor the adapter draws.
+let editorLabels: Partial<EditorLabels> | undefined;
 
 // The tones a prx button takes, as the button's variants.
 const variants: Record<string, string> = { primary: "primary", danger: "danger", quiet: "quiet" };
@@ -147,18 +153,36 @@ function panel(tab: Node, name: string, ctx: DrawContext): HTMLElement {
   return s;
 }
 
+// field draws a field by its input: markdown in piperun-editor, several
+// lines in a textarea, anything else (text, number) in an input of that
+// type. The starting value stays the control's default, so a form's reset
+// goes back to it.
 const field: Draw = (n, ctx) => {
-  const input = h("input", {
+  const kind = n.p?.input || "text";
+  const value = String(ctx.raw(n.p?.value) ?? "");
+  const attrs = {
     name: n.p?.name,
-    type: n.p?.input || "text",
     required: !!n.p?.required,
     placeholder: ctx.text(n.p?.placeholder) || undefined,
-  }) as HTMLInputElement;
-  input.value = String(ctx.raw(n.p?.value) ?? "");
+  };
+  let control: HTMLElement;
+  if (kind === "markdown") {
+    const editor = h("piperun-editor", { ...attrs, value }) as HTMLElement & {
+      labels: Partial<EditorLabels>;
+    };
+    if (editorLabels) editor.labels = editorLabels;
+    control = editor;
+  } else if (kind === "multiline") {
+    control = h("textarea", attrs, value);
+  } else {
+    const input = h("input", { ...attrs, type: kind }) as HTMLInputElement;
+    input.value = value;
+    control = input;
+  }
   return h(
     "piperun-field",
     { label: ctx.text(n.p?.text), hint: ctx.text(n.p?.hint) || undefined },
-    input,
+    control,
   );
 };
 
@@ -197,6 +221,7 @@ export function initPrx(opts: PrxOptions = {}): Adapter {
       "initPrx: import @sideways-works/sideways-ui first, which defines its elements",
     );
   closeLabel = opts.closeLabel ?? "";
+  editorLabels = opts.editorLabels;
   return setAdapter({
     components: { ...components, ...opts.components },
     tokens: opts.tokens ?? {},
