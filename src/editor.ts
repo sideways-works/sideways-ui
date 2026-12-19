@@ -18,7 +18,7 @@ const css = `
 :host([hidden]) { display: none; }
 .box { display: flex; flex-direction: column; border: 2px solid var(--muted); background: var(--bg); }
 .box:focus-within { border-color: var(--fg); }
-:host([invalid]) .box { border-color: var(--fail); }
+:host(:is([invalid], [aria-invalid="true"])) .box { border-color: var(--fail); }
 .bar {
   display: flex; align-items: center; gap: 0.125rem; padding: 0.25rem;
   border-bottom: 1px solid var(--line); background: var(--bg);
@@ -136,6 +136,8 @@ export class PiperunEditor extends Base {
     "mode",
     "label",
     "aria-label",
+    "aria-description",
+    "aria-invalid",
     "required-message",
   ];
 
@@ -596,7 +598,7 @@ export class PiperunEditor extends Base {
   #attributes(): Record<string, string> {
     const name = this.#nameText();
     const out: Record<string, string> = {
-      "aria-description": this.#labels.help,
+      "aria-description": this.#description(),
       spellcheck: "true",
       autocorrect: "on",
       autocapitalize: "sentences",
@@ -604,7 +606,16 @@ export class PiperunEditor extends Base {
     if (name) out["aria-label"] = name;
     if (this.required) out["aria-required"] = "true";
     if (this.readOnly) out["aria-readonly"] = "true";
+    if (this.getAttribute("aria-invalid") === "true") out["aria-invalid"] = "true";
     return out;
+  }
+
+  // description is what a field around the editor says of it (its hint or
+  // error, written on the host), then how to use the editor.
+  #description(): string {
+    return [clean(this.getAttribute("aria-description") ?? ""), this.#labels.help]
+      .filter(Boolean)
+      .join(". ");
   }
 
   #nameText(): string {
@@ -628,7 +639,10 @@ export class PiperunEditor extends Base {
     const name = this.#nameText();
     if (name) this.#textarea.setAttribute("aria-label", name);
     else this.#textarea.removeAttribute("aria-label");
-    this.#textarea.setAttribute("aria-description", this.#labels.help);
+    this.#textarea.setAttribute("aria-description", this.#description());
+    if (this.getAttribute("aria-invalid") === "true")
+      this.#textarea.setAttribute("aria-invalid", "true");
+    else this.#textarea.removeAttribute("aria-invalid");
     this.#bar.setAttribute("aria-label", this.#labels.toolbar);
     this.#engine?.setAttributes(this.#attributes());
   }

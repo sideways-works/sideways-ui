@@ -976,12 +976,17 @@ initPrx({
   tokens: { accent: "#0a6" },             // values for tokens.css's properties
   theme: "auto",
   closeLabel: t("close"),                 // the dialogs' close button, in the page's language
+  editorLabels: editorWords,              // a markdown field's editor, in the page's language
 });
 ```
 
 Buttons, statuses, empty and loading states, markdown, icons, sparks,
 charts, dialogs, tabs, fields and tables draw as these elements; every
 other kind draws as prx's plain HTML until the app gives it a component.
+A field draws by its input: a markdown field (prx's `Markdown()`) as
+`piperun-editor`, a field of several lines (`Multiline()`) as a
+textarea, and any other as an input of that type, each in a
+`piperun-field` that names it.
 An embedded element (`embed`) is the app's to draw, in its sandboxed
 frame.
 

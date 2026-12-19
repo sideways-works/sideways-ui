@@ -79,7 +79,7 @@ jobs:
   on_error: {put: status, inputs: [repo], params: {state: error}, tags: [cloud]}
 
 - name: browsers
-  # The flow canvas and the forms in Chromium, Firefox and WebKit at 390
+  # The browser tests (test/browser) in Chromium, Firefox and WebKit at 390
   # and 1280, on every push to main, in a job of its own: it doesn't set
   # the commit status until its runs have proven steady. The image carries
   # the browsers @playwright/test (pinned to the same version) expects, and
