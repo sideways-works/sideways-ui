@@ -11,10 +11,12 @@ import { PiperunFileIcon } from "./file-icon";
 import { PiperunIcon } from "./icon";
 import { PiperunMarkdown } from "./markdown";
 import { PiperunMenuSheet, PiperunMenuToggle } from "./menu";
+import { PiperunNavTabs } from "./nav-tabs";
 import { PiperunPager } from "./pager";
 import { PiperunQr } from "./qr";
 import { PiperunSearch } from "./search";
 import { PiperunSelect } from "./select";
+import { PiperunAppShell } from "./shell";
 import { PiperunSpark } from "./spark";
 import { PiperunStatus } from "./status";
 import { PiperunTable } from "./table";
@@ -37,6 +39,7 @@ export {
   type Upload as EditorUpload,
 } from "./editor";
 export { type FileIcon, type FileKind, fileIcon } from "./file-icon";
+export { type Fit, fitBar } from "./fit";
 export { flips, type IconName, iconAliases, iconNames } from "./icons";
 export { type Look, look, statuses, succeeded } from "./looks";
 export {
@@ -57,10 +60,12 @@ export {
 export type { PageEvent } from "./pager";
 export { type QrCode, type QrLevel, qrCode } from "./qr";
 export type { SelectLook, SelectTone } from "./select";
+export type { CollapseEvent } from "./shell";
 export { type ShowsEvent, shows, showsEvent } from "./shows";
 export { label as labelTable, stackCSS } from "./table";
 export type { SelectEvent } from "./tabs";
 export {
+  PiperunAppShell,
   PiperunButton,
   PiperunChart,
   PiperunDialog,
@@ -73,6 +78,7 @@ export {
   PiperunMarkdown,
   PiperunMenuSheet,
   PiperunMenuToggle,
+  PiperunNavTabs,
   PiperunPager,
   PiperunQr,
   PiperunSearch,
@@ -114,6 +120,8 @@ export const elements = {
   "piperun-markdown": PiperunMarkdown,
   "piperun-menu-sheet": PiperunMenuSheet,
   "piperun-menu-toggle": PiperunMenuToggle,
+  "piperun-app-shell": PiperunAppShell,
+  "piperun-nav-tabs": PiperunNavTabs,
   "piperun-pager": PiperunPager,
   "piperun-qr": PiperunQr,
   "piperun-search": PiperunSearch,
@@ -138,6 +146,8 @@ declare global {
     "piperun-markdown": PiperunMarkdown;
     "piperun-menu-sheet": PiperunMenuSheet;
     "piperun-menu-toggle": PiperunMenuToggle;
+    "piperun-app-shell": PiperunAppShell;
+    "piperun-nav-tabs": PiperunNavTabs;
     "piperun-pager": PiperunPager;
     "piperun-qr": PiperunQr;
     "piperun-search": PiperunSearch;

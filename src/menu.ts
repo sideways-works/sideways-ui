@@ -1,6 +1,6 @@
 import { Base, h } from "./base";
 import { iconSVG } from "./icons";
-import { focusable } from "./sheet";
+import { deepActive, focusablesIn, slotted } from "./sheet";
 
 // The slots in the order the sheet shows them, which is the focus order.
 const slots = ["places", "primary", "account"] as const;
@@ -27,31 +27,6 @@ const nextFrame = (f: () => void): void => {
 const treeOf = (el: Element): Document | ShadowRoot => {
   const root = el.getRootNode();
   return root instanceof ShadowRoot ? root : document;
-};
-
-// deepActive is the focused element, looked for inside shadow roots too.
-const deepActive = (): Element | null => {
-  let el = document.activeElement;
-  while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
-  return el;
-};
-
-// slotted is what a slot shows: the elements given to it, and through a
-// slot given to it, the elements given to that one.
-const slotted = (slot: HTMLSlotElement | null): Element[] =>
-  slot?.assignedElements({ flatten: true }) ?? [];
-
-// focusablesIn is what el holds that takes the focus, in order, through
-// the slots it holds as well.
-const focusablesIn = (el: Element): HTMLElement[] => {
-  const found: HTMLElement[] = [];
-  if (el instanceof HTMLElement && el.matches(focusable)) found.push(el);
-  for (const n of el.querySelectorAll<HTMLElement>(`${focusable}, slot`)) {
-    if (n instanceof HTMLSlotElement) {
-      for (const s of slotted(n)) found.push(...focusablesIn(s));
-    } else found.push(n);
-  }
-  return found;
 };
 
 const breakpointOf = (el: Element | null): number => {

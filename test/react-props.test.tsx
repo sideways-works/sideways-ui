@@ -104,6 +104,7 @@ const samples: Record<string, unknown> = {
   '"source" | "target"': "target",
   '"start" | "end" | "top" | "bottom"': "top",
   '"pan" | "zoom" | "page"': "zoom",
+  '"always" | "wide" | "none"': "wide",
   IconName: "search",
   FileKind: "dir",
   Mode: "source",

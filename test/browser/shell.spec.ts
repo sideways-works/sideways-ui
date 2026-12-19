@@ -1,0 +1,318 @@
+import { expect, type Page, test } from "@playwright/test";
+
+// The app shell in its showcase page, driven through the React wrapper as an
+// app drives it: the bar's entries and More on a wide screen, the menu on a
+// phone, right to left, and the page moving through the app's router.
+
+const wide = (page: Page) => (page.viewportSize()?.width ?? 0) >= 900;
+
+async function open(page: Page, query = "") {
+  await page.goto(`shell.html${query ? `?${query}` : ""}`);
+  await page.waitForFunction(() => customElements.get("piperun-app-shell") !== undefined);
+  await page.waitForFunction(() => document.fonts.status === "loaded");
+  // the bar settles a frame after the fonts
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r(null))));
+}
+
+const shell = (page: Page) => page.locator("piperun-app-shell");
+const burger = (page: Page) => shell(page).locator(".burger");
+const moreButton = (page: Page) => shell(page).locator(".more-button");
+const morePanel = (page: Page) => shell(page).locator(".more-wrap .pop");
+const barEntry = (page: Page, name: string) =>
+  page.locator('piperun-app-shell > [slot="nav"]', { hasText: name });
+const menuRow = (page: Page, name: string) =>
+  page.locator('piperun-app-shell > [slot="menu"]', { hasText: name });
+
+// shown says whether an element takes room on the screen and is seen.
+const shown = (page: Page, selector: string) =>
+  page.evaluate(
+    (s) =>
+      [...document.querySelectorAll(s)].map((el) => {
+        const r = el.getBoundingClientRect();
+        const st = getComputedStyle(el);
+        return st.visibility !== "hidden" && st.position !== "fixed" && r.width > 0;
+      }),
+    selector,
+  );
+
+const reloaded = (page: Page) =>
+  page.evaluate(() => (window as unknown as { shellPage?: string }).shellPage !== "loaded");
+
+test("lays the bar out for the width, with no sideways scroll", async ({ page }) => {
+  // a long repository in the switcher gives way rather than push the page
+  await open(page, "switcher");
+  const collapsed = await shell(page).evaluate((el) => el.hasAttribute("collapsed"));
+  expect(collapsed).toBe(!wide(page));
+  await expect(burger(page)).toBeVisible({ visible: !wide(page) });
+  await expect(barEntry(page, "Queue")).toBeVisible({ visible: wide(page) });
+  await expect(shell(page).locator(".status")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    page.viewportSize()?.width,
+  );
+});
+
+test.describe("on a wide screen", () => {
+  test.beforeEach(({ page }) => {
+    test.skip(!wide(page), "the bar shows its entries from the breakpoint up");
+  });
+
+  test("puts what doesn't fit under More from the end, never the current page", async ({
+    page,
+  }) => {
+    await open(page, "many&long&start=settings");
+    await expect(moreButton(page)).toBeVisible();
+    const flags = await shown(page, 'piperun-app-shell > [slot="nav"]');
+    // the first entries stay, then a run goes under More, and the current
+    // page, the last, stays in the bar
+    expect(flags[0]).toBe(true);
+    expect(flags.at(-1)).toBe(true);
+    expect(flags).toContain(false);
+    const firstOut = flags.indexOf(false);
+    expect(flags.slice(firstOut, -1).every((f) => !f)).toBe(true);
+    // nothing in the bar runs past its room or under the status
+    const fits = await page.evaluate(() => {
+      const root = document.querySelector("piperun-app-shell")?.shadowRoot;
+      const nav = root?.querySelector(".nav")?.getBoundingClientRect();
+      const end = root?.querySelector(".end")?.getBoundingClientRect();
+      if (!nav || !end) return false;
+      const rtl = document.documentElement.dir === "rtl";
+      return [...document.querySelectorAll('piperun-app-shell > [slot="nav"]:not([data-over])')]
+        .map((el) => el.getBoundingClientRect())
+        .every((r) =>
+          rtl ? r.left >= end.right - 0.5 : r.right <= nav.right + 0.5 && r.right <= end.left,
+        );
+    });
+    expect(fits).toBe(true);
+    // the entries under More are there by name, in order
+    await moreButton(page).click();
+    await expect(morePanel(page)).toBeVisible();
+    await expect(morePanel(page).locator(".item").first()).toHaveText(
+      "長いページの名前はここで折り返さずに表示されます",
+    );
+    await expect(morePanel(page).locator(".item", { hasText: "Settings" })).toHaveCount(0);
+  });
+
+  test("a row under More moves the page through the app's router", async ({ page }) => {
+    await open(page, "many");
+    await moreButton(page).click();
+    const row = morePanel(page).locator(".item", { hasText: "workflows" });
+    await row.click();
+    await expect(page).toHaveURL(/\/shell\/workflows\?many$/);
+    await expect(page.locator("#title")).toHaveText("workflows");
+    await expect(morePanel(page)).toBeHidden();
+    expect(await reloaded(page)).toBe(false);
+    expect(
+      await page.evaluate(() => (window as unknown as { shellMoves: string[] }).shellMoves),
+    ).toEqual(["shell/workflows"]);
+    // the current page now has its place in the bar
+    await expect(barEntry(page, "workflows")).toHaveAttribute("aria-current", "page");
+    expect(await barEntry(page, "workflows").evaluate((el) => el.hasAttribute("data-over"))).toBe(
+      false,
+    );
+  });
+
+  test("More opens and moves from the keyboard, and Escape gives the focus back", async ({
+    page,
+  }) => {
+    await open(page, "many");
+    await moreButton(page).focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(morePanel(page)).toBeVisible();
+    const items = morePanel(page).locator(".item");
+    await expect(items.first()).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(items.nth(1)).toBeFocused();
+    await page.keyboard.press("End");
+    await expect(items.last()).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(morePanel(page)).toBeHidden();
+    await expect(moreButton(page)).toBeFocused();
+    // a press outside closes it too
+    await moreButton(page).click();
+    await expect(morePanel(page)).toBeVisible();
+    await page.locator("#title").click();
+    await expect(morePanel(page)).toBeHidden();
+  });
+
+  test("takes entries added at runtime, and a badge on an entry under More", async ({ page }) => {
+    await open(page, "many");
+    for (let i = 0; i < 3; i++) await page.locator("#add").click();
+    await expect(
+      page.locator('piperun-app-shell > [slot="nav"]', { hasText: "page-3" }),
+    ).toHaveCount(1);
+    await moreButton(page).click();
+    await expect(morePanel(page).locator(".item", { hasText: "page-3" })).toHaveCount(1);
+    await expect(morePanel(page).locator(".item", { hasText: "Nodes" })).not.toContainText(
+      "offline",
+    );
+    await page.locator("#badge").click();
+    await moreButton(page).click();
+    await expect(morePanel(page).locator(".item", { hasText: "Nodes" })).toContainText("2 offline");
+  });
+
+  test("New lists its links in a menu of its own", async ({ page }) => {
+    await open(page);
+    const button = shell(page).locator(".new-button");
+    await expect(button).toHaveAccessibleName("New Create new");
+    await button.click();
+    const panel = shell(page).locator(".new .pop");
+    await expect(panel).toBeVisible();
+    await expect(page.locator('piperun-app-shell > [slot="new"]').first()).toBeFocused();
+    await page.locator('piperun-app-shell > [slot="new"]', { hasText: "New group" }).click();
+    await expect(page).toHaveURL(/\/shell\/new-group$/);
+    await expect(panel).toBeHidden();
+  });
+
+  test("folds into the burger when even the current page and More don't fit", async ({ page }) => {
+    await open(page, "crowded&many");
+    await expect(burger(page)).toBeVisible();
+    expect(await shell(page).evaluate((el) => el.hasAttribute("collapsed"))).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+      page.viewportSize()?.width,
+    );
+    await burger(page).click();
+    await expect(menuRow(page, "Queue")).toBeVisible();
+  });
+
+  test("mirrors right to left", async ({ page }) => {
+    await open(page, "dir=rtl&many");
+    const [first, second] = await page
+      .locator('piperun-app-shell > [slot="nav"]')
+      .evaluateAll((els) => els.slice(0, 2).map((el) => el.getBoundingClientRect().left));
+    expect(first).toBeGreaterThan(second ?? 0);
+    await moreButton(page).click();
+    const button = await moreButton(page).boundingBox();
+    const panel = await morePanel(page).boundingBox();
+    if (!button || !panel) throw new Error("no More");
+    // the menu hangs from the button's start, its right edge
+    expect(Math.abs(panel.x + panel.width - (button.x + button.width))).toBeLessThan(2);
+  });
+
+  test("shows no nav and no More with no entries", async ({ page }) => {
+    await open(page, "empty");
+    await expect(shell(page).locator(".nav")).toBeHidden();
+    await expect(page.locator("#account")).toBeVisible();
+  });
+});
+
+test.describe("on a phone", () => {
+  test.beforeEach(({ page }) => {
+    test.skip(wide(page), "the menu is the way in under the breakpoint");
+  });
+
+  test("the menu covers the page below the bar and keeps the focus", async ({ page }) => {
+    await open(page);
+    await burger(page).click();
+    const sheet = shell(page).locator("piperun-menu-sheet .sheet");
+    await expect(sheet).toBeVisible();
+    // past its short slide in
+    await sheet.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+    const bar = await shell(page).locator(".bar").boundingBox();
+    const box = await sheet.boundingBox();
+    expect(Math.abs((box?.y ?? 0) - ((bar?.y ?? 0) + (bar?.height ?? 0)))).toBeLessThan(1.5);
+    expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe("hidden");
+    await expect(menuRow(page, "Home")).toBeFocused();
+    // Tab stays between the burger and the menu
+    const rows = await page.locator('piperun-app-shell > [slot="menu"]').count();
+    for (let i = 0; i < rows; i++) await page.keyboard.press("Tab");
+    await expect(shell(page).locator(".new-toggle")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.locator('[slot="menu-account"] button')).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(burger(page)).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(menuRow(page, "Home")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    await expect(burger(page)).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe("");
+  });
+
+  test("a row in the menu moves the page and closes the menu", async ({ page }) => {
+    await open(page);
+    await burger(page).click();
+    await expect(menuRow(page, "Pipelines")).toHaveAttribute("aria-current", "page");
+    await menuRow(page, "Queue").click();
+    await expect(page).toHaveURL(/\/shell\/queue$/);
+    await expect(shell(page).locator("piperun-menu-sheet .sheet")).toBeHidden();
+    expect(await reloaded(page)).toBe(false);
+    await burger(page).click();
+    await expect(menuRow(page, "Queue")).toHaveAttribute("aria-current", "page");
+    await expect(menuRow(page, "Queue")).toContainText("3 waiting");
+  });
+
+  test("New opens its choices as buttons across, or as a list when words don't fit", async ({
+    page,
+  }) => {
+    await open(page);
+    await burger(page).click();
+    const toggle = shell(page).locator(".new-toggle");
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    const choices = shell(page).locator(".choices");
+    await expect(choices).toHaveAttribute("data-layout", "across");
+    const tops = await page
+      .locator('piperun-app-shell > [slot="menu-new"]')
+      .evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
+    expect(new Set(tops).size).toBe(1);
+    await expect(
+      page.locator('piperun-app-shell > [slot="menu-new"]', { hasText: "Repository" }),
+    ).toHaveAccessibleName("New repository");
+
+    await open(page, "longnew");
+    await burger(page).click();
+    await shell(page).locator(".new-toggle").click();
+    await expect(shell(page).locator(".choices")).toHaveAttribute("data-layout", "list");
+  });
+
+  test("mirrors right to left, the current row marked at its start", async ({ page }) => {
+    await open(page, "dir=rtl");
+    await burger(page).click();
+    const row = menuRow(page, "צינורות");
+    await expect(row).toHaveAttribute("aria-current", "page");
+    const [icon, label] = await row.evaluate((el) => [
+      (el.querySelector("piperun-icon") as Element).getBoundingClientRect().left,
+      (el.querySelector("span") as Element).getBoundingClientRect().left,
+    ]);
+    expect(icon).toBeGreaterThan(label ?? 0);
+    const shadow = await row.evaluate((el) => getComputedStyle(el).boxShadow);
+    // the mark sits past the row's right edge, in the gutter
+    expect(shadow).toMatch(/\b20px 0px 0px -8px/);
+  });
+
+  test("the menu holds the account with no entries", async ({ page }) => {
+    await open(page, "empty&nonew");
+    await burger(page).click();
+    await expect(page.locator('piperun-app-shell > [slot="menu-account"]')).toBeVisible();
+    await expect(page.locator('piperun-app-shell > [slot="menu-account"] button')).toBeFocused();
+  });
+});
+
+test("the bar and the tabs stick as the page scrolls", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => scrollTo(0, 1500));
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(400);
+  const bar = await shell(page).boundingBox();
+  const tabs = await page.locator("piperun-nav-tabs").boundingBox();
+  expect(bar?.y).toBe(0);
+  const barH = await page.evaluate(() =>
+    Number.parseFloat(document.documentElement.style.getPropertyValue("--bar-h")),
+  );
+  expect(Math.abs(barH - (bar?.height ?? 0))).toBeLessThan(1);
+  expect(Math.abs((tabs?.y ?? 0) - barH)).toBeLessThan(1.5);
+});
+
+test("a bar that sticks only when wide scrolls away on a phone", async ({ page }) => {
+  await open(page, "sticky=wide");
+  await page.evaluate(() => scrollTo(0, 1500));
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(400);
+  const bar = await shell(page).boundingBox();
+  if (wide(page)) expect(bar?.y).toBe(0);
+  else {
+    expect(bar?.y ?? 0).toBeLessThan(0);
+    expect(
+      await page.evaluate(() => document.documentElement.style.getPropertyValue("--bar-h")),
+    ).toBe("0px");
+  }
+});
