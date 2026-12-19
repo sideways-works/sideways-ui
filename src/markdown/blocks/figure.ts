@@ -1,4 +1,4 @@
-import type { Labels } from "../labels";
+import type { AllLabels } from "../labels";
 import type { Kind } from "./kinds";
 
 let figures = 0;
@@ -43,7 +43,7 @@ export type Figure = {
 // figure puts a drawing in place of its code block: the drawing, named for
 // assistive technology by its title and its kind and described by its
 // words, and a Source switch that shows the code instead.
-export function figure(pre: Element, kind: Kind, f: Figure, labels: Labels): HTMLElement {
+export function figure(pre: Element, kind: Kind, f: Figure, labels: AllLabels): HTMLElement {
   const n = ++figures;
   const out = document.createElement("figure");
   out.className = "drawn";
@@ -90,7 +90,7 @@ export function sourceSwitch(
   out: Element,
   shown: HTMLElement,
   source: HTMLElement,
-  labels: Labels,
+  labels: AllLabels,
 ) {
   source.id ||= `drawn-source-${++figures}`;
   const tools = document.createElement("div");
@@ -112,7 +112,7 @@ export function sourceSwitch(
 }
 
 // failed leaves a block that didn't draw as its code, with a line saying so.
-export function failed(pre: Element, kind: Kind, labels: Labels): void {
+export function failed(pre: Element, kind: Kind, labels: AllLabels): void {
   const note = document.createElement("p");
   note.className = "not-drawn";
   note.textContent = fill(labels.notDrawn, { kind: kind.name });

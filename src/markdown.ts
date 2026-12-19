@@ -3,7 +3,7 @@ import type { HostRenderer } from "./markdown/blocks/index";
 import { themeOf } from "./markdown/blocks/theme";
 import type { MarkdownContext } from "./markdown/context";
 import { scheme, target } from "./markdown/enhance";
-import { englishLabels, type Labels } from "./markdown/labels";
+import { type AllLabels, englishLabels, type Labels } from "./markdown/labels";
 import { batched, type ImageSigner } from "./markdown/proxy";
 import type { SnippetLoader } from "./markdown/snippets";
 import { markdownCSS } from "./markdown/styles";
@@ -37,7 +37,7 @@ export class PiperunMarkdown extends Base {
   #context: MarkdownContext = {};
   #signer?: ImageSigner;
   #proxy?: (url: string) => Promise<string>;
-  #labels: Labels = englishLabels;
+  #labels: AllLabels = englishLabels;
   #source: string | null = null;
   #run = 0;
   #observer?: MutationObserver;
@@ -78,7 +78,7 @@ export class PiperunMarkdown extends Base {
   }
 
   // labels are the words the document's controls and alerts show.
-  get labels(): Labels {
+  get labels(): AllLabels {
     return this.#labels;
   }
   set labels(v: Partial<Labels>) {

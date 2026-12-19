@@ -1,5 +1,6 @@
 import { expect, test, vi } from "vitest";
 import "../src/index";
+import type { MarkdownLabels } from "../src/index";
 import type { PiperunMarkdown } from "../src/markdown";
 
 const rendered = (el: HTMLElement) =>
@@ -94,4 +95,22 @@ test("inline renders words without a paragraph", { timeout: 60_000 }, async () =
   });
   expect(root.querySelector("p")).toBeNull();
   expect(root.querySelector("span.body code")?.textContent).toBe("b");
+});
+
+test("labels written before the drawings' words still type, and those words fall back to English", () => {
+  // the words an app gave before drawings, contents and footnotes had any
+  const words: MarkdownLabels = {
+    copy: "Kopieren",
+    copied: "Kopiert",
+    note: "Hinweis",
+    tip: "Tipp",
+    important: "Wichtig",
+    warning: "Warnung",
+    caution: "Vorsicht",
+  };
+  const el = document.createElement("piperun-markdown");
+  el.labels = words;
+  expect(el.labels.copy).toBe("Kopieren");
+  expect(el.labels.source).toBe("Source");
+  expect(el.labels.footnotes).toBe("Footnotes");
 });

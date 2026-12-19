@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.1
+
+- `MarkdownLabels`: the 14 words added in 0.12.0 (`source`, `diagram`,
+  `chart`, `map`, `model`, `music`, `notDrawn`, `triangles`, `turn`,
+  `contents`, `footnotes`, `backToReference`, `lines`, `line`) are
+  optional again, so labels written for 0.11 still type-check. A word an
+  app doesn't give is said in English. Nothing to change in apps.
+
 ## 0.12.0
 
 ### Markdown: drawn blocks
