@@ -71,6 +71,7 @@ const css = `
 }
 :host([no-grid]) .viewport { background-image: none; }
 .viewport[data-panning] { cursor: grabbing; }
+.viewport[data-port] { cursor: crosshair; }
 .viewport:focus-visible { outline-offset: -3px; box-shadow: inset 0 0 0 6px var(--ring-halo, #fff); }
 .pane { position: absolute; inset: 0; transform-origin: 0 0; pointer-events: none; }
 svg.edges { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; }
@@ -1320,6 +1321,36 @@ export class PiperunFlow extends HTMLElement {
     nodes.addEventListener("mousedown", press);
     nodes.addEventListener("touchstart", press, { passive: false });
 
+    // A press on the canvas near a port starts a link from it: each port
+    // answers in a square of 44 px on a touch screen (24 px with a mouse)
+    // at any zoom, reaching out from its node, while a node's card always
+    // answers for itself, so ports never cover their neighbours.
+    const reach = (e: MouseEvent | TouchEvent) => {
+      if (this.readOnly || this.#nodeOf(e.composedPath())) return;
+      if ("button" in e && (e.button !== 0 || e.shiftKey)) return;
+      if ("touches" in e && e.touches.length !== 1) return;
+      const p = "touches" in e ? e.touches[0] : e;
+      const handle = p && this.#portNear(p.clientX, p.clientY, "touches" in e);
+      if (!handle) return;
+      e.stopPropagation();
+      e.preventDefault();
+      this.#link(e, handle);
+    };
+    vp.addEventListener("mousedown", reach, { capture: true });
+    vp.addEventListener("touchstart", reach, { capture: true, passive: false });
+    let hover = 0;
+    vp.addEventListener("mousemove", (e) => {
+      if (hover || e.buttons) return;
+      hover = requestAnimationFrame(() => {
+        hover = 0;
+        const near =
+          !this.readOnly &&
+          !this.#nodeOf(e.composedPath()) &&
+          !!this.#portNear(e.clientX, e.clientY, false);
+        vp.toggleAttribute("data-port", near);
+      });
+    });
+
     // Shift and a drag on the empty canvas draws a box that selects.
     vp.addEventListener(
       "mousedown",
@@ -1527,6 +1558,47 @@ export class PiperunFlow extends HTMLElement {
     window.addEventListener("mouseup", end);
   }
 
+  // pressSize is how wide a port answers on screen: 44 px for a finger,
+  // 24 px for a mouse.
+  #pressSize(touch: boolean): number {
+    return touch || (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches)
+      ? 44
+      : 24;
+  }
+
+  // portNear is the port whose press square holds a point on screen, the
+  // nearest when several do. The square spans the port along its node's
+  // edge and reaches out from the node.
+  #portNear(x: number, y: number, touch: boolean): PiperunFlowHandle | null {
+    const size = this.#pressSize(touch);
+    let best: PiperunFlowHandle | null = null;
+    let far = Number.POSITIVE_INFINITY;
+    for (const h of this.querySelectorAll<PiperunFlowHandle>(`.${handleClass}.connectable`)) {
+      const item = h.dataset.nodeid ? this.#items.get(h.dataset.nodeid) : undefined;
+      if (!item?.placed || item.node.connectable === false) continue;
+      const r = h.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      const side = h.dataset.handlepos;
+      const across = side === "left" || side === "right" ? y - cy : x - cx;
+      const out =
+        side === "left"
+          ? r.right - x
+          : side === "right"
+            ? x - r.left
+            : side === "top"
+              ? r.bottom - y
+              : y - r.top;
+      if (Math.abs(across) > size / 2 || out < 0 || out > size) continue;
+      const d = Math.hypot(x - cx, y - cy);
+      if (d < far) {
+        far = d;
+        best = h;
+      }
+    }
+    return best;
+  }
+
   #link(e: MouseEvent | TouchEvent, handle: PiperunFlowHandle): void {
     if (this.readOnly || handle.hasAttribute("disabled")) return;
     const nodeId = handle.dataset.nodeid;
@@ -1544,10 +1616,12 @@ export class PiperunFlow extends HTMLElement {
     let muted = false;
     const abort = () => {
       muted = true;
+      handle.removeAttribute("data-linking");
       if (this.#abort === abort) this.#abort = null;
       if (doc !== document) doc.dispatchEvent(new MouseEvent("mouseup", { view: window }));
     };
     const done = () => {
+      handle.removeAttribute("data-linking");
       if (this.#abort === abort) this.#abort = null;
     };
     this.#abort?.();
@@ -1558,10 +1632,22 @@ export class PiperunFlow extends HTMLElement {
       sourcePort: c.sourceHandle ?? null,
       targetPort: c.targetHandle ?? null,
     });
-    XYHandle.onPointerDown(e, {
+    // The link code finds its document from the press's target and reads only
+    // where the press was, so a press near the port starts from the port.
+    const touches = "touches" in e ? e.touches : null;
+    const start: MouseEvent | TouchEvent = touches
+      ? ({ target: handle, touches } as unknown as TouchEvent)
+      : new MouseEvent("mousedown", {
+          clientX: (e as MouseEvent).clientX,
+          clientY: (e as MouseEvent).clientY,
+        });
+    if (!touches) Object.defineProperty(start, "target", { value: handle });
+    // A drop lands on the nearest port within half a press square on screen.
+    const radius = Math.max(24, this.#pressSize(!!touches) / 2 / (this.#transform[2] || 1));
+    XYHandle.onPointerDown(start, {
       autoPanOnConnect: true,
       connectionMode: ConnectionMode.Strict,
-      connectionRadius: 24,
+      connectionRadius: radius,
       domNode: this.#viewport,
       handleId: handle.port,
       nodeId,
@@ -1576,6 +1662,7 @@ export class PiperunFlow extends HTMLElement {
         done();
       },
       onConnectStart: () => {
+        handle.toggleAttribute("data-linking", true);
         this.#connecting = true;
         this.#updatePanZoom();
       },

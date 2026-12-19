@@ -90,19 +90,41 @@ test("one finger pans and two fingers pinch", async ({ page }, info) => {
     const vp = flow.shadowRoot?.querySelector(".viewport") as HTMLElement;
     const r = vp.getBoundingClientRect();
     const frame = () => new Promise((ok) => requestAnimationFrame(ok));
-    const touch = (id: number, x: number, y: number) =>
-      new Touch({ identifier: id, target: vp, clientX: r.left + x, clientY: r.top + y });
-    const send = (type: string, touches: Touch[], changed: Touch[]) =>
-      vp.dispatchEvent(
-        new TouchEvent(type, {
-          touches,
-          targetTouches: touches,
-          changedTouches: changed,
-          bubbles: true,
-          cancelable: true,
-          composed: true,
-        }),
-      );
+    type Point = { identifier: number; target: EventTarget; clientX: number; clientY: number };
+    // A real Touch and TouchEvent where the engine builds them; else (WebKit
+    // builds neither) an event carrying the same touch lists, which is all
+    // the pan and zoom code reads. Pointer events wouldn't do: that code
+    // listens to touch and mouse events only.
+    let real = typeof Touch === "function" && typeof TouchEvent === "function";
+    try {
+      if (real)
+        new TouchEvent("touchstart", { touches: [new Touch({ identifier: 0, target: vp })] });
+    } catch {
+      real = false;
+    }
+    const touch = (id: number, x: number, y: number): Point => {
+      const p = { identifier: id, target: vp, clientX: r.left + x, clientY: r.top + y };
+      return real ? new Touch(p) : ({ ...p, pageX: p.clientX, pageY: p.clientY } as Point);
+    };
+    const send = (type: string, touches: Point[], changed: Point[]) => {
+      const init = { bubbles: true, cancelable: true, composed: true };
+      if (real)
+        return vp.dispatchEvent(
+          new TouchEvent(type, {
+            ...init,
+            touches: touches as Touch[],
+            targetTouches: touches as Touch[],
+            changedTouches: changed as Touch[],
+          }),
+        );
+      const e = new Event(type, init);
+      Object.defineProperties(e, {
+        touches: { value: touches },
+        targetTouches: { value: touches },
+        changedTouches: { value: changed },
+      });
+      return vp.dispatchEvent(e);
+    };
     // Pan: from 20 px in from the bottom corner, 60 px up.
     let t = touch(1, 40, r.height - 20);
     send("touchstart", [t], [t]);
@@ -358,4 +380,245 @@ test("200 nodes lay out and drag within budget", async ({ page }) => {
     type: "perf",
     description: `layout ${laidOut} ms, move of 50 ${timing.step.toFixed(1)} ms, host round trip ${timing.trip.toFixed(1)} ms`,
   });
+});
+
+test("pan and zoom don't animate for a reader who asks for reduced motion", async ({ page }) => {
+  await open(page);
+  type View = { x: number; y: number; zoom: number };
+  // Each call's view right after it and once settled; the view before.
+  const run = () =>
+    page.evaluate(async () => {
+      const f = document.querySelector("piperun-flow") as unknown as {
+        viewport: View;
+        nodes: { id: string }[];
+        zoomIn: () => Promise<boolean>;
+        zoomTo: (z: number) => Promise<boolean>;
+        fitView: () => Promise<boolean>;
+        reveal: (id: string) => void;
+        setViewport: (v: View) => Promise<boolean>;
+      };
+      const settle = () => new Promise((ok) => setTimeout(ok, 400));
+      const out: { name: string; before: View; now: View; later: View }[] = [];
+      const step = async (name: string, act: () => void) => {
+        const before = { ...f.viewport };
+        act();
+        const now = { ...f.viewport };
+        await settle();
+        out.push({ name, before, now, later: { ...f.viewport } });
+      };
+      await step("zoomIn", () => void f.zoomIn());
+      await step("zoomTo", () => void f.zoomTo(1.6));
+      await step("fitView", () => void f.fitView());
+      // Far from every node, so reveal has to move.
+      await f.setViewport({ x: 5000, y: 5000, zoom: 1 });
+      await step("reveal", () => f.reveal(f.nodes[0]?.id ?? ""));
+      return out;
+    });
+  const same = (a: View, b: View) =>
+    Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5 && Math.abs(a.zoom - b.zoom) < 1e-3;
+  // Animated: nothing has moved yet right after the call.
+  for (const r of await run()) {
+    expect(same(r.before, r.later), `${r.name} moves`).toBe(false);
+    expect(same(r.now, r.before), `${r.name} animates`).toBe(true);
+  }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page);
+  // Reduced: the view is where it ends up at once.
+  for (const r of await run()) {
+    expect(same(r.before, r.later), `${r.name} moves`).toBe(false);
+    expect(same(r.now, r.later), `${r.name} jumps`).toBe(true);
+  }
+});
+
+test("the view keeps clear of a top inset, fits no smaller than asked and centres at a zoom", async ({
+  page,
+}) => {
+  await open(page);
+  const flow = page.locator("piperun-flow");
+  const vp = await page.locator("piperun-flow .viewport").boundingBox();
+  if (!vp) throw new Error("no canvas");
+  await flow.evaluate(async (f) => {
+    f.setAttribute("top-inset", "48");
+    await (f as unknown as { fitView: (o: object) => Promise<boolean> }).fitView({ duration: 0 });
+  });
+  const ids = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>("piperun-flow > [data-id]")].map(
+      (e) => e.dataset.id ?? "",
+    ),
+  );
+  const tops = await Promise.all(ids.map(async (id) => (await box(page, id)).y));
+  expect(Math.min(...tops)).toBeGreaterThanOrEqual(vp.y + 48 - 1);
+  const zoom = await flow.evaluate(async (f) => {
+    const g = f as unknown as {
+      fitView: (o: object) => Promise<boolean>;
+      viewport: { zoom: number };
+    };
+    await g.fitView({ minZoom: 0.9, duration: 0 });
+    return g.viewport.zoom;
+  });
+  expect(zoom).toBeGreaterThanOrEqual(0.9 - 1e-6);
+  await flow.evaluate((f) =>
+    (f as unknown as { reveal: (id: string, o: object) => void }).reveal("lint", { zoom: 1.5 }),
+  );
+  await expect.poll(async () => (await viewport(page)).zoom).toBeCloseTo(1.5, 3);
+  await page.waitForTimeout(300);
+  const b = await box(page, "lint");
+  expect(Math.abs(b.x + b.width / 2 - (vp.x + vp.width / 2))).toBeLessThan(2);
+  expect(Math.abs(b.y + b.height / 2 - (vp.y + 48 + (vp.height - 48) / 2))).toBeLessThan(2);
+});
+
+test("a 40 by 40 junction has ports to press at any zoom, and a middle to drag", async ({
+  page,
+}) => {
+  await open(page, "?junction");
+  // Well clear of the other nodes, so only its own ports are near.
+  await page
+    .locator("piperun-flow")
+    .evaluate((f) =>
+      (f as unknown as { moveBy: (ids: string[], dx: number, dy: number) => boolean }).moveBy(
+        ["join"],
+        0,
+        900,
+      ),
+    );
+  const handle = (type: string) =>
+    page.locator(`piperun-flow > [data-id="join"] piperun-flow-handle[type="${type}"]`);
+  // The press square: 44 px on a touch screen, 24 px with a mouse.
+  const size = await page.evaluate(() => (matchMedia("(pointer: coarse)").matches ? 44 : 24));
+  const reveal = (zoom: number) =>
+    page
+      .locator("piperun-flow")
+      .evaluate(
+        (f, z) =>
+          (f as unknown as { reveal: (id: string, o: object) => void }).reveal("join", { zoom: z }),
+        zoom,
+      );
+  // Which port a press at a point starts a link from, if any.
+  const linkFrom = async (x: number, y: number, dx: number, dy: number) => {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + dx, y + dy, { steps: 3 });
+    const from = await page.evaluate(() => {
+      const h = document.querySelector("piperun-flow piperun-flow-handle[data-linking]");
+      return h ? `${h.getAttribute("data-nodeid")}:${h.getAttribute("type")}` : null;
+    });
+    await page.mouse.up();
+    return from;
+  };
+  for (const zoom of [1, 0.6, 0.2]) {
+    await reveal(zoom);
+    await expect.poll(async () => (await viewport(page)).zoom).toBeCloseTo(zoom, 3);
+    await page.waitForTimeout(300);
+    const t = await handle("target").boundingBox();
+    const s = await handle("source").boundingBox();
+    if (!t || !s) throw new Error("no handles");
+    // The square spans the port across and reaches out from its inner edge.
+    const out = size * 0.8;
+    const along = size * 0.4;
+    // Out from the node, and out and along its edge, each port answers.
+    expect(await linkFrom(t.x + t.width - out, t.y + t.height / 2, -20, 0), `in, at ${zoom}`).toBe(
+      "join:target",
+    );
+    expect(
+      await linkFrom(t.x - size * 0.25, t.y + t.height / 2 - along, -20, 0),
+      `in, along, at ${zoom}`,
+    ).toBe("join:target");
+    expect(await linkFrom(s.x + out, s.y + s.height / 2, 20, 0), `out, at ${zoom}`).toBe(
+      "join:source",
+    );
+    expect(
+      await linkFrom(s.x + s.width + size * 0.25, s.y + s.height / 2 + along, 20, 0),
+      `out, along, at ${zoom}`,
+    ).toBe("join:source");
+    // Beyond the square, nothing links (at 100%, where no other port is near).
+    if (zoom === 1) expect(await linkFrom(s.x + size * 1.5, s.y + s.height / 2, 20, 0)).toBe(null);
+  }
+  expect(await events(page)).not.toContainEqual(expect.stringMatching(/^piperun-flow-connect/));
+  // At the phone's start zoom, the middle is the node's: it drags the junction.
+  await reveal(0.6);
+  await page.waitForTimeout(400);
+  const j = await box(page, "join");
+  await page.mouse.move(j.x + j.width / 2, j.y + j.height / 2);
+  await page.mouse.down();
+  for (let i = 1; i <= 5; i++)
+    await page.mouse.move(j.x + j.width / 2 + i * 8, j.y + j.height / 2 + i * 4);
+  await page.mouse.up();
+  const log = await events(page);
+  const moved = log.filter((l) => l.startsWith("piperun-flow-move")).pop();
+  expect(JSON.parse(moved?.slice("piperun-flow-move ".length) ?? "{}").nodes?.[0]?.id).toBe("join");
+});
+
+test("a press on a card is the card's, even beside another node's port", async ({ page }) => {
+  await open(page);
+  // Small enough that a port's press square reaches over the next card.
+  await page.locator("piperun-flow").evaluate(async (f) => {
+    const g = f as unknown as { fitView: (o: object) => Promise<boolean> };
+    await g.fitView({ minZoom: 0.2, maxZoom: 0.3, duration: 0 });
+  });
+  await page.waitForTimeout(100);
+  const b = await box(page, "build");
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.down();
+  for (let i = 1; i <= 5; i++)
+    await page.mouse.move(b.x + b.width / 2 + i * 6, b.y + b.height / 2 + i * 3);
+  await page.mouse.up();
+  const log = await events(page);
+  const moved = log.filter((l) => l.startsWith("piperun-flow-move")).pop();
+  expect(JSON.parse(moved?.slice("piperun-flow-move ".length) ?? "{}").nodes?.[0]?.id).toBe(
+    "build",
+  );
+});
+
+test("a canvas taken out of the page mid-gesture lets go of the document", async ({ page }) => {
+  await page.addInitScript(() => {
+    // The move listeners on the window and the document, as they come and go.
+    const live: [EventTarget, string, unknown][] = [];
+    (window as unknown as { moveListeners: () => number }).moveListeners = () => live.length;
+    const add = EventTarget.prototype.addEventListener;
+    const remove = EventTarget.prototype.removeEventListener;
+    const watched = (t: EventTarget, type: string) =>
+      (t === window || t === document) && (type === "mousemove" || type === "touchmove");
+    EventTarget.prototype.addEventListener = function (type, fn, opts) {
+      if (watched(this, type) && !live.some(([t, y, f]) => t === this && y === type && f === fn))
+        live.push([this, type, fn]);
+      return add.call(this, type, fn, opts);
+    };
+    EventTarget.prototype.removeEventListener = function (type, fn, opts) {
+      const i = live.findIndex(([t, y, f]) => t === this && y === type && f === fn);
+      if (i >= 0) live.splice(i, 1);
+      return remove.call(this, type, fn, opts);
+    };
+  });
+  const count = () =>
+    page.evaluate(() => (window as unknown as { moveListeners: () => number }).moveListeners());
+  for (const what of ["link", "drag"] as const) {
+    await open(page);
+    await page
+      .locator("piperun-flow")
+      .evaluate((f) =>
+        (f as unknown as { fitView: (o: object) => Promise<boolean> }).fitView({ duration: 0 }),
+      );
+    await page.waitForTimeout(100);
+    const before = await count();
+    const from =
+      what === "link"
+        ? await page
+            .locator('piperun-flow > [data-id="push"] piperun-flow-handle[type="source"]')
+            .boundingBox()
+        : await box(page, "lint");
+    if (!from) throw new Error("nothing to press");
+    const x = from.x + (what === "link" ? from.width / 2 : 20);
+    const y = from.y + (what === "link" ? from.height / 2 : 12);
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    for (let i = 1; i <= 4; i++) await page.mouse.move(x + i * 10, y + i * 5);
+    expect(await count(), what).toBeGreaterThan(before);
+    await page.evaluate(() => {
+      (window as unknown as { flowEvents: string[] }).flowEvents = [];
+      document.querySelector("piperun-flow")?.remove();
+    });
+    expect(await count(), what).toBe(before);
+    await page.mouse.up();
+    expect(await events(page), what).toEqual([]);
+  }
 });

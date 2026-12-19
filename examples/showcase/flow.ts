@@ -1,6 +1,6 @@
 // piperun-flow on messy data: a release pipeline with long names, Hebrew
 // and Japanese, a switch with case ports, refused links, and 200 nodes on
-// demand. npm run showcase, then open flow.html. The page plays the host:
+// demand (?n=200), and a 40 by 40 junction (?junction). npm run showcase, then open flow.html. The page plays the host:
 // it keeps the nodes and links and applies what the canvas asks for.
 import "./fonts";
 import "../../src/index";
@@ -10,7 +10,7 @@ import type { FlowEdge, FlowPosition, PiperunFlow, PiperunFlowPanel } from "../.
 type Card = {
   id: string;
   title: string;
-  kind: "trigger" | "job" | "switch";
+  kind: "trigger" | "job" | "switch" | "join";
   note?: string;
   cases?: string[];
   x?: number;
@@ -83,6 +83,14 @@ const many = (n: number): { cards: Card[]; edges: FlowEdge[] } => {
 let state = sample();
 const want = new URLSearchParams(location.search).get("n");
 if (want) state = many(Number(want));
+// A junction: a node drawn small, with an input and an output.
+if (new URLSearchParams(location.search).has("junction")) {
+  state.cards.push({ id: "join", title: "join", kind: "join" });
+  state.edges.push(
+    { id: "j1", source: "lint", target: "join" },
+    { id: "j2", source: "join", target: "notify" },
+  );
+}
 
 const handle = (type: "source" | "target", port?: string, label?: string) => {
   const h = document.createElement("piperun-flow-handle");
@@ -96,6 +104,10 @@ const draw = (c: Card): HTMLElement => {
   const el = document.createElement("article");
   el.className = `card ${c.kind}`;
   el.dataset.id = c.id;
+  if (c.kind === "join") {
+    el.append(handle("target"), handle("source"));
+    return el;
+  }
   const head = document.createElement("header");
   const h = document.createElement("h3");
   h.textContent = c.title;
