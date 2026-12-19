@@ -1,7 +1,7 @@
 import { copyText } from "../clipboard";
 import type { BlockOptions } from "./blocks/index";
 import { idPrefix } from "./ids";
-import type { Labels } from "./labels";
+import type { AllLabels } from "./labels";
 
 export { englishLabels, type Labels } from "./labels";
 
@@ -46,17 +46,17 @@ export function scheme(root: ParentNode, dark: boolean): void {
 }
 
 // alerts names each alert in the page's language.
-function alerts(root: ParentNode, labels: Labels): void {
+function alerts(root: ParentNode, labels: AllLabels): void {
   for (const title of root.querySelectorAll(".markdown-alert-title")) {
     const kind = /markdown-alert-(\w+)/.exec(title.parentElement?.className ?? "")?.[1];
-    const word = kind && labels[kind as keyof Labels];
+    const word = kind && labels[kind as keyof AllLabels];
     const text = [...title.childNodes].find((n) => n.nodeType === Node.TEXT_NODE);
     if (word && text) text.textContent = word;
   }
 }
 
 // copyButtons gives every code block a button that copies its text.
-function copyButtons(root: ParentNode, labels: Labels): void {
+function copyButtons(root: ParentNode, labels: AllLabels): void {
   for (const pre of root.querySelectorAll("pre")) {
     if (pre.parentElement?.classList.contains("code")) continue;
     const box = document.createElement("div");
@@ -80,7 +80,7 @@ function copyButtons(root: ParentNode, labels: Labels): void {
   }
 }
 
-export type Enhance = Omit<BlockOptions, "labels"> & { labels: Labels };
+export type Enhance = Omit<BlockOptions, "labels"> & { labels: AllLabels };
 
 // hasDrawing is true when a block of the document may be drawn, so the
 // renderer loads the drawing code only for such a document.

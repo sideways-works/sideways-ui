@@ -1,5 +1,7 @@
 // The words a document's controls, alerts and drawings show. {kind},
-// {count}, {n}, {start}, {end} and {ref} stand for what each names.
+// {count}, {n}, {start}, {end} and {ref} stand for what each names. The
+// words for drawings, contents, footnotes and snippets are optional: one
+// an app doesn't give is said in English.
 export type Labels = {
   copy: string;
   copied: string;
@@ -9,29 +11,32 @@ export type Labels = {
   warning: string;
   caution: string;
   // source names the switch that shows a drawing's source instead.
-  source: string;
+  source?: string;
   // diagram, chart, map, model and music name a drawing by what it is.
-  diagram: string;
-  chart: string;
-  map: string;
-  model: string;
-  music: string;
+  diagram?: string;
+  chart?: string;
+  map?: string;
+  model?: string;
+  music?: string;
   // notDrawn says a block stays as its code.
-  notDrawn: string;
-  triangles: string;
+  notDrawn?: string;
+  triangles?: string;
   // turn tells how to turn a 3D model.
-  turn: string;
+  turn?: string;
   // contents names a table of contents.
-  contents: string;
-  footnotes: string;
+  contents?: string;
+  footnotes?: string;
   // backToReference is a footnote's link back to where it is cited.
-  backToReference: string;
+  backToReference?: string;
   // lines and line head a snippet of code a permalink points at.
-  lines: string;
-  line: string;
+  lines?: string;
+  line?: string;
 };
 
-export const englishLabels: Labels = {
+// AllLabels are the words with every one given, as the renderer uses them.
+export type AllLabels = Required<Labels>;
+
+export const englishLabels: AllLabels = {
   copy: "Copy",
   copied: "Copied",
   note: "Note",

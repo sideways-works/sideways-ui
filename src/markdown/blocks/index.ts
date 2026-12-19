@@ -1,4 +1,4 @@
-import type { Labels } from "../labels";
+import type { AllLabels } from "../labels";
 import type { Drawn } from "./engines/index";
 import { type Figure, failed, figure } from "./figure";
 import { type Kind, kind, kindOf } from "./kinds";
@@ -14,7 +14,7 @@ export type HostRenderer = (
 ) => Promise<string | Drawn>;
 
 export type BlockOptions = {
-  labels: Labels;
+  labels: AllLabels;
   theme: Theme;
   renderers?: Record<string, HostRenderer>;
   // tiles is a map tile URL template with {z}, {x} and {y}, served by the
