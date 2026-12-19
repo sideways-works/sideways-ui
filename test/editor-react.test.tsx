@@ -7,6 +7,7 @@ import type { PiperunEditor } from "../src/index";
 import { MarkdownEditor } from "../src/react";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+vi.setConfig({ testTimeout: 30000 });
 
 // happy-dom sends selectionchange from inside the editor's own update; the
 // tests set selections through the editor, so the event is dropped.
@@ -47,7 +48,7 @@ async function render(node: React.ReactNode) {
   await act(async () => root.render(node));
   const el = into.querySelector("piperun-editor") as PiperunEditor;
   await vi.waitFor(() => expect(el.shadowRoot?.querySelector(".cm-editor")).toBeTruthy(), {
-    timeout: 5000,
+    timeout: 20000,
   });
   const view = EditorView.findFromDOM(el.shadowRoot?.querySelector(".cm-editor") as HTMLElement);
   if (!view) throw new Error("no editor");

@@ -69,6 +69,8 @@ export type EngineOptions = {
   announce: (text: string) => void;
   onToolbar: () => void;
   onMode: () => void;
+  // margins keep the cursor clear of what covers the editor, such as a toolbar over the keyboard.
+  margins?: () => { bottom?: number; top?: number } | null;
 };
 
 export type Command =
@@ -162,6 +164,7 @@ export class Engine {
       theme,
       EditorView.lineWrapping,
       EditorView.perLineTextDirection.of(true),
+      EditorView.scrollMargins.of(() => o.margins?.() ?? null),
       this.#mode.of(o.mode === "rich" ? live() : []),
       this.#config.of(this.#configs(o.labels, o.providers)),
       this.#editable.of(this.#editables(o.editable)),
@@ -207,10 +210,22 @@ export class Engine {
     ];
   }
 
-  #configs(labels: EditorLabels, p: Providers): Extension {
+  // lookups are the app's current providers, read when a completion asks.
+  #lookups: Providers = {
+    mentions: (q, s) => this.#ask("mentions", q, s),
+    references: (q, s) => this.#ask("references", q, s),
+    keys: (q, s) => this.#ask("keys", q, s),
+  };
+
+  #ask(kind: keyof Providers, q: string, s: AbortSignal) {
+    const p = this.#o.providers[kind];
+    return p ? p(q, s) : Promise.reject(new Error("no provider"));
+  }
+
+  #configs(labels: EditorLabels, _p: Providers): Extension {
     return [
       liveConfig.of({ labels, preview: this.#o.preview }),
-      providers.of(p),
+      providers.of(this.#lookups),
       slashCommands.of(this.#slash(labels)),
       EditorState.phrases.of({ Completions: labels.commands }),
     ];
@@ -297,6 +312,7 @@ export class Engine {
   }
 
   setMode(mode: Mode): void {
+    this.#o.mode = mode;
     this.view.dispatch({ effects: this.#mode.reconfigure(mode === "rich" ? live() : []) });
   }
 
@@ -318,8 +334,10 @@ export class Engine {
   }
 
   configure(labels: EditorLabels, p: Providers): void {
-    this.#o.labels = labels;
     this.#o.providers = p;
+    // new lookups are read through #lookups; only new words reconfigure
+    if (labels === this.#o.labels) return;
+    this.#o.labels = labels;
     this.view.dispatch({ effects: this.#config.reconfigure(this.#configs(labels, p)) });
   }
 

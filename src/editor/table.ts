@@ -46,7 +46,14 @@ const alignOf = (cell: string): string => {
 
 // shown is a cell's text as the grid shows it: \| is a pipe there.
 const shown = (text: string) => text.replace(/\\\|/g, "|");
-const written = (text: string) => text.replace(/\r?\n/g, " ").replace(/(?<!\\)\|/g, "\\|");
+// written is a cell's text for the source: one line, plain spaces (a
+// browser types a space at a cell's end as a no-break space), pipes escaped.
+const written = (text: string) =>
+  text
+    .replace(/\r?\n/g, " ")
+    .replace(/\u00a0/g, " ")
+    .trim()
+    .replace(/(?<!\\)\|/g, "\\|");
 
 type Grid = { rows: string[][]; align: string[] };
 
@@ -140,8 +147,10 @@ export class TableWidget extends WidgetType {
     }
     for (const el of cells) {
       const text = grid.rows[Number(el.dataset.row)]?.[Number(el.dataset.col)] ?? "";
-      if (el.textContent !== text) {
-        const focused = (dom.getRootNode() as Document | ShadowRoot).activeElement === el;
+      const focused = (dom.getRootNode() as Document | ShadowRoot).activeElement === el;
+      const typed = (el.textContent ?? "").replace(/\u00a0/g, " ").trim();
+      // the cell being typed in keeps its own spaces while its text is the same
+      if (focused ? typed !== text : el.textContent !== text) {
         el.textContent = text;
         if (focused) caretAtEnd(el);
       }

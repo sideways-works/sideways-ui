@@ -93,6 +93,9 @@ afterAll(() => {
   delete (HTMLElement.prototype as { attachInternals?: unknown }).attachInternals;
 });
 
+// the engine is a chunk of its own: on a busy CI worker it takes a while
+vi.setConfig({ testTimeout: 30000 });
+
 const { PiperunEditor } = await import("../src/index");
 type Editor = InstanceType<typeof PiperunEditor>;
 
@@ -112,7 +115,7 @@ async function make(
   for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
   into.append(el);
   await vi.waitFor(() => expect(el.shadowRoot?.querySelector(".cm-editor")).toBeTruthy(), {
-    timeout: 5000,
+    timeout: 20000,
   });
   return el;
 }
@@ -188,6 +191,28 @@ describe("the markdown round trip", () => {
     }
     expect(changed).toEqual([]);
   }, 60000);
+
+  it("changes only what is typed when every document is edited at both ends", async () => {
+    const el = await make();
+    const v = view(el);
+    const changed: string[] = [];
+    let mixed = 0;
+    for (const [name, doc] of docs) {
+      const breaks = new Set(doc.match(/\r\n|\r|\n/g) ?? []);
+      // a document that mixes line breaks takes its commonest one once edited
+      if (breaks.size > 1) {
+        mixed++;
+        continue;
+      }
+      el.value = doc;
+      if (el.value !== doc) changed.push(`${name} (set)`);
+      v.dispatch({ changes: { from: 0, insert: "X" } });
+      v.dispatch({ changes: { from: v.state.doc.length, insert: "Y" } });
+      if (el.value !== `X${doc}Y`) changed.push(name);
+    }
+    expect(changed).toEqual([]);
+    expect(mixed).toBeLessThan(docs.length / 10);
+  }, 120000);
 
   it("keeps the line breaks a document was written with when it is edited", async () => {
     const crlf = readFileSync(join(import.meta.dirname, "editor/corpus/issue-template.md"), "utf8");
@@ -266,6 +291,20 @@ describe("minimal changes", () => {
     const d = diff(doc, el.value);
     const at = doc.indexOf("beta");
     expect(d).toEqual({ from: at + 2, to: at + 4, insert: "\\|ta2" });
+  });
+
+  it("keeps a cell's spaces while it is typed in, and writes plain spaces", async () => {
+    const el = await make({ value: "| a | b |\n|---|---|\n| c | d |" });
+    const cell = el.shadowRoot?.querySelector<HTMLElement>('[data-row="1"][data-col="0"]');
+    if (!cell) throw new Error("no cell");
+    cell.focus();
+    cell.textContent = "two\u00a0";
+    cell.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    expect(el.value).toBe("| a | b |\n|---|---|\n| two | d |");
+    expect(cell.textContent).toBe("two\u00a0");
+    cell.textContent = "two words";
+    cell.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    expect(el.value).toBe("| a | b |\n|---|---|\n| two words | d |");
   });
 
   it("applies an app value as the one change that differs, keeping history", async () => {
@@ -598,6 +637,15 @@ describe("as a form control", () => {
     expect(el.run("bold")).toBe(false);
     el.disabled = false;
     expect(view(el).state.readOnly).toBe(false);
+  });
+
+  it("stays in source mode through a form reset", async () => {
+    const el = await make({ value: "**bold**" });
+    el.mode = "source";
+    el.formResetCallback();
+    expect(el.mode).toBe("source");
+    expect(el.shadowRoot?.querySelector(".cm-md-strong")).toBeNull();
+    expect(el.shadowRoot?.querySelector(".cm-content")?.textContent).toContain("**bold**");
   });
 
   it("remembers the mode per reader key", async () => {

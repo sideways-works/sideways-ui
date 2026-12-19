@@ -311,7 +311,9 @@ export class PiperunEditor extends Base {
     return this.#labels;
   }
   set labels(v: Partial<EditorLabels>) {
-    this.#labels = { ...englishLabels, ...v };
+    const next = { ...englishLabels, ...v };
+    if (JSON.stringify(next) === JSON.stringify(this.#labels)) return;
+    this.#labels = next;
     this.#buildBar();
     this.#engine?.configure(this.#labels, this.#providers);
     this.#name();
@@ -515,6 +517,10 @@ export class PiperunEditor extends Base {
           announce: (t) => this.#announce(t),
           onToolbar: () => this.#focusBar(),
           onMode: () => this.toggleMode(),
+          margins: () =>
+            this.#bar.classList.contains("floating")
+              ? { bottom: this.#bar.offsetHeight + 8 }
+              : null,
         });
         if (focused) this.#engine.focus();
         this.#validate();

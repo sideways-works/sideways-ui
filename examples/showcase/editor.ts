@@ -16,7 +16,7 @@ switches?.addEventListener("change", () => {
 
 const people = [
   "dana-k",
-  "ariel",
+  "sam-o",
   "a-very-long-login-name-that-goes-on-and-on",
   "נועה",
   "山田太郎",
