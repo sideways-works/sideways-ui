@@ -25,7 +25,13 @@ import type {
   PiperunTable,
   PiperunTabs,
 } from "../index";
-import type { ImageSigner, MarkdownContext, MarkdownLabels } from "../markdown";
+import type {
+  ImageSigner,
+  MarkdownContext,
+  MarkdownLabels,
+  MarkdownRenderer,
+  SnippetLoader,
+} from "../markdown";
 import type { PageEvent } from "../pager";
 import type { QrLevel } from "../qr";
 import type { SelectLook, SelectTone } from "../select";
@@ -102,7 +108,11 @@ export type PiperunElements = {
       context?: MarkdownContext;
       labels?: Partial<MarkdownLabels>;
       inline?: boolean;
+      breaks?: boolean;
+      tiles?: string;
       signer?: ImageSigner;
+      renderers?: Record<string, MarkdownRenderer>;
+      snippets?: SnippetLoader;
       "onpiperun-rendered"?: (e: CustomEvent) => void;
     }
   >;

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>sideways-ui markdown</title>
+    <link rel="stylesheet" href="/tokens.css">
+    <link rel="stylesheet" href="/status.css">
+    <link rel="stylesheet" href="./showcase.css">
+    <script type="module" src="./markdown.ts"></script>
+  </head>
+  <body>
+    <header class="bar">
+      <h1>Markdown</h1>
+      <a href="./">Every element</a>
+      <form class="switches" aria-label="View">
+        <label>Theme
+          <select name="theme"><option>light</option><option>dark</option></select>
+        </label>
+        <label>Direction
+          <select name="dir"><option>ltr</option><option>rtl</option></select>
+        </label>
+        <label>Tiles
+          <select name="tiles"><option value="">none</option><option value="grid">from the host</option></select>
+        </label>
+      </form>
+    </header>
+    <main>
+      <p class="note">
+        Every block kind piperun-markdown draws, each engine loaded only when its block is on the
+        page. Graphviz and D2 are drawn by a renderer this page gives, as an app would.
+      </p>
+      <piperun-markdown id="doc"></piperun-markdown>
+    </main>
+  </body>
+</html>

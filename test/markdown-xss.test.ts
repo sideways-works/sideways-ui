@@ -37,6 +37,10 @@ const attacks: Record<string, string> = {
   "KaTeX block": "$$\n\\href{javascript:alert(1)}{x}\n$$",
   "mermaid with HTML labels":
     '```mermaid\ngraph TD\n  A["<img src=x onerror=alert(1)>"] --> B\n  click A "javascript:alert(1)"\n```',
+  "wikilinks to a script":
+    '[[javascript:alert(1)]] [[javascript:alert(1)|x]] [[#" onclick="alert(1)]]',
+  "CSV cells with markup": '```csv\n<img src=x onerror=alert(1)>,"<script>alert(1)</script>"\n```',
+  "colour chips with CSS": '`red;background:url(javascript:alert(1))` `#fff" onmouseover="x`',
   "code language class": '```" onmouseover="alert(1)\nx\n```',
   "srcset outside image":
     '<picture><source srcset="https://evil.example/a.png 1x"><img src="https://evil.example/b.png"></picture>',

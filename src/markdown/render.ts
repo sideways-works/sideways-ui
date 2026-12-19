@@ -14,9 +14,15 @@ import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
 import { type PluggableList, unified } from "unified";
 import { visit } from "unist-util-visit";
+import { rehypeColourChips } from "./chips";
 import { type MarkdownContext, referenceURL } from "./context";
+import { rehypeDataTables } from "./data";
 import { idPrefix } from "./ids";
+import { englishLabels, type Labels } from "./labels";
 import { rehypePictures, rehypePlace } from "./place";
+import { remarkItems } from "./refs";
+import { rehypeSnippets, type SnippetLoader } from "./snippets";
+import { rehypeToc, remarkWikilinks } from "./wiki";
 
 export type RenderOptions = {
   context?: MarkdownContext;
@@ -24,6 +30,12 @@ export type RenderOptions = {
   proxy?: (url: string) => string | Promise<string>;
   // inline renders a single paragraph as its words alone.
   inline?: boolean;
+  // breaks makes every line break in a paragraph a break, as in comments.
+  breaks?: boolean;
+  // labels are the words the document itself writes, such as Footnotes.
+  labels?: Partial<Labels>;
+  // snippet reads the lines a permalink to code points at.
+  snippet?: SnippetLoader;
 };
 
 // GitHub's allowlist, with the classes math and the code blocks need.
@@ -72,9 +84,11 @@ const classes = (e: Element): string[] =>
 export async function render(source: string, o: RenderOptions = {}): Promise<Root> {
   const c = o.context ?? {};
   const raw = /<[a-z!/?]/i.test(source);
-  const [rehypeRaw, emoji] = await Promise.all([
+  const labels = { ...englishLabels, ...o.labels };
+  const [rehypeRaw, emoji, breaks] = await Promise.all([
     raw ? import("rehype-raw").then((m) => m.default) : undefined,
     shortcode.test(source) ? import("rehype-github-emoji").then((m) => m.default) : undefined,
+    o.breaks ? import("remark-breaks").then((m) => m.default) : undefined,
   ]);
   const [user, project] = (c.repository ?? "").split("/");
   const plugins: PluggableList = [
@@ -83,7 +97,10 @@ export async function render(source: string, o: RenderOptions = {}): Promise<Roo
     remarkGithubYamlMetadata,
     remarkMath,
     remarkMathTicks,
+    [remarkWikilinks, { wiki: c.wiki }],
+    [remarkItems, { items: c.items }],
   ];
+  if (breaks) plugins.push(breaks);
   if (c.forge && user && project) {
     const forge = c.forge;
     plugins.push([
@@ -95,12 +112,26 @@ export async function render(source: string, o: RenderOptions = {}): Promise<Roo
       },
     ]);
   }
-  plugins.push([remarkRehype, { allowDangerousHtml: raw, clobberPrefix: "" }]);
+  plugins.push([
+    remarkRehype,
+    {
+      allowDangerousHtml: raw,
+      clobberPrefix: "",
+      footnoteLabel: labels.footnotes,
+      footnoteBackLabel: (i: number, again: number) =>
+        labels.backToReference.replace("{n}", `${i + 1}${again > 1 ? `-${again}` : ""}`),
+    },
+  ]);
   if (rehypeRaw) plugins.push(rehypeRaw);
   plugins.push([rehypeSanitize, schema]);
   // what follows is the renderer's and the plugins' own markup, past the sanitizer
-  plugins.push(rehypeGithubAlert, [rehypeGithubHeading, { build: heading }]);
+  plugins.push(
+    rehypeGithubAlert,
+    [rehypeGithubHeading, { build: heading }],
+    [rehypeToc, { label: labels.contents }],
+  );
   if (emoji) plugins.push([emoji, { custom: [] }]);
+  plugins.push(rehypeDataTables, rehypeColourChips);
   const rel = ["nofollow", "noopener", "noreferrer", "ugc"];
   // an image the app serves itself stays as it is; only an outside one goes through the proxy
   const proxy = o.proxy;
@@ -110,6 +141,7 @@ export async function render(source: string, o: RenderOptions = {}): Promise<Roo
     [rehypePlace, { context: c, proxy }],
     [rehypeGithubImage, { toProxyUrl, rel }],
     rehypePictures,
+    [rehypeSnippets, { context: c, load: o.snippet, lines: labels.lines, line: labels.line }],
   );
   const processor = unified().use(remarkParse).use(plugins);
   let tree = (await processor.run(processor.parse(source))) as Root;

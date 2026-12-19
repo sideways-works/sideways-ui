@@ -29,6 +29,8 @@ function rendererDiffers(e: Example): string | undefined {
   if ([508, 605, 606, 609].includes(e.n)) return "a link protocol off the allowlist";
   if (/<[a-z!/?]/i.test(e.markdown)) return "raw HTML off GitHub's allowlist";
   if (e.markdown.includes("![")) return "a relative image with no repository";
+  // [[name]] is a wikilink here, linked where GitHub leaves it as text
+  if (/\[\[[^[\]\n]+\]\]/.test(e.markdown)) return "wikilinks";
   return undefined;
 }
 

@@ -1,3 +1,5 @@
+import type { Items } from "./refs";
+
 // Where a document lives, so its relative links and images resolve and
 // its references link to its forge.
 export type Forge = {
@@ -17,6 +19,11 @@ export type MarkdownContext = {
   // files is where the app serves the repository's files at ref, ending
   // in a slash; a relative image or link resolves below it.
   files?: string;
+  // wiki is where [[Page]] links lead, ending in a slash; without it they
+  // lead to Page.md beside the document.
+  wiki?: string;
+  // items links item keys such as API-91.
+  items?: Items;
 };
 
 const hosts: Record<string, Forge["kind"]> = {
