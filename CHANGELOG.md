@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.15.0
 
 - `piperun-app-shell`, the app's top bar and phone menu, for every app to
   share. The page gives every word, link, badge and control in slots:
@@ -28,6 +28,11 @@
   its own shadow root. The sheet takes its first focus and moves Tab
   through what slots hand on to it, and through the shadow root its
   toggle is in.
+- Nothing has to change in apps that keep their own top bar. An app
+  moves to the shell by putting `piperun-app-shell` (or `AppShell`) in
+  place of its header and phone menu: see "App shell" in the README. It
+  keeps `--bar-h` on the root at the bar's height, and `piperun-nav-tabs` with
+  `sticky` keeps `--tabs-h`.
 
 ## 0.14.2
 
