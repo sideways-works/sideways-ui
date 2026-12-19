@@ -753,7 +753,7 @@ with the zoom the button shows), `moved` (`{name}`, `{x}`, `{y}`),
 
 `layout()` is also exported for use without a canvas.
 
-**Not yet**, each in a pull request of its own after this one:
+**Planned**, each in a pull request of its own:
 
 - a minimap that pans and zooms the canvas;
 - resizing a node, with its width and height in the API and the move

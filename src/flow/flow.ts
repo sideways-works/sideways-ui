@@ -1332,7 +1332,8 @@ export class PiperunFlow extends HTMLElement {
       const p = "touches" in e ? e.touches[0] : e;
       const handle = p && this.#portNear(p.clientX, p.clientY, "touches" in e);
       if (!handle) return;
-      e.stopPropagation();
+      // The canvas's own pan listens on the same element: it mustn't start.
+      e.stopImmediatePropagation();
       e.preventDefault();
       this.#link(e, handle);
     };

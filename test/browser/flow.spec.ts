@@ -495,6 +495,7 @@ test("a 40 by 40 junction has ports to press at any zoom, and a middle to drag",
       );
   // Which port a press at a point starts a link from, if any.
   const linkFrom = async (x: number, y: number, dx: number, dy: number) => {
+    const before = await viewport(page);
     await page.mouse.move(x, y);
     await page.mouse.down();
     await page.mouse.move(x + dx, y + dy, { steps: 3 });
@@ -503,6 +504,8 @@ test("a 40 by 40 junction has ports to press at any zoom, and a middle to drag",
       return h ? `${h.getAttribute("data-nodeid")}:${h.getAttribute("type")}` : null;
     });
     await page.mouse.up();
+    // A press that starts a link doesn't pan as well.
+    if (from) expect(await viewport(page)).toEqual(before);
     return from;
   };
   for (const zoom of [1, 0.6, 0.2]) {
@@ -546,6 +549,99 @@ test("a 40 by 40 junction has ports to press at any zoom, and a middle to drag",
   const log = await events(page);
   const moved = log.filter((l) => l.startsWith("piperun-flow-move")).pop();
   expect(JSON.parse(moved?.slice("piperun-flow-move ".length) ?? "{}").nodes?.[0]?.id).toBe("join");
+});
+
+test("a finger near a port links it, and the canvas stays still", async ({ page }, info) => {
+  test.skip(!info.project.use.hasTouch, "touch is tested at the phone's width");
+  await open(page, "?junction");
+  // The junction alone, with deploy just after it.
+  await page.locator("piperun-flow").evaluate((f) => {
+    const g = f as unknown as {
+      nodes: { id: string; x: number; y: number }[];
+      moveBy: (ids: string[], dx: number, dy: number) => boolean;
+    };
+    g.moveBy(["join"], 0, 900);
+    const join = g.nodes.find((n) => n.id === "join");
+    const deploy = g.nodes.find((n) => n.id === "deploy");
+    if (join && deploy) g.moveBy(["deploy"], join.x + 200 - deploy.x, join.y - 40 - deploy.y);
+  });
+  await page
+    .locator("piperun-flow")
+    .evaluate((f) =>
+      (f as unknown as { reveal: (id: string, o: object) => void }).reveal("join", { zoom: 0.6 }),
+    );
+  await expect.poll(async () => (await viewport(page)).zoom).toBeCloseTo(0.6, 3);
+  await page.waitForTimeout(300);
+  const s = await page
+    .locator('piperun-flow > [data-id="join"] piperun-flow-handle[type="source"]')
+    .boundingBox();
+  const t = await page
+    .locator('piperun-flow > [data-id="deploy"] piperun-flow-handle[type="target"]')
+    .boundingBox();
+  if (!s || !t) throw new Error("no handles");
+  const before = await viewport(page);
+  await page.evaluate(
+    async ({ from, to }) => {
+      const flow = document.querySelector("piperun-flow") as HTMLElement;
+      const frame = () => new Promise((ok) => requestAnimationFrame(ok));
+      // What a finger at a point lands on, inside the canvas's shadow root.
+      const under = (x: number, y: number) =>
+        (flow.shadowRoot?.elementFromPoint(x, y) ?? document.elementFromPoint(x, y)) as Element;
+      type Point = { identifier: number; target: EventTarget; clientX: number; clientY: number };
+      let real = typeof Touch === "function" && typeof TouchEvent === "function";
+      try {
+        if (real)
+          new TouchEvent("touchstart", { touches: [new Touch({ identifier: 0, target: flow })] });
+      } catch {
+        real = false;
+      }
+      const start = under(from[0], from[1]);
+      const touch = (x: number, y: number): Point => {
+        const p = { identifier: 1, target: start, clientX: x, clientY: y };
+        return real ? new Touch(p) : ({ ...p, pageX: x, pageY: y } as Point);
+      };
+      const send = (type: string, touches: Point[], changed: Point[]) => {
+        const init = { bubbles: true, cancelable: true, composed: true };
+        if (real)
+          return start.dispatchEvent(
+            new TouchEvent(type, {
+              ...init,
+              touches: touches as Touch[],
+              targetTouches: touches as Touch[],
+              changedTouches: changed as Touch[],
+            }),
+          );
+        const e = new Event(type, init);
+        Object.defineProperties(e, {
+          touches: { value: touches },
+          targetTouches: { value: touches },
+          changedTouches: { value: changed },
+        });
+        return start.dispatchEvent(e);
+      };
+      let p = touch(from[0], from[1]);
+      send("touchstart", [p], [p]);
+      for (let i = 1; i <= 8; i++) {
+        p = touch(from[0] + ((to[0] - from[0]) * i) / 8, from[1] + ((to[1] - from[1]) * i) / 8);
+        send("touchmove", [p], [p]);
+        await frame();
+      }
+      send("touchend", [], [p]);
+      await frame();
+    },
+    {
+      // 30 px out from the junction's output, clear of its card.
+      from: [s.x + s.width + 30, s.y + s.height / 2] as const,
+      to: [t.x + t.width / 2, t.y + t.height / 2] as const,
+    },
+  );
+  const log = await events(page);
+  const linked = log.filter((l) => l.startsWith("piperun-flow-connect")).pop();
+  expect(JSON.parse(linked?.slice("piperun-flow-connect ".length) ?? "{}")).toMatchObject({
+    source: "join",
+    target: "deploy",
+  });
+  expect(await viewport(page)).toEqual(before);
 });
 
 test("a press on a card is the card's, even beside another node's port", async ({ page }) => {
