@@ -126,6 +126,7 @@ function App() {
   const [badged, setBadged] = useState(false);
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [crowded, setCrowded] = useState(q.has("crowded"));
 
   const at = (id: string) => `shell/${id}`;
   const many = q.has("many");
@@ -240,7 +241,7 @@ function App() {
         }
         account={
           <button type="button" className="bar-button" id="account">
-            {q.has("crowded")
+            {crowded
               ? "mara-kowalczyk-lindqvist · administrator · Acme Platform Engineering International Holdings, Central and Eastern Europe"
               : "mara · admin · Acme"}
           </button>
@@ -271,6 +272,9 @@ function App() {
             onClick={() => setAdded((a) => [...a, `page-${a.length + 1}`])}
           >
             {words.addPage}
+          </button>
+          <button type="button" id="uncrowd" onClick={() => setCrowded(false)}>
+            Shorten the account
           </button>
           <button type="button" id="badge" onClick={() => setBadged((b) => !b)}>
             {words.badge}

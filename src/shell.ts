@@ -516,7 +516,18 @@ export class PiperunAppShell extends Base {
   #refresh(): void {
     this.#parts();
     this.#observeEntries();
+    this.#retry();
     this.#fit();
+  }
+
+  // retry unfolds a bar folded for want of room when what it holds
+  // changed (shorter words, an entry fewer), to fit it again: in the same
+  // task, so a bar that still doesn't fit folds again before it is drawn.
+  // An open menu stays as it is.
+  #retry(): void {
+    if (this.#needed === 0 || this.open) return;
+    this.#needed = 0;
+    this.#layout();
   }
 
   // parts hides the wrappers of the slots the page left empty.
@@ -725,6 +736,7 @@ export class PiperunAppShell extends Base {
       if (this.open && !this.#sheet.open) this.removeAttribute("open");
     }
     this.#parts();
+    this.#retry();
     this.#publish();
     this.#fit();
   }

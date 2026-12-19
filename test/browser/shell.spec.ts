@@ -172,6 +172,12 @@ test.describe("on a wide screen", () => {
     );
     await burger(page).click();
     await expect(menuRow(page, "Queue")).toBeVisible();
+    await page.keyboard.press("Escape");
+    // shorter words in the bar unfold it again at the same width
+    await page.locator("#uncrowd").click();
+    await expect(burger(page)).toBeHidden();
+    await expect(barEntry(page, "Queue")).toBeVisible();
+    expect(await shell(page).evaluate((el) => el.hasAttribute("collapsed"))).toBe(false);
   });
 
   test("mirrors right to left", async ({ page }) => {
