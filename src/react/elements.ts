@@ -70,6 +70,7 @@ export type PiperunElements = {
       variant?: ButtonVariant;
       size?: "small";
       type?: "button" | "submit" | "reset";
+      form?: string;
       disabled?: boolean;
       pressed?: boolean | null;
       icon?: IconName;

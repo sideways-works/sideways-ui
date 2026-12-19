@@ -270,6 +270,207 @@ describe("piperun-button", () => {
   });
 });
 
+describe("Enter in a form whose submit is a piperun-button", () => {
+  type Key = Partial<KeyboardEventInit> & { keyCode?: number };
+  const enter = (target: Element, init: Key = {}) => {
+    const e = new KeyboardEvent("keydown", {
+      key: "Enter",
+      bubbles: true,
+      composed: true,
+      cancelable: true,
+      ...init,
+    });
+    if (init.keyCode !== undefined) Object.defineProperty(e, "keyCode", { value: init.keyCode });
+    target.dispatchEvent(e);
+    return e;
+  };
+  const submits = () => {
+    const form = document.querySelector("form") as HTMLFormElement;
+    const submit = vi.fn((e: Event) => e.preventDefault());
+    form.addEventListener("submit", submit);
+    return submit;
+  };
+  const twoFields = (button = `<piperun-button type="submit">Save</piperun-button>`) =>
+    `<form id="f"><input name="a"><input name="b" type="email">${button}</form>`;
+
+  it("submits once from either field, and takes the key", () => {
+    document.body.innerHTML = twoFields();
+    const submit = submits();
+    const [a, b] = document.querySelectorAll("input");
+    expect(enter(a as Element).defaultPrevented).toBe(true);
+    expect(submit).toHaveBeenCalledOnce();
+    enter(b as Element);
+    expect(submit).toHaveBeenCalledTimes(2);
+  });
+
+  it("submits a form of one field once", () => {
+    document.body.innerHTML = `<form><input name="a"><piperun-button type="submit">Save</piperun-button></form>`;
+    const submit = submits();
+    enter(document.querySelector("input") as Element);
+    expect(submit).toHaveBeenCalledOnce();
+  });
+
+  it("submits from a field outside the form that names it", () => {
+    document.body.innerHTML = `${twoFields()}<input form="f" name="c">`;
+    const submit = submits();
+    enter(document.querySelector('input[name="c"]') as Element);
+    expect(submit).toHaveBeenCalledOnce();
+  });
+
+  it("submits the form from a field inside a custom field's shadow root", () => {
+    document.body.innerHTML = `<form><input name="a"><span id="host"></span><piperun-button type="submit">Save</piperun-button></form>`;
+    const host = document.getElementById("host") as HTMLElement;
+    const inner = document.createElement("input");
+    host.attachShadow({ mode: "open" }).append(inner);
+    const submit = submits();
+    enter(inner);
+    expect(submit).toHaveBeenCalledOnce();
+  });
+
+  it("leaves a form with a native submit button to the browser", () => {
+    for (const native of [
+      `<button>Save</button>`,
+      `<button type="submit">Save</button>`,
+      `<input type="submit" value="Save">`,
+      `<input type="image" alt="Save">`,
+    ]) {
+      document.body.innerHTML = twoFields(
+        `<piperun-button type="submit">Save</piperun-button>${native}`,
+      );
+      const submit = submits();
+      expect(enter(document.querySelector("input") as Element).defaultPrevented, native).toBe(
+        false,
+      );
+      expect(submit, native).not.toHaveBeenCalled();
+    }
+  });
+
+  it("acts on Enter in a single line field only", () => {
+    document.body.innerHTML = `<form><input name="a"><textarea></textarea><select><option>a</option></select><input type="checkbox"><div contenteditable="true"></div><piperun-button type="submit">Save</piperun-button></form>`;
+    const submit = submits();
+    for (const sel of [
+      "textarea",
+      "select",
+      'input[type="checkbox"]',
+      "[contenteditable]",
+      "piperun-button",
+    ])
+      expect(enter(document.querySelector(sel) as Element).defaultPrevented, sel).toBe(false);
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+  it("leaves a composition's Enter, a modified Enter and other keys alone", () => {
+    document.body.innerHTML = twoFields();
+    const submit = submits();
+    const input = document.querySelector("input") as Element;
+    for (const init of [
+      { isComposing: true },
+      { keyCode: 229 },
+      { ctrlKey: true },
+      { metaKey: true },
+      { altKey: true },
+      { key: "a" },
+    ])
+      expect(enter(input, init).defaultPrevented, JSON.stringify(init)).toBe(false);
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+  it("leaves Enter a handler took before it", () => {
+    document.body.innerHTML = twoFields();
+    const submit = submits();
+    const input = document.querySelector("input") as Element;
+    input.addEventListener("keydown", (e) => e.preventDefault());
+    enter(input);
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+  it("submits through the first submit piperun-button, and not while it is disabled or busy", () => {
+    document.body.innerHTML = twoFields(
+      `<piperun-button>Preview</piperun-button><piperun-button type="submit">Save</piperun-button><piperun-button type="submit">Save and close</piperun-button>`,
+    );
+    const submit = submits();
+    const input = document.querySelector("input") as Element;
+    const first = document.querySelectorAll(
+      "piperun-button",
+    )[1] as HTMLElementTagNameMap["piperun-button"];
+    for (const hold of ["disabled", "busy"] as const) {
+      first[hold] = true;
+      // Held like a disabled native default button: no submit, and the key is taken.
+      expect(enter(input).defaultPrevented, hold).toBe(true);
+      expect(submit, hold).not.toHaveBeenCalled();
+      first[hold] = false;
+    }
+    enter(input);
+    expect(submit).toHaveBeenCalledOnce();
+  });
+
+  it("leaves a form whose piperun-buttons don't submit", () => {
+    document.body.innerHTML = twoFields(`<piperun-button type="reset">Reset</piperun-button>`);
+    const submit = submits();
+    expect(enter(document.querySelector("input") as Element).defaultPrevented).toBe(false);
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+  it("submits once with a piperun-search in the form", () => {
+    document.body.innerHTML = `<form><input name="a"><piperun-search name="q" label="Filter"></piperun-search><piperun-button type="submit">Save</piperun-button></form>`;
+    const submit = submits();
+    const search = document.querySelector(
+      "piperun-search",
+    ) as HTMLElementTagNameMap["piperun-search"];
+    enter(search.input);
+    expect(submit).toHaveBeenCalledOnce();
+  });
+});
+
+describe("a submit in a frame without allow-forms", () => {
+  // Such a frame drops requestSubmit before the submit event, as stubbed here.
+  const blocked = (form: HTMLFormElement) => {
+    form.requestSubmit = () => {};
+    const submit = vi.fn((e: Event) => e.preventDefault());
+    form.addEventListener("submit", submit);
+    return submit;
+  };
+
+  it("sends the submit event itself, from a click and from Enter", () => {
+    document.body.innerHTML = `<form><input name="a"><input name="b"><piperun-button type="submit">Save</piperun-button></form>`;
+    const form = document.querySelector("form") as HTMLFormElement;
+    const submit = blocked(form);
+    const el = document.querySelector("piperun-button") as HTMLElementTagNameMap["piperun-button"];
+    shadow(el).querySelector("button")?.click();
+    expect(submit).toHaveBeenCalledOnce();
+    document
+      .querySelector("input")
+      ?.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }),
+      );
+    expect(submit).toHaveBeenCalledTimes(2);
+  });
+
+  it("doesn't send it while a field is invalid, unless the form doesn't validate", () => {
+    document.body.innerHTML = `<form><input name="a" required><piperun-button type="submit">Save</piperun-button></form>`;
+    const form = document.querySelector("form") as HTMLFormElement;
+    const submit = blocked(form);
+    const el = document.querySelector("piperun-button") as HTMLElementTagNameMap["piperun-button"];
+    shadow(el).querySelector("button")?.click();
+    expect(submit).not.toHaveBeenCalled();
+    form.noValidate = true;
+    shadow(el).querySelector("button")?.click();
+    expect(submit).toHaveBeenCalledOnce();
+  });
+
+  it("sends it for a piperun-search's Enter", () => {
+    document.body.innerHTML = `<form><piperun-search name="q" label="Filter"></piperun-search></form>`;
+    const submit = blocked(document.querySelector("form") as HTMLFormElement);
+    const search = document.querySelector(
+      "piperun-search",
+    ) as HTMLElementTagNameMap["piperun-search"];
+    search.input.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }),
+    );
+    expect(submit).toHaveBeenCalledOnce();
+  });
+});
+
 describe("a busy piperun-button", () => {
   const inner = (el: Element) => shadow(el).querySelector("button") as HTMLButtonElement;
   const spinner = (el: Element) => shadow(el).querySelector(".spinner") as SVGSVGElement;

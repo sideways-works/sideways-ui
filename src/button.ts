@@ -1,4 +1,4 @@
-import { Base, h, upgrade } from "./base";
+import { Base, h, submit, upgrade } from "./base";
 
 const css = `
 :host { display: inline-flex; vertical-align: middle; }
@@ -50,15 +50,86 @@ function spinner(): SVGSVGElement {
   return svg;
 }
 
+// The input types a browser submits its form from on Enter.
+const submitsOnEnter = new Set([
+  "text",
+  "search",
+  "email",
+  "url",
+  "tel",
+  "password",
+  "number",
+  "date",
+  "month",
+  "week",
+  "time",
+  "datetime-local",
+]);
+
+type FormButton = HTMLElement & { busy?: boolean };
+
+// formOf is a button's form: the one its form attribute names in its tree,
+// else the one around it. A property would do, but React 19 sets a form
+// attribute as a property when the element has one, which a getter refuses.
+function formOf(b: Element): HTMLFormElement | null {
+  const id = b.getAttribute("form");
+  if (id === null) return b.closest("form");
+  const named = (b.getRootNode() as Document | ShadowRoot).getElementById(id);
+  return named?.localName === "form" ? (named as HTMLFormElement) : null;
+}
+
+// A browser submits a form on Enter in one of its fields through the form's
+// default button, which is only ever a native submit button. With a
+// piperun-button as its only submit, a form of two or more fields ignores
+// Enter. implicitSubmit stands in: on Enter in such a form's field, the
+// first submit piperun-button submits it, unless it is disabled or busy.
+// It leaves alone a form with a native submit button, Enter in anything but
+// a single line field (a textarea, a select, an editor), Enter that ends an
+// IME composition or comes with Control, Alt or Meta, and Enter a handler
+// has already taken. The element is found by name, not class, so a page
+// and a plugin that load separate copies of the package share it.
+function implicitSubmit(e: KeyboardEvent): void {
+  if (e.key !== "Enter" || e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
+  if (e.ctrlKey || e.altKey || e.metaKey) return;
+  // Names, not instanceof: the field may come from another frame's realm.
+  const path = e.composedPath() as Partial<Element>[];
+  const field = path[0] as HTMLInputElement | undefined;
+  if (field?.localName !== "input" || !submitsOnEnter.has(field.type)) return;
+  // A field in a shadow root, as in a custom field, belongs to the form around its host.
+  const form =
+    field.form ?? (path.find((n) => n.localName === "form") as HTMLFormElement | undefined);
+  if (!form) return;
+  for (const el of form.elements) {
+    const type = (el as HTMLButtonElement | HTMLInputElement).type;
+    const native =
+      (el.localName === "button" && type === "submit") ||
+      (el.localName === "input" && (type === "submit" || type === "image"));
+    if (native) return;
+  }
+  const root = form.getRootNode() as Document | ShadowRoot;
+  const button = [...root.querySelectorAll<FormButton>('piperun-button[type="submit"]')].find(
+    (b) => formOf(b) === form,
+  );
+  if (!button) return;
+  // Taken even when it doesn't submit: a disabled default button holds Enter
+  // too, and a form of one field would otherwise submit a second time.
+  e.preventDefault();
+  if (button.hasAttribute("disabled") || button.matches(":disabled") || button.busy) return;
+  submit(form);
+}
+
+const listening = new WeakSet<Document>();
+
 export type ButtonVariant = "secondary" | "primary" | "danger" | "confirm" | "quiet";
 
 // <piperun-button variant="primary" type="submit">Save</piperun-button>: a
 // native button in the house look; the label is the caller's. type
-// submit or reset acts on the form it is in. pressed makes it a toggle.
-// icon puts an icon before the label; with no label it is an icon button,
-// named by its label attribute. busy shows a spinner and holds every
-// click while the caller's work runs, and busy-label is said once as it
-// starts.
+// submit or reset acts on the form it is in, and the form's first submit
+// one takes Enter in its fields as a native default button does. pressed
+// makes it a toggle. icon puts an icon before the label; with no label it
+// is an icon button, named by its label attribute. busy shows a spinner
+// and holds every click while the caller's work runs, and busy-label is
+// said once as it starts.
 export class PiperunButton extends Base {
   static formAssociated = true;
   static observedAttributes = [
@@ -109,13 +180,23 @@ export class PiperunButton extends Base {
     };
     this.#button.addEventListener("keydown", hold);
     this.#button.addEventListener("keyup", hold);
+    // requestSubmit takes only a native submit button as the submitter, so
+    // the submit event's submitter is null.
     this.#button.addEventListener("click", () => {
-      const form = this.#internals?.form ?? this.closest("form");
+      const form = this.#internals?.form ?? formOf(this);
       if (!form || this.disabled || this.busy) return;
-      if (this.type === "submit") form.requestSubmit();
+      if (this.type === "submit") submit(form);
       if (this.type === "reset") form.reset();
     });
     upgrade(this, ["busy", "busyLabel"]);
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    const doc = this.ownerDocument;
+    if (listening.has(doc)) return;
+    listening.add(doc);
+    doc.addEventListener("keydown", implicitSubmit);
   }
 
   get disabled(): boolean {

@@ -254,6 +254,43 @@ describe("a busy button in JSX", () => {
   });
 });
 
+describe("a submit button outside its form in JSX", () => {
+  it("takes its form attribute, and submits that form by click and by Enter", async () => {
+    const div = document.createElement("div");
+    document.body.append(div);
+    const root = createRoot(div);
+    // React 19 sets a prop as a property when the element has one: a
+    // form getter would refuse it and throw.
+    await act(async () =>
+      root.render(
+        <>
+          <form id="edit">
+            <input name="title" />
+            <input name="labels" />
+          </form>
+          <piperun-button type="submit" form="edit">
+            Save
+          </piperun-button>
+        </>,
+      ),
+    );
+    const form = div.querySelector("form") as HTMLFormElement;
+    const submit = vi.fn((e: Event) => e.preventDefault());
+    form.addEventListener("submit", submit);
+    const button = div.querySelector("piperun-button") as HTMLElement;
+    expect(button.getAttribute("form")).toBe("edit");
+    shadow(button).querySelector("button")?.click();
+    expect(submit).toHaveBeenCalledOnce();
+    div
+      .querySelector("input")
+      ?.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }),
+      );
+    expect(submit).toHaveBeenCalledTimes(2);
+    await act(async () => root.unmount());
+  });
+});
+
 describe("HostLink", () => {
   it("moves the page with the host on a plain click", async () => {
     const navigate = vi.fn();

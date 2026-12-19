@@ -1,4 +1,4 @@
-import { Base, h } from "./base";
+import { Base, h, submit } from "./base";
 import { iconSVG } from "./icons";
 
 const css = `
@@ -89,7 +89,7 @@ export class PiperunSearch extends Base {
         const form = this.form;
         if (form) {
           e.preventDefault();
-          form.requestSubmit();
+          submit(form);
         }
       }
     });

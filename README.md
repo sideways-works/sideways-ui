@@ -182,6 +182,30 @@ unless set), and its width is the element's (12rem unless set). Set
 the page's markup. `qrCode(text, { level, border })` returns the modules
 (`data[y][x]`, true when dark) to draw a code some other way.
 
+### Buttons in forms
+
+```html
+<form>
+  <input name="title">
+  <input name="labels">
+  <piperun-button type="submit" variant="primary">Save</piperun-button>
+</form>
+```
+
+`type="submit"` submits the button's form (the one around it, or the one
+its `form` attribute names), and `type="reset"` resets it. Enter in one
+of the form's single line fields submits it as a native default button
+would, which browsers don't do for a custom element: the form's first
+submit `piperun-button` sends it, unless it is disabled or busy. Enter in
+a textarea, a select or an editor, Enter that ends an IME composition,
+Enter with Control, Alt or Meta, and Enter a handler already cancelled
+are left alone. A form with a native submit button is left to the
+browser. The submit event's `submitter` is null: browsers take only a
+native button there. In a frame sandboxed without `allow-forms`, as a
+plugin's frame is, where Chromium and Firefox drop the submission before
+its submit event, the button (and `piperun-search`) checks the form and
+sends the event itself.
+
 ### Busy buttons
 
 ```html

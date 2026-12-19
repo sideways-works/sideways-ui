@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.14.1
+
+- A `piperun-button type="submit"` submits its form on Enter. Browsers
+  submit a form on Enter only through a native submit button, so a form
+  of two or more fields whose only submit was a `piperun-button` ignored
+  Enter. Now Enter in one of the form's single line fields submits it
+  through its first submit `piperun-button`, unless that one is disabled
+  or busy. Enter in a textarea, a select or `piperun-editor`, the Enter
+  that ends an IME composition, Enter with Control, Alt or Meta, and
+  Enter a handler already cancelled don't submit. A form with a native
+  submit button is left to the browser. It works in every document the
+  element is in, a plugin's frame included, and with two copies of the
+  package in one page.
+- In a frame sandboxed without `allow-forms`, as `piperun-plugin-frame`
+  makes, Chromium and Firefox drop a form's submission before its submit
+  event, so a click on a submit `piperun-button` and Enter in
+  `piperun-search` did nothing there. Both now check the form and send
+  the submit event themselves when the browser didn't.
+- The submit event's `submitter` stays null: `requestSubmit` takes only a
+  native submit button.
+- JSX takes `form` on `piperun-button`, the id of the form it submits or
+  resets from outside it.
+- Nothing to change in apps. A page that worked around it with a hidden
+  native submit button can drop it.
+
 ## 0.14.0
 
 ### Flow canvas
