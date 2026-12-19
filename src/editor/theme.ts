@@ -147,8 +147,18 @@ export const theme = EditorView.theme({
     border: "2px solid var(--fg)",
     fontFamily: "var(--type-sans)",
   },
-  ".cm-tooltip.cm-md-complete > ul": { fontFamily: "var(--type-sans)", maxHeight: "16rem" },
+  // the list is never wider than the editor's card (--md-tip-width, kept by
+  // layout.ts), and a long name wraps rather than hide its end
+  ".cm-tooltip.cm-md-complete": { maxWidth: "var(--md-tip-width, calc(100vw - 1rem))" },
+  ".cm-tooltip.cm-md-complete > ul": {
+    fontFamily: "var(--type-sans)",
+    maxHeight: "16rem",
+    minWidth: "min(15.625rem, calc(var(--md-tip-width, 100vw) - 4px))",
+    maxWidth: "none",
+    whiteSpace: "normal",
+  },
   ".cm-tooltip.cm-md-complete > ul > li": {
+    overflowWrap: "anywhere",
     padding: "0.375rem 0.75rem",
     minHeight: "var(--target, 2.75rem)",
     display: "flex",
@@ -159,6 +169,8 @@ export const theme = EditorView.theme({
     backgroundColor: "var(--sel)",
     color: "var(--fg)",
   },
+  // a name reads in its own direction: @dana-k stays @dana-k in a Hebrew page
+  ".cm-completionLabel, .cm-completionDetail": { unicodeBidi: "plaintext" },
   ".cm-completionDetail": { color: "var(--muted)", fontStyle: "normal", marginInlineStart: "0" },
   ".cm-completionMatchedText": { textDecoration: "none", fontWeight: "700" },
   "@media (forced-colors: active)": {

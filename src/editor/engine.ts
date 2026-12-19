@@ -40,6 +40,7 @@ import {
   slashCommands,
 } from "./complete";
 import type { EditorLabels } from "./labels";
+import { layout } from "./layout";
 import { live, liveConfig } from "./live";
 import { highlight, markdownSupport } from "./syntax";
 import { focusCell, tableEdit } from "./table";
@@ -164,6 +165,7 @@ export class Engine {
       theme,
       EditorView.lineWrapping,
       EditorView.perLineTextDirection.of(true),
+      layout(),
       EditorView.scrollMargins.of(() => o.margins?.() ?? null),
       this.#mode.of(o.mode === "rich" ? live() : []),
       this.#config.of(this.#configs(o.labels, o.providers)),

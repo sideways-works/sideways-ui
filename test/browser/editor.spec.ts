@@ -1,0 +1,110 @@
+import { expect, type Locator, type Page, test } from "@playwright/test";
+
+// piperun-editor where layout matters: the toolbar that floats above a
+// phone's keyboard, each line's own direction, and the completion list
+// inside the editor's card.
+
+type Rect = { left: number; right: number; top: number; bottom: number; width: number };
+
+const rect = (l: Locator) =>
+  l.evaluate((el): Rect => {
+    const r = el.getBoundingClientRect();
+    return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width };
+  });
+
+async function open(page: Page, dir: "ltr" | "rtl" = "ltr") {
+  await page.goto("editor.html");
+  await page.evaluate((d) => {
+    document.documentElement.dir = d;
+  }, dir);
+  await expect(page.locator("#body .cm-content")).toBeVisible();
+}
+
+// type puts text at the end of the editor's text, through the keyboard.
+async function typeAtEnd(page: Page, editor: Locator, text: string) {
+  await editor.locator(".cm-content").click();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.type(text);
+}
+
+// fill gives an editor its text through its value.
+const fill = (editor: Locator, text: string) =>
+  editor.evaluate((el, t) => {
+    (el as HTMLElement & { value: string }).value = t;
+  }, text);
+
+test("a line takes the direction of its own words", async ({ page }) => {
+  await open(page);
+  const editor = page.locator("#body");
+  await fill(editor, "An English line\n\nשורה בעברית עם English באמצע\n\n# כותרת");
+  const lines = editor.locator(".cm-line");
+  await expect(lines.nth(2)).toHaveText(/^שורה/);
+  const dirs = await lines.evaluateAll((all) => all.map((l) => getComputedStyle(l).direction));
+  expect(dirs).toEqual(["ltr", "ltr", "rtl", "ltr", "rtl"]);
+  // the Hebrew line sits against the right edge, as right to left text does
+  const content = await rect(editor.locator(".cm-content"));
+  const text = await lines.nth(2).evaluate((l) => {
+    const r = document.createRange();
+    r.selectNodeContents(l);
+    return r.getBoundingClientRect().right;
+  });
+  expect(content.right - text).toBeLessThan(24);
+});
+
+test("a line with no words of its own follows the page", async ({ page }) => {
+  await open(page, "rtl");
+  const editor = page.locator("#body");
+  await fill(editor, "שלום\n\n12 + 3\nhello");
+  const dirs = await editor
+    .locator(".cm-line")
+    .evaluateAll((all) => all.map((l) => getComputedStyle(l).direction));
+  expect(dirs).toEqual(["rtl", "rtl", "rtl", "ltr"]);
+});
+
+for (const dir of ["ltr", "rtl"] as const) {
+  test(`the @ list stays inside the editor's card, ${dir}`, async ({ page }) => {
+    await open(page, dir);
+    const editor = page.locator("#body");
+    await fill(editor, "");
+    // a long line puts the @ near the far edge of the card
+    const words = dir === "rtl" ? "שלום לכולם, ".repeat(6) : "Hello everyone, ".repeat(6);
+    await typeAtEnd(page, editor, `${words}@a`);
+    const list = editor.locator(".cm-tooltip-autocomplete");
+    await expect(list).toBeVisible();
+    await expect(list.getByText("@a-very-long-login-name-that-goes-on-and-on")).toBeVisible();
+    const card = await rect(editor.locator("[part=box]"));
+    const at = await rect(list);
+    const width = page.viewportSize()?.width ?? 0;
+    expect(at.left).toBeGreaterThanOrEqual(Math.max(0, card.left) - 1);
+    expect(at.right).toBeLessThanOrEqual(Math.min(width, card.right) + 1);
+    // nothing in it runs past its edge
+    const overflow = await list.evaluate((el) => {
+      const ul = el.querySelector("ul");
+      return ul ? ul.scrollWidth - ul.clientWidth : 0;
+    });
+    expect(overflow).toBeLessThanOrEqual(1);
+  });
+}
+
+test("the toolbar keeps its place while it floats above the keyboard", async ({ page }) => {
+  await open(page);
+  const coarse = await page.evaluate(
+    () => matchMedia("(pointer: coarse)").matches && !!window.visualViewport,
+  );
+  test.skip(!coarse, "the toolbar floats only on a touch screen");
+  const editor = page.locator("#body");
+  await fill(editor, "A short description");
+  const below = page.locator("#form .controls");
+  // where the buttons below the editor sit on the page, not in the window
+  const at = () => below.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+  const before = await at();
+  await editor.locator(".cm-content").click();
+  await expect(editor.locator("[part=toolbar]")).toHaveClass(/floating/);
+  expect(await at()).toBeCloseTo(before, 0);
+  // a tap below the editor lands where it was aimed, as the toolbar goes back
+  const submit = page.locator("#form button[type=submit]");
+  await submit.tap();
+  await expect(editor.locator("[part=toolbar]")).not.toHaveClass(/floating/);
+  expect(await at()).toBeCloseTo(before, 0);
+  await expect(page.locator("#sent")).toHaveText("A short description");
+});
