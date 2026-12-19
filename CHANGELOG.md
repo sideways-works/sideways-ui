@@ -44,6 +44,10 @@
   `piperun-chart` threw on its next draw when `x` or `lines` went; it
   goes back to its default for each of its properties now.
 - JSX takes `form` on `piperun-search`.
+- Nothing has to change in apps. An app can now pass `form`, `type`,
+  `side` and `direction` as JSX props where it set them through a ref,
+  give `initPrx` its editor words in `editorLabels`, and drop any CSS or
+  workaround it kept for the editor's toolbar shift or list width.
 
 ## 0.14.1
 
