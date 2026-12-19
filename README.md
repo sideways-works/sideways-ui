@@ -429,7 +429,7 @@ takes over.
 image with that name. `size` in pixels (16, 20 or 24) wins over the
 `--icon-size` custom property, which wins over the default of 14px. The
 icons that point along the line (`chevron`, `sign-in`, `sign-out`,
-`reply`, `external-link`, `rollout`) and `panel-left`, whose panel sits at
+`reply`, `external-link`, `rollout`, `move`) and `panel-left`, whose panel sits at
 the start of the line, mirror in right to left text. Every icon draws in
 `currentColor`.
 
@@ -443,14 +443,14 @@ and alias.
 | Group | Names (aliases in brackets) |
 | --- | --- |
 | Status | `pass` (`success`), `fail`, `run`, `wait`, `lost`, `err` (`error`), `warn` (`warning`), `ask` (`approval`), `open`, `pause`, `skip`, `stop`, `busy`, `info` |
-| Places | `home`, `repo`, `code`, `pull-request`, `pull-request-draft`, `pull-request-merged`, `pull-request-closed`, `issue-open`, `issue-closed`, `project`, `board`, `roadmap`, `cycle`, `milestone`, `inbox`, `bell`, `discover`, `gist`, `workspace`, `agent` |
+| Places | `home`, `repo`, `repo-plus`, `code`, `pull-request`, `pull-request-draft`, `pull-request-merged`, `pull-request-closed`, `issue-open`, `issue-closed`, `project`, `board`, `roadmap`, `cycle`, `milestone`, `inbox`, `bell`, `discover`, `gist`, `workspace`, `agent` |
 | Git | `branch`, `tag`, `commit`, `compare`, `history`, `blame`, `merge`, `fork`, `clone` |
 | People and access | `people`, `team`, `user`, `org`, `tenant`, `key`, `token`, `secret`, `shield`, `lock`, `unlock`, `sign-in`, `sign-out`, `settings`, `sliders` |
-| Actions | `star`, `star-filled`, `eye`, `plus`, `edit`, `trash`, `copy`, `download`, `upload`, `external-link`, `link`, `refresh`, `filter`, `sort`, `menu`, `panel-left`, `more`, `more-vertical`, `check`, `x`, `search`, `clear`, `chevron`, `comment`, `review`, `approve`, `request-changes`, `reply`, `resolve`, `pin`, `archive`, `wrap` |
+| Actions | `star`, `star-filled`, `heart`, `heart-filled`, `eye`, `plus`, `edit`, `trash`, `copy`, `download`, `upload`, `external-link`, `link`, `refresh`, `filter`, `sort`, `menu`, `panel-left`, `more`, `more-vertical`, `check`, `x`, `search`, `clear`, `chevron`, `comment`, `review`, `approve`, `request-changes`, `reply`, `resolve`, `pin`, `archive`, `folder-plus`, `move`, `wrap` |
 | Work | `play`, `worker` (`node`), `pipeline`, `build`, `job`, `step`, `trigger`, `schedule` (`cron`), `queue`, `plan`, `retry`, `rerun`, `cancel`, `drain`, `release` (`upgrade`), `rollout`, `rocket`, `webhook` |
 | Isolation and data | `sandbox`, `cache`, `bucket` (`store`), `artifact`, `package`, `service`, `plugin`, `extension`, `database` |
 | Operations | `terminal`, `server`, `cpu`, `chart`, `metrics`, `logs`, `trace` (`timeline`), `test-report`, `flaky`, `budget` (`disk`), `graph` (`designer`), `network` (`forward`) |
-| Reference and preferences | `book`, `calendar`, `clock`, `globe`, `languages`, `sun`, `moon`, `monitor`, `help` |
+| Reference and preferences | `book`, `calendar`, `clock`, `globe`, `languages`, `sun`, `moon`, `monitor`, `help`, `scale` |
 | Files | `folder`, `folder-open`, `file`, `file-code`, `file-text`, `file-image`, `file-pdf`, `file-archive`, `file-lock`, `file-license`, `symlink`, `submodule` |
 
 `<piperun-status status="busy">` is amber with the `busy` hourglass, for
@@ -468,7 +468,10 @@ before the tab's text. A tab with only an icon carries its own
 `<piperun-file-icon name="cmd/main.go">` picks the icon for a file tree's
 entry from its name or path. It tries the whole file name first
 (`Dockerfile`, `Makefile`, `go.mod`, `package.json`, `README`, `LICENSE`,
-`.gitignore`, lock files such as `package-lock.json`), then the extension,
+`.gitignore`, `.dockerignore`, `.npmrc`, Bazel's `BUILD`, `WORKSPACE`,
+`MODULE.bazel` and `.bazelrc`, lock files such as `package-lock.json`),
+then the extension (`.bzl`, `.bazel` and `.star` are Starlark, with the
+Bazel logo),
 and otherwise draws the plain file. `type="dir"` draws a folder (open with
 `open`), and `type="symlink"` or `type="submodule"` draw those. `size`
 defaults to 16. Languages and tools get their logos, and images, PDFs,

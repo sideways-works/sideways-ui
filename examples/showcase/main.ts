@@ -138,6 +138,11 @@ const files = [
   "manual.pdf",
   "release.tar.gz",
   "yarn.lock",
+  "BUILD.bazel",
+  "defs.bzl",
+  ".bazelrc",
+  ".dockerignore",
+  ".npmrc",
   "notes",
 ];
 document.querySelector("#file-icons")?.append(
