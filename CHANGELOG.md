@@ -1,8 +1,6 @@
 # Changelog
 
-## Unreleased
-
-Becomes 0.14.0.
+## 0.14.0
 
 ### Flow canvas
 
