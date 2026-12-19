@@ -1143,6 +1143,26 @@ describe("file icons", () => {
     expect(pick("Cargo.lock")).toBe("file-lock");
     expect(pick(".env")).toBe("file");
     expect(pick("notes")).toBe("file");
+    for (const bazel of [
+      "BUILD",
+      "pkg/BUILD.bazel",
+      "WORKSPACE",
+      "MODULE.bazel",
+      "defs.bzl",
+      "rules.star",
+      ".bazelrc",
+      ".bazelversion",
+    ])
+      expect(pick(bazel), bazel).toBe("bazel");
+    expect(fileIcon("tools/build").glyph).toBe("file");
+    expect(fileIcon("MODULE.bazel.lock").glyph).toBe("file-lock");
+    expect(fileIcon("defs.bzl").language).toBe("Starlark");
+    expect(fileIcon(".dockerignore")).toEqual({
+      glyph: "docker",
+      house: false,
+      language: "Ignore List",
+    });
+    expect(fileIcon(".npmrc")).toEqual({ glyph: "npm", house: false, language: "NPM Config" });
     expect(fileIcon("x.rs").language).toBe("Rust");
     expect(fileIcon("src", "dir")).toEqual({ glyph: "folder", house: true });
     expect(fileIcon("src", "dir", true).glyph).toBe("folder-open");
@@ -1151,7 +1171,18 @@ describe("file icons", () => {
 
   it("names a linguist colour for every language it picks", async () => {
     const { languageColors } = await import("../src/generated/languages");
-    for (const name of ["a.go", "a.ts", "a.py", "a.rs", "a.java", "a.cs", "a.sql", "Dockerfile"]) {
+    for (const name of [
+      "a.go",
+      "a.ts",
+      "a.py",
+      "a.rs",
+      "a.java",
+      "a.cs",
+      "a.sql",
+      "Dockerfile",
+      "BUILD.bazel",
+      ".npmrc",
+    ]) {
       const language = fileIcon(name).language ?? "";
       expect(languageColors[language], name).toMatch(/^#[0-9a-f]{6}$/);
     }
@@ -1207,7 +1238,7 @@ describe("the interface icons", () => {
     star star-filled eye plus edit trash copy download upload external-link link refresh filter sort menu
     more-vertical check x comment review approve request-changes reply resolve pin archive
     play pause rocket webhook package terminal server cpu chart book calendar clock globe sun moon monitor
-    help info wrap panel-left languages
+    help info wrap panel-left languages heart heart-filled scale move folder-plus repo-plus
     worker node pipeline build job step trigger schedule cron queue plan retry rerun stop cancel drain
     release upgrade rollout sandbox cache bucket store artifact secret service plugin extension
     metrics logs trace timeline test-report flaky approval ask tenant budget disk graph designer
@@ -1257,6 +1288,7 @@ describe("the interface icons", () => {
     expect(flipped("sign-out")).toBe(true);
     expect(flipped("reply")).toBe(true);
     expect(flipped("panel-left")).toBe(true);
+    expect(flipped("move")).toBe(true);
     expect(flipped("languages")).toBe(false);
     expect(flipped("bell")).toBe(false);
   });

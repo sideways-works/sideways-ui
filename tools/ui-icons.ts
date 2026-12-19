@@ -12,6 +12,7 @@ const icons: Record<string, string | { from: string; filled: true }> = {
   // places
   home: "house",
   repo: "book-marked",
+  "repo-plus": "book-plus",
   code: "code",
   "pull-request": "git-pull-request",
   "pull-request-draft": "git-pull-request-draft",
@@ -58,6 +59,8 @@ const icons: Record<string, string | { from: string; filled: true }> = {
   // actions
   star: "star",
   "star-filled": { from: "star", filled: true },
+  heart: "heart",
+  "heart-filled": { from: "heart", filled: true },
   eye: "eye",
   plus: "plus",
   edit: "pencil",
@@ -83,6 +86,8 @@ const icons: Record<string, string | { from: string; filled: true }> = {
   resolve: "check-check",
   pin: "pin",
   archive: "archive",
+  "folder-plus": "folder-plus",
+  move: "folder-input",
   wrap: "wrap-text",
   // work
   play: "play",
@@ -137,6 +142,7 @@ const icons: Record<string, string | { from: string; filled: true }> = {
   monitor: "monitor",
   help: "circle-help",
   info: "info",
+  scale: "scale",
   // writing
   bold: "bold",
   italic: "italic",

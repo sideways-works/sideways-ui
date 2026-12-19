@@ -12,6 +12,7 @@ const devicon = "2.18.0";
 // file is no language of its own.
 type Glyph = { simple?: string; devicon?: string; language?: string };
 const glyphs: Record<string, Glyph> = {
+  bazel: { simple: "bazel", language: "Starlark" },
   c: { simple: "c", language: "C" },
   cpp: { simple: "cplusplus", language: "C++" },
   csharp: { devicon: "csharp", language: "C#" },

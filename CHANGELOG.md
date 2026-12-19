@@ -2,6 +2,15 @@
 
 ## 0.14.2
 
+- New icons: `heart` and `heart-filled` (reactions), `scale` (a
+  licence), `move` (a folder with an arrow; it mirrors in right to left
+  text), `folder-plus` and `repo-plus`, from Lucide.
+- `piperun-file-icon` and `fileIcon` know Bazel: `BUILD`, `BUILD.bazel`,
+  `WORKSPACE`, `MODULE.bazel`, `.bazelrc`, `.bazelversion` and files
+  ending in `.bzl`, `.bazel` or `.star` draw the Bazel logo (from Simple
+  Icons) in Starlark's colour, and `MODULE.bazel.lock` the lock. A file
+  named `build` in lower case stays a plain file. `.dockerignore` draws
+  the Docker logo and `.npmrc` the npm logo.
 - `piperun-editor` sets each line in the direction of its own words:
   a Hebrew line in an English page runs right to left against the right
   edge, and an English line in a Hebrew page left to right. A line with

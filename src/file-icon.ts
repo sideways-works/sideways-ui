@@ -24,6 +24,7 @@ export type FileIcon = { glyph: string; house: boolean; language?: string };
 type Pick = readonly [glyph: string, language?: string];
 
 const locks: Pick = ["file-lock"];
+const starlark: Pick = ["bazel", "Starlark"];
 
 // Whole file names, lower case, before any extension is looked at.
 const names: Record<string, Pick> = {
@@ -37,6 +38,16 @@ const names: Record<string, Pick> = {
   ".gitignore": ["git", "Ignore List"],
   ".gitattributes": ["git", "Git Attributes"],
   ".gitmodules": ["git", "Git Config"],
+  ".dockerignore": ["docker", "Ignore List"],
+  ".npmrc": ["npm", "NPM Config"],
+  "build.bazel": starlark,
+  "workspace.bazel": starlark,
+  "workspace.bzlmod": starlark,
+  "module.bazel": starlark,
+  ".bazelrc": ["bazel"],
+  ".bazelversion": ["bazel"],
+  ".bazelignore": ["bazel", "Ignore List"],
+  "module.bazel.lock": locks,
   "go.sum": locks,
   "package-lock.json": locks,
   "npm-shrinkwrap.json": locks,
@@ -49,6 +60,10 @@ const names: Record<string, Pick> = {
   "poetry.lock": locks,
   "flake.lock": locks,
 };
+
+// Whole file names that count only as written: Bazel's BUILD and
+// WORKSPACE, where a script called build is no Starlark.
+const exact: Record<string, Pick> = { BUILD: starlark, WORKSPACE: starlark };
 
 // File names a project gives its documents, with any extension.
 const stems: [RegExp, Pick][] = [
@@ -89,6 +104,7 @@ add(["toml", "TOML"], "toml");
 add(["tex", "TeX"], "tex");
 add(["jupyter", "Jupyter Notebook"], "ipynb");
 add(["file-code", "Protocol Buffer"], "proto");
+add(starlark, "bzl", "bazel", "star");
 add(["svg", "SVG"], "svg");
 add(
   ["file-image"],
@@ -126,9 +142,11 @@ const house = new Set<string>([
 export function fileIcon(name: string, kind: FileKind = "file", open = false): FileIcon {
   if (kind === "dir") return { glyph: open ? "folder-open" : "folder", house: true };
   if (kind === "symlink" || kind === "submodule") return { glyph: kind, house: true };
-  const base = (name.split(/[/\\]/).pop() ?? "").toLowerCase();
+  const given = name.split(/[/\\]/).pop() ?? "";
+  const base = given.toLowerCase();
   const dot = base.lastIndexOf(".");
   const pick =
+    exact[given] ??
     names[base] ??
     stems.find(([re]) => re.test(base))?.[1] ??
     (dot > 0 ? extensions[base.slice(dot + 1)] : undefined) ??
