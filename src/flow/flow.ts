@@ -1338,15 +1338,16 @@ export class PiperunFlow extends HTMLElement {
     };
     vp.addEventListener("mousedown", reach, { capture: true });
     vp.addEventListener("touchstart", reach, { capture: true, passive: false });
+    // The pointer shows where a press would start a link, once a frame.
     let hover = 0;
+    let at = { x: 0, y: 0, card: false };
     vp.addEventListener("mousemove", (e) => {
-      if (hover || e.buttons) return;
+      if (e.buttons) return;
+      at = { x: e.clientX, y: e.clientY, card: !!this.#nodeOf(e.composedPath()) };
+      if (hover) return;
       hover = requestAnimationFrame(() => {
         hover = 0;
-        const near =
-          !this.readOnly &&
-          !this.#nodeOf(e.composedPath()) &&
-          !!this.#portNear(e.clientX, e.clientY, false);
+        const near = !this.readOnly && !at.card && !!this.#portNear(at.x, at.y, false);
         vp.toggleAttribute("data-port", near);
       });
     });
