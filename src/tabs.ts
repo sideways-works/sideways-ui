@@ -1,4 +1,4 @@
-import { Base, h } from "./base";
+import { Base, h, reflect } from "./base";
 
 const css = `
 :host { display: flex; flex-direction: column; min-height: 0; }
@@ -96,7 +96,7 @@ export class PiperunTabs extends Base {
     return s !== null && tabs.some((t) => value(t) === s) ? s : value(tabs[0]);
   }
   set selected(v: string) {
-    this.setAttribute("selected", v);
+    reflect(this, "selected", v);
   }
 
   #choose(tab: HTMLElement): void {

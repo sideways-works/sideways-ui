@@ -1,4 +1,4 @@
-import { Base, h } from "./base";
+import { Base, h, reflect } from "./base";
 
 const css = `
 :host { display: block; }
@@ -40,14 +40,14 @@ export class PiperunPager extends Base {
     return Math.min(Math.max(1, Math.trunc(this.num("page", 1))), this.pages);
   }
   set page(v: number) {
-    this.setAttribute("page", String(v));
+    reflect(this, "page", v);
   }
 
   get pages(): number {
     return Math.max(1, Math.trunc(this.num("pages", 1)));
   }
   set pages(v: number) {
-    this.setAttribute("pages", String(v));
+    reflect(this, "pages", v);
   }
 
   #go(page: number): void {

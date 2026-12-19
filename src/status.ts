@@ -1,5 +1,5 @@
 import statusRaw from "../status.css?raw";
-import { Base, h } from "./base";
+import { Base, h, reflect } from "./base";
 import { iconSVG } from "./icons";
 import { look } from "./looks";
 
@@ -37,14 +37,14 @@ export class PiperunStatus extends Base {
     return this.getAttribute("status") ?? "";
   }
   set status(v: string) {
-    this.setAttribute("status", v);
+    reflect(this, "status", v);
   }
 
   get shape(): "chip" | "box" {
     return this.getAttribute("shape") === "box" ? "box" : "chip";
   }
   set shape(v: "chip" | "box") {
-    this.setAttribute("shape", v);
+    reflect(this, "shape", v);
   }
 
   protected render(): void {

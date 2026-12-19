@@ -1,4 +1,4 @@
-import { Base, h, upgrade } from "./base";
+import { Base, formOf, h, reflect, upgrade } from "./base";
 import { iconSVG, isIcon } from "./icons";
 import { dragToClose, narrow, onShadeTap } from "./sheet";
 
@@ -369,7 +369,7 @@ export class PiperunSelect extends Base {
       if (e.composedPath()[0] === this && !this.#off()) this.#trigger.focus();
     });
     this.addEventListener("focusin", () => this.#name());
-    upgrade(this, ["value", "disabled", "required", "name"]);
+    upgrade(this, ["value", "disabled", "required", "name", "form"]);
   }
 
   override connectedCallback(): void {
@@ -398,7 +398,7 @@ export class PiperunSelect extends Base {
     return this.getAttribute("name") ?? "";
   }
   set name(v: string) {
-    this.setAttribute("name", v);
+    reflect(this, "name", v);
   }
 
   get disabled(): boolean {
@@ -446,7 +446,12 @@ export class PiperunSelect extends Base {
   }
 
   get form(): HTMLFormElement | null {
-    return this.#internals?.form ?? this.closest("form");
+    return this.#internals?.form ?? formOf(this);
+  }
+  // form takes the id of a form elsewhere in the page, as the attribute
+  // does; React sets the form prop this way.
+  set form(id: string | null) {
+    reflect(this, "form", id);
   }
   get labels(): NodeList | readonly Element[] {
     return this.#internals?.labels ?? [];

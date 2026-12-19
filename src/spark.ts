@@ -1,4 +1,4 @@
-import { Base, upgrade } from "./base";
+import { Base, reflect, upgrade } from "./base";
 
 const css = `
 :host { display: inline-block; width: 150px; height: 24px; }
@@ -40,29 +40,28 @@ export class PiperunSpark extends Base {
     return this.num("max", 0);
   }
   set max(v: number) {
-    this.setAttribute("max", String(v));
+    reflect(this, "max", v);
   }
 
   get limit(): number | undefined {
     return this.hasAttribute("limit") ? this.num("limit", 0) : undefined;
   }
   set limit(v: number | undefined) {
-    if (v === undefined) this.removeAttribute("limit");
-    else this.setAttribute("limit", String(v));
+    reflect(this, "limit", v);
   }
 
   get color(): string {
     return this.getAttribute("color") ?? "var(--fg)";
   }
   set color(v: string) {
-    this.setAttribute("color", v);
+    reflect(this, "color", v);
   }
 
   get label(): string {
     return this.getAttribute("label") ?? "";
   }
   set label(v: string) {
-    this.setAttribute("label", v);
+    reflect(this, "label", v);
   }
 
   protected render(): void {

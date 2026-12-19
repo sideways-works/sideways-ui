@@ -841,6 +841,12 @@ attaches them to the element itself: `oninput` and `onchange` on
 `piperun-search`, `piperun-select` and `piperun-editor`, and `ontoggle` on `piperun-disclosure` and `piperun-menu-sheet`. React and
 React DOM are optional peers; only this entry point needs them.
 
+React 19 sets a prop as a property when the element has one by that name,
+and as an attribute otherwise. Every prop the JSX types offer can be set
+either way, and taking a prop away (React sets the property to
+`undefined`) takes its attribute away too, so the element is back to its
+default.
+
 ## Tokens and theming
 
 `tokens.css` defines the look as custom properties on `:root`: colours

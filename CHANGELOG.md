@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.14.2
+
+- Every prop the JSX types offer can now be set by React 19, which sets a
+  prop as a property when the element has one. `type`, `port` and `side`
+  on `piperun-flow-handle`, `direction` on `piperun-flow`, and `form` on
+  `piperun-search`, `piperun-select` and `piperun-editor` were getters
+  alone, so React threw "has only a getter". `form` now takes the id of a
+  form elsewhere in the page, as the attribute does, and still reads as
+  the form. A test sets each typed prop through React.
+- A prop taken away in React, which sets the property to `undefined`,
+  takes its attribute away. Before, most elements wrote the attribute as
+  the word "undefined" (an icon named "undefined", a status "undefined"),
+  and a flag such as `disabled` that had been `false` came back on.
+  `piperun-chart` threw on its next draw when `x` or `lines` went; it
+  goes back to its default for each of its properties now.
+- JSX takes `form` on `piperun-search`.
+
 ## 0.14.1
 
 - A `piperun-button type="submit"` submits its form on Enter. Browsers

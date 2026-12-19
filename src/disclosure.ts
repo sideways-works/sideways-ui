@@ -53,7 +53,7 @@ export class PiperunDisclosure extends Base {
     return this.hasAttribute("open");
   }
   set open(v: boolean) {
-    this.toggleAttribute("open", v);
+    this.toggleAttribute("open", !!v);
   }
 
   // summary is the row that opens and closes it.

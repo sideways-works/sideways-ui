@@ -1,4 +1,4 @@
-import { Base } from "./base";
+import { Base, reflect } from "./base";
 import { flips, type IconName, iconSVG, isIcon } from "./icons";
 
 const css = `
@@ -24,22 +24,21 @@ export class PiperunIcon extends Base {
     return isIcon(n) ? n : null;
   }
   set name(v: IconName | null) {
-    if (v === null) this.removeAttribute("name");
-    else this.setAttribute("name", v);
+    reflect(this, "name", v);
   }
 
   get size(): number {
     return this.num("size", 14);
   }
   set size(v: number) {
-    this.setAttribute("size", String(v));
+    reflect(this, "size", v);
   }
 
   get label(): string {
     return this.getAttribute("label") ?? "";
   }
   set label(v: string) {
-    this.setAttribute("label", v);
+    reflect(this, "label", v);
   }
 
   protected render(): void {

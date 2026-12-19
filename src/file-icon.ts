@@ -1,4 +1,4 @@
-import { Base } from "./base";
+import { Base, reflect } from "./base";
 import { type IconName, iconSVG } from "./icons";
 
 const css = `
@@ -153,7 +153,7 @@ export class PiperunFileIcon extends Base {
     return this.getAttribute("name") ?? "";
   }
   set name(v: string) {
-    this.setAttribute("name", v);
+    reflect(this, "name", v);
   }
 
   get type(): FileKind {
@@ -161,21 +161,21 @@ export class PiperunFileIcon extends Base {
     return t === "dir" || t === "symlink" || t === "submodule" ? t : "file";
   }
   set type(v: FileKind) {
-    this.setAttribute("type", v);
+    reflect(this, "type", v);
   }
 
   get open(): boolean {
     return this.hasAttribute("open");
   }
   set open(v: boolean) {
-    this.toggleAttribute("open", v);
+    this.toggleAttribute("open", !!v);
   }
 
   get size(): number {
     return this.num("size", 16);
   }
   set size(v: number) {
-    this.setAttribute("size", String(v));
+    reflect(this, "size", v);
   }
 
   // icon is what the element draws.

@@ -1,4 +1,4 @@
-import { Base, h } from "./base";
+import { Base, h, reflect } from "./base";
 
 const css = `
 :host { display: block; }
@@ -25,14 +25,14 @@ export class PiperunEmpty extends Base {
     return this.hasAttribute("loading");
   }
   set loading(v: boolean) {
-    this.toggleAttribute("loading", v);
+    this.toggleAttribute("loading", !!v);
   }
 
   get delay(): number {
     return Math.max(0, this.num("delay", 400));
   }
   set delay(v: number) {
-    this.setAttribute("delay", String(v));
+    reflect(this, "delay", v);
   }
 
   disconnectedCallback(): void {

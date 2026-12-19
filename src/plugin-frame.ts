@@ -12,7 +12,7 @@ import {
   type Served,
   serve,
 } from "@sideways-works/prx/bridge";
-import { Base, h } from "./base";
+import { Base, h, reflect } from "./base";
 
 const css = `
 :host { display: block; }
@@ -46,7 +46,7 @@ export class PiperunPluginFrame extends Base {
     return this.getAttribute("src") ?? "";
   }
   set src(v: string) {
-    this.setAttribute("src", v);
+    reflect(this, "src", v);
   }
 
   // label names the frame for assistive technology.
@@ -54,7 +54,7 @@ export class PiperunPluginFrame extends Base {
     return this.getAttribute("label") ?? "";
   }
   set label(v: string) {
-    this.setAttribute("label", v);
+    reflect(this, "label", v);
   }
 
   // minHeight is the least height in CSS pixels, held from the start, so
@@ -63,7 +63,7 @@ export class PiperunPluginFrame extends Base {
     return Math.max(0, this.num("min-height", 0));
   }
   set minHeight(v: number) {
-    this.setAttribute("min-height", String(v));
+    reflect(this, "min-height", v);
   }
 
   // frame is the iframe the UI runs in.
