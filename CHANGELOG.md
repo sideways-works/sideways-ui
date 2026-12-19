@@ -2,6 +2,18 @@
 
 ## 0.14.2
 
+- `piperun-editor` sets each line in the direction of its own words:
+  a Hebrew line in an English page runs right to left against the right
+  edge, and an English line in a Hebrew page left to right. A line with
+  no letters follows the page.
+- `piperun-editor`'s completion list (@ people, # issues, / blocks) stays
+  inside the editor's card in either direction and is never wider than
+  it, so it fits a 390px phone. A long name wraps instead of running
+  past the edge, and each name reads in its own direction.
+- `piperun-editor` holds its toolbar's place while the toolbar floats
+  above a phone's keyboard. The content below no longer moves up when
+  the editor takes the focus and back down when it leaves, which made a
+  tap on a button below the editor land 53px off.
 - `initPrx` draws a prx markdown field (`input: "markdown"`, prx 0.4.1's
   `Markdown()`) as `piperun-editor` and a field of several lines
   (`"multiline"`) as a textarea. Both came out as one-line inputs. The

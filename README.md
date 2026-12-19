@@ -653,9 +653,11 @@ the text holds: HTML shows as its source, and every drawing goes through
 the renderer's sanitiser.
 
 On a phone the text is at least 16px, so the page doesn't zoom, and the
-toolbar sits just above the keyboard while the editor has the focus.
-Selection is the browser's own, with its handles. Each line takes its own
-direction, so Hebrew and English lines sit side by side.
+toolbar sits just above the keyboard while the editor has the focus,
+with its place kept in the card so nothing below moves. Selection is the
+browser's own, with its handles. Each line takes the direction of its own
+words, so Hebrew and English lines sit side by side, each against its own
+edge. The completion lists stay inside the editor's card.
 
 The editor itself (CodeMirror 6) is a chunk of its own that loads with
 the first editor on the page. Until it arrives, or if it can't load, the

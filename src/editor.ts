@@ -26,6 +26,7 @@ const css = `
   position: sticky; top: var(--editor-sticky-top, 0); z-index: 1; order: -1;
 }
 .bar::-webkit-scrollbar { display: none; }
+.bar-space { order: -1; flex: none; }
 .bar button {
   flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem;
   min-width: 2.25rem; height: 2.25rem; padding: 0 0.5rem; color: var(--fg); cursor: pointer;
@@ -162,6 +163,9 @@ export class PiperunEditor extends Base {
   #box = h("div", { class: "box", part: "box" });
   #bar = h("div", { class: "bar", part: "toolbar", role: "toolbar" });
   #cells = h("span", { class: "cells", hidden: true });
+  // barSpace holds the toolbar's place while it floats, so nothing below
+  // the editor moves when it floats or comes back.
+  #barSpace = h("div", { class: "bar-space", "aria-hidden": "true", hidden: true });
   #modeButton = h("button", { type: "button", class: "mode", "aria-pressed": "false" });
   #area = h("div", { class: "area", part: "editor" });
   #textarea = h("textarea", { spellcheck: "true" });
@@ -189,7 +193,7 @@ export class PiperunEditor extends Base {
     this.#buildBar();
     this.#area.append(this.#textarea);
     // the text comes first, so Tab and a label's click land in it; the toolbar is drawn above
-    this.#box.append(this.#area, this.#bar);
+    this.#box.append(this.#area, this.#barSpace, this.#bar);
     this.root.append(this.#box, this.#live);
     // the editor's own input events stay inside; the element sends its own
     this.root.addEventListener("input", (e) => {
@@ -752,9 +756,14 @@ export class PiperunEditor extends Base {
     if (!on || !vv || !coarse) {
       this.#bar.classList.remove("floating");
       this.#bar.style.top = "";
+      this.#barSpace.hidden = true;
       vv?.removeEventListener("resize", this.#place);
       vv?.removeEventListener("scroll", this.#place);
       return;
+    }
+    if (!this.#bar.classList.contains("floating")) {
+      this.#barSpace.style.height = `${this.#bar.offsetHeight}px`;
+      this.#barSpace.hidden = false;
     }
     this.#bar.classList.add("floating");
     vv.addEventListener("resize", this.#place);
