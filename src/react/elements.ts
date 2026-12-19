@@ -5,6 +5,7 @@ import type { CloseEvent } from "../dialog";
 import type { Mode } from "../editor";
 import type { FileKind } from "../file-icon";
 import type {
+  FlowChangeEvent,
   FlowConnectEvent,
   FlowDeleteEvent,
   FlowDirection,
@@ -240,6 +241,7 @@ export type PiperunElements = {
       "no-controls"?: boolean;
       "no-grid"?: boolean;
       "start-key"?: string;
+      "top-inset"?: number;
       edges?: FlowEdge[];
       selection?: FlowSelection;
       labels?: Partial<FlowLabels>;
@@ -251,6 +253,7 @@ export type PiperunElements = {
       "onpiperun-flow-layout"?: (e: FlowLayoutEvent) => void;
       "onpiperun-flow-open"?: (e: FlowOpenEvent) => void;
       "onpiperun-flow-viewport"?: (e: FlowViewportEvent) => void;
+      "onpiperun-flow-change"?: (e: FlowChangeEvent) => void;
     }
   >;
   "piperun-flow-handle": PiperunProps<

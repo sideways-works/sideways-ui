@@ -9,6 +9,7 @@ export const flowLabels = {
   zoomIn: "Zoom in",
   zoomOut: "Zoom out",
   fit: "Fit",
+  // The Fit button's title: its name is the word it shows, fit.
   fitLabel: "Show the whole flow",
   fitSelection: "Show the selection",
   zoomReset: "{zoom}, back to 100%",
@@ -20,7 +21,9 @@ export const flowLabels = {
     "Arrow keys move through the nodes and select them; Right opens a node's links. Space adds to the selection, Enter opens, Delete removes. Alt and the arrow keys move the selected nodes. L links the node to another: choose it and press Enter.",
   linkTo: "to {target}",
   linkPort: "{port}",
+  linkInput: "into {port}",
   linking: "Linking from {name}. Choose a node and press Enter, or press Escape to stop.",
+  linkChoose: "{name} has several inputs. Choose one and press Enter.",
   linked: "Linked {source} to {target}",
   linkStopped: "Stopped linking",
   empty: "Nothing here yet",

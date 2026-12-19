@@ -45,7 +45,8 @@ let lists = 0;
 
 type Entry = {
   key: string;
-  kind: "node" | "port" | "edge";
+  // A port is a source port (links start there); an input is a target port.
+  kind: "node" | "port" | "input" | "edge";
   node: string;
   id: string;
   port?: string | null;
@@ -57,7 +58,8 @@ type Entry = {
 // arrow keys move and select, Space adds to the selection, Enter opens a
 // node, Delete asks to delete, Alt and the arrow keys move the selected
 // nodes, and L starts a link: move to the node to link to and press Enter
-// (Escape stops). Every edit goes through the flow, so the host hears
+// (Escape stops); a node with several inputs lists them, and Enter on one
+// ends the link there. Every edit goes through the flow, so the host hears
 // about it from the flow's events.
 export class PiperunFlowList extends HTMLElement {
   static observedAttributes = ["for", "label"];
@@ -67,7 +69,10 @@ export class PiperunFlowList extends HTMLElement {
   readonly #help: HTMLSpanElement;
   readonly #live: HTMLDivElement;
   readonly #prefix = `piperun-flow-list-${++lists}`;
+  // The canvas shown, and the one set as the flow property (else the one
+  // named by for, looked up on each connect).
   #flow: PiperunFlow | null = null;
+  #given: PiperunFlow | null = null;
   #own: Partial<FlowLabels> = {};
   #entries: Entry[] = [];
   #focus = "";
@@ -94,11 +99,12 @@ export class PiperunFlowList extends HTMLElement {
 
   // flow is the canvas the list shows: the element named by for, unless set.
   get flow(): PiperunFlow | null {
-    return this.#flow;
+    return this.#flow ?? this.#given;
   }
 
   set flow(value: PiperunFlow | null) {
-    this.#bind(value);
+    this.#given = value ?? null;
+    if (this.isConnected) this.#find();
   }
 
   get labels(): FlowLabels {
@@ -113,12 +119,12 @@ export class PiperunFlowList extends HTMLElement {
 
   connectedCallback(): void {
     upgrade(this, ["flow", "labels"]);
-    if (!this.#flow) this.#find();
+    this.#find();
     this.#update();
   }
 
   disconnectedCallback(): void {
-    this.#bind(null, false);
+    this.#bind(null);
   }
 
   attributeChangedCallback(name: string): void {
@@ -129,17 +135,21 @@ export class PiperunFlowList extends HTMLElement {
   }
 
   #find(): void {
+    if (this.#given) {
+      this.#bind(this.#given);
+      return;
+    }
     const id = this.getAttribute("for");
     const root = this.getRootNode() as Document | ShadowRoot;
     const el = id ? root.getElementById?.(id) : null;
     this.#bind(el?.localName === "piperun-flow" ? (el as PiperunFlow) : null);
   }
 
-  #bind(flow: PiperunFlow | null, keep = true): void {
+  #bind(flow: PiperunFlow | null): void {
     if (this.#flow === flow) return;
     this.#flow?.removeEventListener("piperun-flow-change", this.#onChange);
     this.#flow?.removeEventListener("piperun-flow-select", this.#onChange);
-    this.#flow = keep ? flow : null;
+    this.#flow = flow;
     this.#flow?.addEventListener("piperun-flow-change", this.#onChange);
     this.#flow?.addEventListener("piperun-flow-select", this.#onChange);
     this.#shape = "";
@@ -234,6 +244,7 @@ export class PiperunFlowList extends HTMLElement {
     for (const n of nodes) {
       const out = edges.filter((e) => e.source === n.id);
       const ports = n.ports.filter((p) => p.type === "source");
+      const inputs = n.ports.filter((p) => p.type === "target" && p.connectable);
       let kids: HTMLElement[] = [];
       if (ports.length > 1) {
         const known = new Set(ports.map((p) => p.id));
@@ -250,6 +261,20 @@ export class PiperunFlowList extends HTMLElement {
           );
         });
       } else kids = out.map((e) => edgeItem(e, 2));
+      // A node with several inputs lists them, so a link made from the
+      // keyboard can end on any of them.
+      if (inputs.length > 1)
+        kids.unshift(
+          ...inputs.map((p) =>
+            item(
+              { key: `i:${n.id}:${p.id ?? ""}`, kind: "input", node: n.id, id: n.id, port: p.id },
+              2,
+              fill(l.linkInput, { port: p.label || p.id || n.label }),
+              "",
+              [],
+            ),
+          ),
+        );
       const li = item(
         { key: `n:${n.id}`, kind: "node", node: n.id, id: n.id },
         1,
@@ -312,7 +337,7 @@ export class PiperunFlowList extends HTMLElement {
       this.#mark();
       return;
     }
-    if (how !== "focus" && entry.kind !== "port") {
+    if (how !== "focus" && (entry.kind === "node" || entry.kind === "edge")) {
       const sel = flow.selection;
       const pick =
         entry.kind === "node"
@@ -333,7 +358,7 @@ export class PiperunFlowList extends HTMLElement {
 
   #toggle(entry: Entry): void {
     const flow = this.#flow;
-    if (!flow || entry.kind === "port") return;
+    if (!flow || entry.kind === "port" || entry.kind === "input") return;
     const sel = flow.selection;
     const list = entry.kind === "node" ? sel.nodes : sel.edges;
     const next = list.includes(entry.id) ? list.filter((x) => x !== entry.id) : [...list, entry.id];
@@ -477,11 +502,25 @@ export class PiperunFlowList extends HTMLElement {
     if (!flow || !from) return;
     const target = flow.nodes.find((n) => n.id === entry.node);
     if (!target) return;
+    const inputs = target.ports.filter((p) => p.type === "target" && p.connectable);
+    // Several inputs and none chosen: open the node at its inputs and ask.
+    if (entry.kind !== "input" && inputs.length > 1) {
+      const key = `n:${target.id}`;
+      if (!this.#open.has(key)) this.#expand(key, true);
+      const first = this.#el(`i:${target.id}:${inputs[0]?.id ?? ""}`);
+      if (first) {
+        this.#focus = first.dataset.key ?? this.#focus;
+        first.focus();
+        this.#mark();
+      }
+      this.#say(fill(this.labels.linkChoose, { name: target.label || target.id }));
+      return;
+    }
     const why = flow.connect({
       source: from.source,
       target: target.id,
       sourcePort: from.port,
-      targetPort: target.ports.find((p) => p.type === "target")?.id ?? null,
+      targetPort: entry.kind === "input" ? (entry.port ?? null) : (inputs[0]?.id ?? null),
     });
     if (why !== null) {
       if (why) this.#say(why);

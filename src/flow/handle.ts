@@ -12,8 +12,21 @@ const css = `
   border: 3px solid var(--fg); background: var(--bg);
   cursor: crosshair; touch-action: none;
 }
-:host::before { content: ""; position: absolute; inset: -0.5rem; }
-@media (pointer: coarse) { :host::before { inset: -0.875rem; } }
+/* The press area: --target across on screen at any zoom (--k is the
+   canvas's zoom), reaching out from the node and along its edge but not
+   into it, so a small node still has a middle to press and drag. */
+:host { --target: 1.5rem; }
+@media (pointer: coarse) { :host { --target: 2.75rem; } }
+:host::before {
+  content: ""; position: absolute;
+  --along: calc(-1 * max(0.5rem, var(--target) / 2 / var(--k, 1) - 0.1875rem));
+  --out: calc(-1 * max(0.5rem, var(--target) / var(--k, 1) - 0.375rem));
+  inset: var(--along);
+}
+:host([data-side="start"])::before { inset-inline-start: var(--out); inset-inline-end: 0; }
+:host([data-side="end"])::before { inset-inline-end: var(--out); inset-inline-start: 0; }
+:host([data-side="top"])::before { top: var(--out); bottom: 0; }
+:host([data-side="bottom"])::before { bottom: var(--out); top: 0; }
 :host([data-side="start"]) { inset-inline-start: -0.4375rem; top: 50%; translate: 0 -50%; }
 :host([data-side="end"]) { inset-inline-end: -0.4375rem; top: 50%; translate: 0 -50%; }
 :host([data-side="top"]) { top: -0.4375rem; left: 50%; translate: -50% 0; }

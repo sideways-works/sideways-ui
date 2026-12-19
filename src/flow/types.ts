@@ -11,6 +11,9 @@ export type PortType = "source" | "target";
 // a right-to-left page draws the same flow mirrored.
 export type FlowPosition = { id: string; x: number; y: number };
 
+// A node's size as drawn, in the canvas's own units (unscaled by the zoom).
+export type FlowSize = { id: string; width: number; height: number };
+
 export type FlowPort = {
   // null for a node's unnamed port.
   id: string | null;
@@ -66,3 +69,4 @@ export type FlowDeleteEvent = CustomEvent<FlowSelection>;
 export type FlowLayoutEvent = CustomEvent<{ nodes: FlowPosition[]; all: boolean }>;
 export type FlowOpenEvent = CustomEvent<{ id: string }>;
 export type FlowViewportEvent = CustomEvent<FlowViewport>;
+export type FlowChangeEvent = CustomEvent<{ nodes: FlowSize[] }>;

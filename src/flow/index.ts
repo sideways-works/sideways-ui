@@ -7,6 +7,7 @@ import { PiperunFlowHandle } from "./handle";
 import { PiperunFlowList } from "./list";
 import { PiperunFlowPanel } from "./panel";
 import type {
+  FlowChangeEvent,
   FlowConnectEvent,
   FlowDeleteEvent,
   FlowLayoutEvent,
@@ -46,6 +47,7 @@ declare global {
     "piperun-flow-layout": FlowLayoutEvent;
     "piperun-flow-open": FlowOpenEvent;
     "piperun-flow-viewport": FlowViewportEvent;
+    "piperun-flow-change": FlowChangeEvent;
   }
   interface HTMLElementTagNameMap {
     "piperun-flow": PiperunFlow;

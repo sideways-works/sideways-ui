@@ -238,6 +238,74 @@ describe("piperun-flow", () => {
     flow.setAttribute("label", "Pipeline");
     expect(root.querySelector(".viewport")?.getAttribute("aria-label")).toBe("Pipeline");
   });
+
+  it("names a button that shows a word by that word, and renames every button at once", async () => {
+    const flow = await mount(two);
+    const root = flow.shadowRoot as ShadowRoot;
+    const fit = root.querySelector('[data-do="fit"]') as HTMLElement;
+    const reset = root.querySelector('[data-do="reset"]') as HTMLElement;
+    expect(fit.hasAttribute("aria-label")).toBe(false);
+    expect(fit.textContent).toBe("Fit");
+    expect(fit.title).toBe("Show the whole flow");
+    expect(reset.getAttribute("aria-label")).toBe("100%, back to 100%");
+    // The zoom stays at 100%: only the words change.
+    flow.labels = {
+      zoomIn: "Vergrößern",
+      fit: "Einpassen",
+      fitLabel: "Den ganzen Ablauf zeigen",
+      zoomReset: "{zoom}, zurück auf 100 %",
+    };
+    expect(fit.textContent).toBe("Einpassen");
+    expect(fit.hasAttribute("aria-label")).toBe(false);
+    expect(fit.title).toBe("Den ganzen Ablauf zeigen");
+    expect(reset.getAttribute("aria-label")).toBe("100%, zurück auf 100 %");
+    expect(reset.getAttribute("aria-label")?.startsWith(reset.textContent ?? "-")).toBe(true);
+    expect(root.querySelector('[data-do="in"]')?.getAttribute("aria-label")).toBe("Vergrößern");
+  });
+
+  it("tells the host every node's size with a bubbling change", async () => {
+    const flow = await mount(two);
+    const seen: unknown[] = [];
+    document.body.addEventListener("piperun-flow-change", (e) => seen.push(e.detail));
+    flow.labels = {};
+    expect(seen.at(-1)).toEqual({
+      nodes: [
+        { id: "a", width: expect.any(Number), height: expect.any(Number) },
+        { id: "b", width: expect.any(Number), height: expect.any(Number) },
+      ],
+    });
+  });
+
+  it("lets go of the window when it leaves the page in the middle of a box", async () => {
+    const flow = await mount(two);
+    const add = vi.spyOn(window, "addEventListener");
+    const remove = vi.spyOn(window, "removeEventListener");
+    const timers = vi.spyOn(window, "clearTimeout");
+    try {
+      const vp = flow.shadowRoot?.querySelector(".viewport") as HTMLElement;
+      vp.dispatchEvent(
+        new MouseEvent("mousedown", { bubbles: true, composed: true, shiftKey: true, button: 0 }),
+      );
+      const added = add.mock.calls.filter(([t]) => t === "mousemove" || t === "mouseup");
+      expect(added.map(([t]) => t).sort()).toEqual(["mousemove", "mouseup"]);
+      flow.remove();
+      for (const [type, fn] of added)
+        expect(remove.mock.calls.some(([t, f]) => t === type && f === fn)).toBe(true);
+      expect(timers).toHaveBeenCalled();
+    } finally {
+      add.mockRestore();
+      remove.mockRestore();
+      timers.mockRestore();
+    }
+  });
+
+  it("sends nothing for a gesture that ends after it left the page", async () => {
+    const flow = await mount(two);
+    const seen = record(flow, ["piperun-flow-move", "piperun-flow-select"]);
+    flow.remove();
+    expect(flow.moveBy(["a"], 10, 0)).toBe(false);
+    expect(seen).toEqual([]);
+  });
 });
 
 describe("piperun-flow-list", () => {
@@ -304,6 +372,70 @@ describe("piperun-flow-list", () => {
     expect(item("n:a").getAttribute("aria-expanded")).toBe("false");
     key("ArrowDown", { altKey: true });
     expect(seen.at(-1)?.detail).toEqual({ nodes: [{ id: "a", x: 0, y: 10 }] });
+  });
+
+  it("keeps a flow set as a property when it moves in the page", async () => {
+    const flow = await mount(two);
+    const list = document.createElement("piperun-flow-list") as PiperunFlowList;
+    list.flow = flow;
+    document.body.append(list);
+    const root = list.shadowRoot as ShadowRoot;
+    const names = () => [...root.querySelectorAll("[aria-level='1'] > .row .name")].length;
+    expect(names()).toBe(2);
+    const box = document.createElement("div");
+    document.body.append(box);
+    box.append(list);
+    document.body.append(list);
+    expect(list.flow).toBe(flow);
+    expect(names()).toBe(2);
+    // One redraw per change: the listeners came back once, not twice.
+    const draw = vi.spyOn(root.querySelector("[role=tree]") as HTMLElement, "replaceChildren");
+    flow.insertAdjacentHTML("beforeend", '<div data-id="c" data-x="0" data-y="200">Gamma</div>');
+    await frame();
+    await frame();
+    expect(names()).toBe(3);
+    expect(draw).toHaveBeenCalledTimes(1);
+  });
+
+  it("links to the input the reader chooses", async () => {
+    const flow = await mount(
+      `<piperun-flow id="f">
+        <div data-id="a" data-x="0" data-y="0" data-label="Alpha"><piperun-flow-handle type="source"></piperun-flow-handle></div>
+        <div data-id="j" data-x="300" data-y="0" data-label="Join">
+          <piperun-flow-handle type="target" port="left" label="Left"></piperun-flow-handle>
+          <piperun-flow-handle type="target" port="right" label="Right"></piperun-flow-handle>
+          <piperun-flow-handle type="target" port="off" label="Off" disabled></piperun-flow-handle>
+        </div>
+      </piperun-flow><piperun-flow-list for="f"></piperun-flow-list>`,
+      [],
+    );
+    const list = document.querySelector("piperun-flow-list") as PiperunFlowList;
+    await frame();
+    const root = list.shadowRoot as ShadowRoot;
+    const item = (key: string) => root.querySelector(`[data-key="${key}"]`) as HTMLElement;
+    const key = (k: string) =>
+      (root.activeElement as HTMLElement).dispatchEvent(
+        new KeyboardEvent("keydown", { key: k, bubbles: true, composed: true }),
+      );
+    const seen = record(flow, ["piperun-flow-connect"]);
+    expect(item("i:j:left")).toBeTruthy();
+    expect(item("i:j:off")).toBeNull();
+    item("n:a").focus();
+    key("l");
+    key("ArrowDown");
+    // Enter on the node asks which input, and moves to the first.
+    key("Enter");
+    expect(seen).toEqual([]);
+    expect(item("n:j").getAttribute("aria-expanded")).toBe("true");
+    expect(root.activeElement).toBe(item("i:j:left"));
+    key("ArrowDown");
+    key("Enter");
+    expect(seen.at(-1)?.detail).toEqual({
+      source: "a",
+      target: "j",
+      sourcePort: null,
+      targetPort: "right",
+    });
   });
 
   it("links two nodes with L and Enter, and Escape stops", async () => {

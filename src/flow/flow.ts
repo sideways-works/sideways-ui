@@ -32,6 +32,7 @@ import type {
   FlowPort,
   FlowPosition,
   FlowSelection,
+  FlowSize,
   FlowViewport,
   PortType,
 } from "./types";
@@ -200,6 +201,7 @@ export class PiperunFlow extends HTMLElement {
     "max-zoom",
     "readonly",
     "start-key",
+    "top-inset",
     "lang",
     "dir",
   ];
@@ -246,6 +248,9 @@ export class PiperunFlow extends HTMLElement {
   #marked: Element | null = null;
   #dragFrom = new Map<string, { x: number; y: number }>();
   #toastTimer = 0;
+  // Ends the pointer gesture in progress (a box or a link) when the canvas
+  // leaves the page mid-gesture.
+  #abort: (() => void) | null = null;
   #rtl = false;
   #lastLang = "";
   #width = 0;
@@ -402,6 +407,19 @@ export class PiperunFlow extends HTMLElement {
   }
 
   disconnectedCallback(): void {
+    // A gesture in progress keeps listeners on the window or the document
+    // until its mouseup: send one, which the canvas, now out of the page,
+    // ignores.
+    const dragged = [...this.#items.values()].filter((i) => i.el.hasAttribute("data-dragging"));
+    for (const i of dragged) i.el.removeAttribute("data-dragging");
+    const busy =
+      this.#abort !== null || dragged.length > 0 || this.#viewport.hasAttribute("data-panning");
+    this.#abort?.();
+    this.#abort = null;
+    if (busy) document.dispatchEvent(new MouseEvent("mouseup", { view: window }));
+    this.#viewport.removeAttribute("data-panning");
+    clearTimeout(this.#toastTimer);
+    this.#toast.hidden = true;
     this.#mutations.disconnect();
     this.#page.disconnect();
     this.#resize?.disconnect();
@@ -421,7 +439,7 @@ export class PiperunFlow extends HTMLElement {
     if (name === "min-zoom" || name === "max-zoom")
       this.#panZoom?.setScaleExtent([this.#minZoom(), this.#maxZoom()]);
     if (name === "wheel") this.#updatePanZoom();
-    if (name === "start-key") this.#started = false;
+    if (name === "start-key" || name === "top-inset") this.#started = false;
     if (name === "direction")
       for (const h of this.querySelectorAll<PiperunFlowHandle>("piperun-flow-handle")) h.sync();
     if (name === "lang") this.#texts();
@@ -434,42 +452,58 @@ export class PiperunFlow extends HTMLElement {
 
   // --- view -----------------------------------------------------------------
 
+  // Pan and zoom animate for 200 ms, or not at all for a reader who asks
+  // for reduced motion.
   zoomIn(): Promise<boolean> {
-    return this.#panZoom?.scaleBy(1.2, { duration: 200 }) ?? Promise.resolve(false);
+    return this.#panZoom?.scaleBy(1.2, { duration: motion(200) }) ?? Promise.resolve(false);
   }
 
   zoomOut(): Promise<boolean> {
-    return this.#panZoom?.scaleBy(1 / 1.2, { duration: 200 }) ?? Promise.resolve(false);
+    return this.#panZoom?.scaleBy(1 / 1.2, { duration: motion(200) }) ?? Promise.resolve(false);
   }
 
   zoomTo(zoom: number): Promise<boolean> {
-    return this.#panZoom?.scaleTo(zoom, { duration: 200 }) ?? Promise.resolve(false);
+    return this.#panZoom?.scaleTo(zoom, { duration: motion(200) }) ?? Promise.resolve(false);
   }
 
   setViewport(v: FlowViewport, options: { duration?: number } = {}): Promise<boolean> {
-    return this.#panZoom?.setViewport(v, options) ?? Promise.resolve(false);
+    return (
+      this.#panZoom?.setViewport(v, { duration: motion(options.duration ?? 0) }) ??
+      Promise.resolve(false)
+    );
   }
 
-  // fitView shows the given nodes (all unless named) as large as fits, up
-  // to maxZoom (1 unless set).
+  // fitView shows the given nodes (all unless named) as large as fits,
+  // between minZoom (the canvas's min-zoom unless set) and maxZoom (1
+  // unless set), below the top inset.
   fitView(
-    options: { nodes?: string[]; padding?: number; maxZoom?: number; duration?: number } = {},
+    options: {
+      nodes?: string[];
+      padding?: number;
+      minZoom?: number;
+      maxZoom?: number;
+      duration?: number;
+    } = {},
   ): Promise<boolean> {
     const items = (options.nodes ?? this.#order)
       .map((id) => this.#items.get(id))
       .filter((i): i is Item => !!i?.placed);
     const b = this.#bounds(items);
-    const { width, height } = this.#size();
+    const { width, height, top } = this.#size();
     if (!b || !width || !height || !this.#panZoom) return Promise.resolve(false);
+    const max = Math.min(options.maxZoom ?? 1, this.#maxZoom());
     const v = getViewportForBounds(
       b,
       width,
       height,
-      this.#minZoom(),
-      Math.min(options.maxZoom ?? 1, this.#maxZoom()),
+      Math.min(max, Math.max(this.#minZoom(), options.minZoom ?? 0)),
+      max,
       `${Math.round((options.padding ?? 0.1) * 100)}%`,
     );
-    return this.#panZoom.setViewport(v, { duration: options.duration ?? 200 });
+    return this.#panZoom.setViewport(
+      { ...v, y: v.y + top },
+      { duration: motion(options.duration ?? 200) },
+    );
   }
 
   // startView is the first view of a flow: the whole of it at up to 100%
@@ -480,7 +514,7 @@ export class PiperunFlow extends HTMLElement {
       .map((id) => this.#items.get(id))
       .filter((i): i is Item => !!i?.placed);
     const b = this.#bounds(items);
-    const { width, height } = this.#size();
+    const { width, height, top } = this.#size();
     if (!b || !width || !height || !this.#panZoom) return;
     const pad = 28;
     const fitZoom = Math.min(
@@ -511,34 +545,40 @@ export class PiperunFlow extends HTMLElement {
             ),
           )
         : (height - b.height * zoom) / 2 - b.y * zoom;
-    void this.#panZoom.setViewport({ x, y, zoom });
+    void this.#panZoom.setViewport({ x, y: y + top, zoom });
     this.#started = true;
   }
 
-  // reveal pans a node into view, keeping the zoom, when it isn't.
-  reveal(id: string): void {
+  // reveal pans a node into view, keeping the zoom, when it isn't. Given a
+  // zoom, it centres the node at that zoom whether it was in view or not.
+  reveal(id: string, options: { zoom?: number } = {}): void {
     const item = this.#items.get(id);
     if (!item?.placed || !this.#panZoom) return;
-    const [tx, ty, k] = this.#transform;
-    const { width, height } = this.#size();
+    const [tx, ty, zoom] = this.#transform;
+    const { width, height, top: inset } = this.#size();
     const p = item.node.internals.positionAbsolute;
+    const k =
+      options.zoom === undefined
+        ? zoom
+        : Math.min(this.#maxZoom(), Math.max(this.#minZoom(), options.zoom));
     const left = p.x * k + tx;
     const top = p.y * k + ty;
     const m = 24;
     if (
+      options.zoom === undefined &&
       left >= m &&
-      top >= m &&
+      top >= inset + m &&
       left + item.width * k <= width - m &&
-      top + item.height * k <= height - m
+      top + item.height * k <= inset + height - m
     )
       return;
     void this.#panZoom.setViewport(
       {
         x: width / 2 - (p.x + item.width / 2) * k,
-        y: height / 2 - (p.y + item.height / 2) * k,
+        y: inset + height / 2 - (p.y + item.height / 2) * k,
         zoom: k,
       },
-      { duration: 200 },
+      { duration: motion(200) },
     );
   }
 
@@ -655,8 +695,13 @@ export class PiperunFlow extends HTMLElement {
     return Number.isFinite(v) && v > 0 ? v : 2;
   }
 
-  #size(): { width: number; height: number } {
-    return { width: this.#viewport.clientWidth, height: this.#viewport.clientHeight };
+  // size is the part of the canvas a view fits into: below the top inset,
+  // which a host keeps clear for a toolbar it lays over the canvas.
+  #size(): { width: number; height: number; top: number } {
+    const inset = num(this.getAttribute("top-inset"));
+    const h = this.#viewport.clientHeight;
+    const top = Number.isFinite(inset) && inset > 0 ? Math.min(inset, h / 2) : 0;
+    return { width: this.#viewport.clientWidth, height: h - top, top };
   }
 
   #lang(): string {
@@ -664,6 +709,8 @@ export class PiperunFlow extends HTMLElement {
   }
 
   #emit<T>(type: string, detail: T, cancelable = false): boolean {
+    // A gesture that ends after the canvas left the page changes nothing.
+    if (!this.isConnected) return !cancelable;
     return this.dispatchEvent(
       new CustomEvent<T>(type, { detail, bubbles: true, composed: true, cancelable }),
     );
@@ -717,8 +764,15 @@ export class PiperunFlow extends HTMLElement {
     if (width && height) this.startView();
   }
 
+  // changed tells the list and the host that the canvas drew again: its
+  // nodes, their sizes, the links, the words or a selection set from code
+  // may have changed. The detail has every node's size.
   #changed(): void {
-    this.dispatchEvent(new CustomEvent("piperun-flow-change", { detail: {} }));
+    const nodes: FlowSize[] = this.#order.flatMap((id) => {
+      const item = this.#items.get(id);
+      return item ? [{ id, width: item.width, height: item.height }] : [];
+    });
+    this.#emit("piperun-flow-change", { nodes });
   }
 
   #index(): void {
@@ -925,12 +979,17 @@ export class PiperunFlow extends HTMLElement {
     this.#viewport.setAttribute("aria-label", this.getAttribute("label") ?? l.canvas);
     this.#help.textContent = l.canvasHelp;
     this.#controls.setAttribute("aria-label", l.controls);
+    // A button that shows a word is named by it, and the longer words are
+    // its title; one that shows a glyph is named by aria-label.
     const set = (what: string, name: string, text?: string) => {
       const b = this.#controls.querySelector(`[data-do="${what}"]`);
       if (!b) return;
-      b.setAttribute("aria-label", name);
+      if (text === undefined) b.setAttribute("aria-label", name);
+      else {
+        b.removeAttribute("aria-label");
+        b.textContent = text;
+      }
       b.setAttribute("title", name);
-      if (text !== undefined) b.textContent = text;
     };
     set("in", l.zoomIn);
     set("out", l.zoomOut);
@@ -944,10 +1003,9 @@ export class PiperunFlow extends HTMLElement {
     const b = this.#controls.querySelector('[data-do="reset"]');
     if (!b) return;
     const text = percent(this.#transform[2], this.#lang());
-    if (b.textContent !== text) {
-      b.textContent = text;
-      b.setAttribute("aria-label", fill(this.#labels.zoomReset, { zoom: text }));
-    }
+    const name = fill(this.#labels.zoomReset, { zoom: text });
+    if (b.textContent !== text) b.textContent = text;
+    if (b.getAttribute("aria-label") !== name) b.setAttribute("aria-label", name);
   }
 
   #updatePanZoom(): void {
@@ -1021,6 +1079,7 @@ export class PiperunFlow extends HTMLElement {
   }
 
   #dragged(moved: Map<string, NodeDragItem | InternalNodeBase>, dragging = false): void {
+    if (!this.isConnected) return;
     const ids = new Set<string>();
     for (const [id, d] of moved) {
       const item = this.#items.get(id);
@@ -1445,11 +1504,15 @@ export class PiperunFlow extends HTMLElement {
       );
       this.#select([...new Set([...keep.nodes, ...inside])], keep.edges, false);
     };
-    const end = (e: MouseEvent) => {
-      draw(e);
+    const stopBox = () => {
       box.hidden = true;
       window.removeEventListener("mousemove", draw);
       window.removeEventListener("mouseup", end);
+      if (this.#abort === stopBox) this.#abort = null;
+    };
+    const end = (e: MouseEvent) => {
+      draw(e);
+      stopBox();
       // The click that ends the box isn't a click on the canvas.
       const stop = (c: Event) => {
         c.stopPropagation();
@@ -1458,6 +1521,8 @@ export class PiperunFlow extends HTMLElement {
       setTimeout(() => this.#viewport.removeEventListener("click", stop, { capture: true }), 0);
       this.#emit("piperun-flow-select", this.selection);
     };
+    this.#abort?.();
+    this.#abort = stopBox;
     window.addEventListener("mousemove", draw);
     window.addEventListener("mouseup", end);
   }
@@ -1472,6 +1537,21 @@ export class PiperunFlow extends HTMLElement {
     const type = handle.type;
     this.#fromHandle =
       item.handles[type].find((h) => h.id === handle.port) ?? item.handles[type][0] ?? null;
+    // The link's listeners are on the handle's document (or shadow root)
+    // until a mouseup or touchend there. Ending it early mutes its callbacks,
+    // so the mouseup the canvas then sends makes no link.
+    const doc = handle.getRootNode();
+    let muted = false;
+    const abort = () => {
+      muted = true;
+      if (this.#abort === abort) this.#abort = null;
+      if (doc !== document) doc.dispatchEvent(new MouseEvent("mouseup", { view: window }));
+    };
+    const done = () => {
+      if (this.#abort === abort) this.#abort = null;
+    };
+    this.#abort?.();
+    this.#abort = abort;
     const toConnection = (c: Connection): FlowConnection => ({
       source: c.source,
       target: c.target,
@@ -1491,16 +1571,21 @@ export class PiperunFlow extends HTMLElement {
       flowId: this.flowId,
       panBy: (d) => this.#panBy(d),
       updateConnection: (c) => this.#drawConnection(c),
-      cancelConnection: () => this.#drawConnection(null),
+      cancelConnection: () => {
+        this.#drawConnection(null);
+        done();
+      },
       onConnectStart: () => {
         this.#connecting = true;
         this.#updatePanZoom();
       },
       onConnect: (c) => {
+        if (muted) return;
         const why = this.connect(toConnection(c));
         if (why) this.#show(why);
       },
       onConnectEnd: (_e, state) => {
+        if (muted) return;
         if (state.isValid !== false || !state.fromNode || !state.toNode) return;
         const from = state.fromHandle;
         const to = state.toHandle;
@@ -1568,6 +1653,13 @@ export class PiperunFlow extends HTMLElement {
       }
     }
   }
+}
+
+// motion is how long a pan or zoom animates: none for a reader who asks
+// for reduced motion.
+function motion(ms: number): number {
+  if (ms <= 0 || typeof matchMedia !== "function") return Math.max(0, ms);
+  return matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : ms;
 }
 
 const focusableSelector =
