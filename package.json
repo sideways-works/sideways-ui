@@ -1,6 +1,6 @@
 {
   "name": "@sideways-works/sideways-ui",
-  "version": "0.14.1",
+  "version": "0.14.2",
   "description": "Sideways Works' design tokens, web components and markdown renderer, with React wrappers",
   "license": "Apache-2.0",
   "repository": {
