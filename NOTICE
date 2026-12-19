@@ -23,8 +23,8 @@ others, MIT licence; dist/LICENSES.txt carries their texts with the rest.
 The file icons (src/generated/file-glyphs.ts, written by
 tools/file-icons.ts) draw on these sources:
 
-- Simple Icons 16.41.0, https://simpleicons.org: the glyphs for C, C++,
-  CSS, Docker, Git, Go, HTML5, JavaScript, JSON, Jupyter, Kotlin, GNU,
+- Simple Icons 16.41.0, https://simpleicons.org: the glyphs for Bazel, C,
+  C++, CSS, Docker, Git, Go, HTML5, JavaScript, JSON, Jupyter, Kotlin, GNU,
   Markdown, npm, PHP, Python, Ruby, Rust, Sass, GNU Bash, SVG, Swift,
   LaTeX, TOML, TypeScript and YAML, and npm's brand colour. CC0 1.0
   Universal (public domain dedication).
