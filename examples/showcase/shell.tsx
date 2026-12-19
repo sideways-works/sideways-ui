@@ -241,7 +241,7 @@ function App() {
         account={
           <button type="button" className="bar-button" id="account">
             {q.has("crowded")
-              ? "mara-kowalczyk · administrator · Acme Platform Engineering International"
+              ? "mara-kowalczyk-lindqvist · administrator · Acme Platform Engineering International Holdings, Central and Eastern Europe"
               : "mara · admin · Acme"}
           </button>
         }
