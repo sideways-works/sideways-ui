@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.15.0
 
 - `piperun-app-shell`, the app's top bar and phone menu, for every app to
   share. The page gives every word, link, badge and control in slots:
@@ -9,8 +9,9 @@
   account. From its `breakpoint` (900 unless set) the bar shows the
   entries that fit and puts the rest under More from the end, keeping the
   current one; when even that doesn't fit it folds into the burger rather
-  than squeeze, and unfolds when the window widens or its words shorten. Under More a plain click on an entry's row clicks the
-  entry, so the app's router takes it. The phone menu has 48px rows with
+  than squeeze, and unfolds when the window widens or its words shorten.
+  Under More a plain click on an entry's row clicks the entry, so the
+  app's router takes it. The phone menu has 48px rows with
   20px icons, the current one marked in the gutter, and New as a row
   that opens its choices as buttons, or as a list when the words don't
   fit. It sticks to the top (`sticky="wide"` only while unfolded, or
@@ -28,6 +29,11 @@
   its own shadow root. The sheet takes its first focus and moves Tab
   through what slots hand on to it, and through the shadow root its
   toggle is in.
+- Nothing has to change in apps that keep their own top bar. An app
+  moves to the shell by putting `piperun-app-shell` (or `AppShell`) in
+  place of its header and phone menu: see "App shell" in the README. It
+  keeps `--bar-h` on the root at the bar's height, and `piperun-nav-tabs` with
+  `sticky` keeps `--tabs-h`.
 
 ## 0.14.2
 
