@@ -78,6 +78,37 @@ jobs:
   on_failure: {put: status, inputs: [repo], params: {state: failure}, tags: [cloud]}
   on_error: {put: status, inputs: [repo], params: {state: error}, tags: [cloud]}
 
+- name: browsers
+  # The flow canvas in Chromium, Firefox and WebKit at 390 and 1280, on
+  # every push to main, in a job of its own: it doesn't set the commit
+  # status until its runs have proven steady. The image carries the
+  # browsers @playwright/test (pinned to the same version) expects, and
+  # their system libraries.
+  max_in_flight: 1
+  plan:
+  - get: repo
+    trigger: true
+    tags: [cloud]
+  - task: browsers
+    tags: [cloud]
+    config:
+      platform: linux
+      image_resource:
+        type: registry-image
+        source: {repository: mcr.microsoft.com/playwright, tag: v1.63.0-noble}
+        version: {digest: "sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27"}
+      inputs: [{name: repo}]
+      caches: [{path: cache}]
+      run:
+        path: bash
+        dir: repo
+        args:
+        - -euc
+        - |
+          export npm_config_cache=$PWD/../cache/npm
+          npm ci --no-audit --no-fund
+          npm run -s test:browser
+
 # A tag puts the package on GitHub's npm registry and its npm pack tarball on
 # the tag's GitHub release, the same bytes in both. The build holds no token;
 # the tasks that hold one run no code from the repository.

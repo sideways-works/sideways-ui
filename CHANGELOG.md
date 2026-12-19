@@ -1,5 +1,56 @@
 # Changelog
 
+## Unreleased
+
+Becomes 0.14.0.
+
+### Flow canvas
+
+- A new entry, `@sideways-works/sideways-ui/flow` (`dist/flow.js`, about
+  51 kB gzip, and a 19 kB layout chunk that loads on the first layout).
+  The main module doesn't change. Built on `@xyflow/system` for pan, zoom,
+  drag and links, and on `@dagrejs/dagre` for layout.
+- `piperun-flow`: a canvas of nodes the host draws (its children with
+  `data-id`) and links given as JSON (`edges`). Pan, pinch and wheel zoom,
+  fit, a start view, zoom controls, link labels, selection by click,
+  Shift or Control click and Shift and a drag, dragging and moving by
+  keys. Every edit is an event with a plain JSON detail
+  (`piperun-flow-select`, `-move`, `-connect`, `-delete`, `-layout`,
+  `-open`, `-viewport`, `-change`); `move` and `layout` can be cancelled.
+  `refuse(link)` says why a link can't be made. Positions are logical, so
+  a right-to-left page mirrors the flow. `top-inset` keeps room for a
+  toolbar over the canvas; `fitView({ minZoom })`; `reveal(id, { zoom })`
+  centres a node at a zoom. Pan and zoom don't animate for a reader who
+  asks for reduced motion.
+- `piperun-flow-handle`: a node's port. A press within 44 px of it on a
+  touch screen (24 px with a mouse), at any zoom, starts a link; a press
+  on a card is the card's.
+- `piperun-flow-list`: the flow as a tree, for keyboards and screen
+  readers. Every edit works from the keyboard, linking to a chosen input
+  included.
+- `piperun-flow-panel`: docked on a wide screen, a sheet from the bottom
+  on a phone.
+- Not yet: a minimap, node resizing, animated and coloured links,
+  double-click zoom, badges in the list and re-placing an auto-placed node
+  after its size changes. Each comes in a pull request of its own.
+
+### For apps
+
+1. Pin 0.14.0.
+2. Load the canvas where it is drawn, before its first render, so React
+   sets `edges` and `refuse` as properties:
+   `await import("@sideways-works/sideways-ui/flow")` in a lazy route.
+3. Draw each node as a child of `<piperun-flow>` with `data-id` and, once
+   placed, `data-x` and `data-y`; put `<piperun-flow-handle>` elements in
+   it for its ports. Write positions back from `piperun-flow-move` and
+   `piperun-flow-layout`; apply `connect` and `delete` to your data.
+4. Read node sizes from `piperun-flow-change` if your own layout needs
+   them.
+5. Pass `labels` in the reader's language to the canvas (the list uses
+   them too): `flowLabels` lists every key with its English words.
+6. Show `<piperun-flow-list>` beside the canvas: keyboard editing works
+   through it.
+
 ## 0.13.1
 
 - The optional peer dependency on `@sideways-works/prx` is

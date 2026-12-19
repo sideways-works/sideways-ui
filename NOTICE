@@ -11,7 +11,10 @@ Grammars without a permissive licence, and Mermaid's ELK layout, are left
 out of the build. So are Graphviz and D2, both under the Eclipse Public
 License 2.0 (D2 through its ELK layout): an app that carries them draws
 their blocks with its own renderer. The markdown engines that run in
-workers (dist/assets/) are listed in dist/LICENSES.txt with the rest.
+workers (dist/assets/) are listed in dist/LICENSES.txt with the rest. The flow canvas (dist/flow.js and its layout chunk)
+bundles @xyflow/system (MIT), d3's zoom, drag and their parts (ISC; d3-ease
+BSD-3-Clause) and @dagrejs/dagre with its graphlib (MIT);
+dist/LICENSES.flow.txt carries each licence.
 
 The markdown editor (src/editor/) is built on CodeMirror 6 and Lezer,
 https://codemirror.net, Copyright (C) 2018-2021 by Marijn Haverbeke and

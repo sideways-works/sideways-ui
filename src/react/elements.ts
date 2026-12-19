@@ -4,6 +4,24 @@ import type { Line, ZoomEvent } from "../chart";
 import type { CloseEvent } from "../dialog";
 import type { Mode } from "../editor";
 import type { FileKind } from "../file-icon";
+import type {
+  FlowChangeEvent,
+  FlowConnectEvent,
+  FlowDeleteEvent,
+  FlowDirection,
+  FlowEdge,
+  FlowLabels,
+  FlowLayoutEvent,
+  FlowMoveEvent,
+  FlowOpenEvent,
+  FlowSelectEvent,
+  FlowSelection,
+  FlowViewportEvent,
+  PiperunFlow,
+  PiperunFlowHandle,
+  PiperunFlowList,
+  PiperunFlowPanel,
+} from "../flow/index";
 import type { IconName } from "../icons";
 import type {
   PiperunButton,
@@ -211,6 +229,58 @@ export type PiperunElements = {
     { status?: string; shape?: "chip" | "box"; label?: string }
   >;
   "piperun-table": PiperunProps<PiperunTable, { keys?: string; more?: string; less?: string }>;
+  "piperun-flow": PiperunProps<
+    PiperunFlow,
+    {
+      label?: string;
+      direction?: FlowDirection;
+      wheel?: "pan" | "zoom" | "page";
+      "min-zoom"?: number;
+      "max-zoom"?: number;
+      readonly?: boolean;
+      "no-controls"?: boolean;
+      "no-grid"?: boolean;
+      "start-key"?: string;
+      "top-inset"?: number;
+      edges?: FlowEdge[];
+      selection?: FlowSelection;
+      labels?: Partial<FlowLabels>;
+      refuse?: PiperunFlow["refuse"];
+      "onpiperun-flow-select"?: (e: FlowSelectEvent) => void;
+      "onpiperun-flow-move"?: (e: FlowMoveEvent) => void;
+      "onpiperun-flow-connect"?: (e: FlowConnectEvent) => void;
+      "onpiperun-flow-delete"?: (e: FlowDeleteEvent) => void;
+      "onpiperun-flow-layout"?: (e: FlowLayoutEvent) => void;
+      "onpiperun-flow-open"?: (e: FlowOpenEvent) => void;
+      "onpiperun-flow-viewport"?: (e: FlowViewportEvent) => void;
+      "onpiperun-flow-change"?: (e: FlowChangeEvent) => void;
+    }
+  >;
+  "piperun-flow-handle": PiperunProps<
+    PiperunFlowHandle,
+    {
+      type?: "source" | "target";
+      port?: string;
+      side?: "start" | "end" | "top" | "bottom";
+      label?: string;
+      disabled?: boolean;
+    }
+  >;
+  "piperun-flow-list": PiperunProps<
+    PiperunFlowList,
+    { for?: string; label?: string; flow?: PiperunFlow | null; labels?: Partial<FlowLabels> }
+  >;
+  "piperun-flow-panel": PiperunProps<
+    PiperunFlowPanel,
+    {
+      open?: boolean;
+      label?: string;
+      "close-label"?: string;
+      "no-close"?: boolean;
+      breakpoint?: number;
+      "onpiperun-close"?: (e: CustomEvent) => void;
+    }
+  >;
   "piperun-tabs": PiperunProps<
     PiperunTabs,
     { selected?: string; label?: string; "onpiperun-select"?: (e: SelectEvent) => void }

@@ -39,6 +39,11 @@
       "source": "./src/prx.ts",
       "default": "./dist/prx.js"
     },
+    "./flow": {
+      "types": "./dist/flow/index.d.ts",
+      "source": "./src/flow/index.ts",
+      "default": "./dist/flow.js"
+    },
     "./languages": {
       "types": "./dist/generated/languages.d.ts",
       "source": "./src/generated/languages.ts",
@@ -59,8 +64,9 @@
     "registry": "https://npm.pkg.github.com"
   },
   "scripts": {
-    "build": "vite build && vite build --mode react && vite build --mode prx && tsc -p tsconfig.build.json && tsc -p tsconfig.vite.json",
+    "build": "vite build && vite build --mode react && vite build --mode prx && vite build -c vite.flow.config.ts && tsc -p tsconfig.build.json && tsc -p tsconfig.vite.json",
     "test": "vitest run",
+    "test:browser": "playwright test",
     "showcase": "vite --open /examples/showcase/",
     "fonts": "node tools/fonts.ts && biome format --write fonts.css",
     "file-icons": "node tools/file-icons.ts && biome format --write src/generated",
@@ -77,11 +83,13 @@
     "@codemirror/language-data": "6.5.2",
     "@codemirror/state": "6.7.6",
     "@codemirror/view": "6.44.3",
+    "@dagrejs/dagre": "3.1.5",
     "@lezer/common": "1.5.7",
     "@lezer/highlight": "1.2.5",
     "@lezer/markdown": "1.8.3",
     "@plantuml/core": "1.2026.10",
     "@wooorm/starry-night": "3.11.0",
+    "@xyflow/system": "1.0.2",
     "abcjs": "6.7.3",
     "github-slugger": "2.0.0",
     "hast-util-from-html": "2.1.0",
@@ -144,6 +152,7 @@
     "@fontsource-variable/instrument-sans": "5.3.0",
     "@fontsource-variable/noto-sans-hebrew": "5.3.1",
     "@fontsource/martian-mono": "5.3.1",
+    "@playwright/test": "1.63.0",
     "@sideways-works/prx": "https://github.com/sideways-works/prx/releases/download/v0.4.0/sideways-works-prx-0.4.0.tgz",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",

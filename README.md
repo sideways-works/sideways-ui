@@ -636,6 +636,133 @@ direction, so Hebrew and English lines sit side by side.
 The editor itself (CodeMirror 6) is a chunk of its own that loads with
 the first editor on the page. Until it arrives, or if it can't load, the
 element is a plain textarea that keeps working.
+### Flow canvas
+
+`@sideways-works/sideways-ui/flow` is a canvas of nodes and the links
+between them, for editors such as a pipeline or workflow designer. It is
+an entry of its own (`dist/flow.js`, about 51 kB gzip, and a 19 kB layout
+chunk that loads on first layout), so a page that doesn't draw one loads
+none of it. It needs only the stylesheet's tokens. Load it before the
+first render of the elements, so React sets `edges` and `refuse` as
+properties rather than attributes; a lazy route or component that awaits
+the import does it:
+
+```ts
+await import("@sideways-works/sideways-ui/flow");
+```
+
+The host draws the nodes; the canvas owns the view, the selection and the
+positions while they change, and asks the host for every edit with an
+event whose detail is plain JSON.
+
+```html
+<piperun-flow id="flow" label="Release pipeline">
+  <article data-id="build" data-x="260" data-y="120" data-label="build"
+           data-description="job · 4 steps" class="card">
+    <h3>build</h3>
+    <piperun-flow-handle type="target"></piperun-flow-handle>
+    <piperun-flow-handle type="source"></piperun-flow-handle>
+  </article>
+</piperun-flow>
+<piperun-flow-list for="flow"></piperun-flow-list>
+<piperun-flow-panel label="build" close-label="Close">…</piperun-flow-panel>
+```
+
+| Element | What it is |
+| --- | --- |
+| `piperun-flow` | the canvas: pan, zoom, pinch, fit, a start view, zoom controls, links with labels, selection (click, Shift or Control click, Shift and a drag for a box), dragging and keyboard moves |
+| `piperun-flow-handle` | a port inside a node: `type` (`source`, the default, or `target`), `port` (its id; none for the node's plain port), `side` (`start`, `end`, `top`, `bottom`), `label`, `disabled`. A press near it on the canvas starts a link: it answers in a square 44 px across on a touch screen (24 px with a mouse) at any zoom, reaching out from its node, the nearest port winning. A press on a card is always the card's, so even a 40 px node keeps its middle to drag |
+| `piperun-flow-list` | the flow as a tree for keyboards and screen readers, sharing the selection: `for` names the canvas, or set the `flow` property (kept when the list moves in the page) |
+| `piperun-flow-panel` | a panel for what is selected: docked where the host puts it on a wide screen, a modal sheet from the bottom on a touch screen or below `breakpoint` (768) |
+
+**Nodes** are the canvas's children with `data-id`. `data-x` and `data-y`
+place one (logical: x counts from the inline start, so a right-to-left
+page mirrors the flow); a node without them is placed by the layout and
+the canvas sends `piperun-flow-layout` with where. `data-label` names it
+(else `aria-label`, else its text), `data-description` describes it in
+the list, and `data-draggable`, `data-selectable`, `data-deletable` or
+`data-connectable` set to `"false"` turn those off. The canvas positions
+each node with inline `position`, `left`, `top` and `translate`, marks the
+selected ones with `data-selected` and the dragged ones with
+`data-dragging`; give the cards their own width. A press on a field,
+`.nodrag` or `[data-nodrag]` never drags. A child with `slot="overlay"`
+sits over the canvas, unmoved by pan and zoom.
+
+**Links** are the `edges` property: `{ id, source, target, sourcePort?,
+targetPort?, label?, look?: "solid" | "dashed", selectable?, deletable? }`.
+
+**Properties and methods**: `edges`, `nodes` (read only, `FlowNode[]`),
+`selection` (`{ nodes, edges }`; setting it sends nothing), `labels` (the
+words, English unless given), `refuse` (a function from a link to why it
+can't be made, or nothing; the canvas refuses the drop and shows the
+reason), `viewport`; `select()`, `moveBy(ids, dx, dy)`, `connect(link)`,
+`deleteSelection()`, `open(id)`, `layout({ all })` (dagre; `all` places
+every node anew, else only the unplaced ones, around the placed ones so
+nothing that was placed moves), `fitView({ nodes, padding, minZoom,
+maxZoom })`, `zoomIn()`, `zoomOut()`, `zoomTo(z)`, `setViewport(v)`,
+`startView()` and `reveal(id, { zoom })` (pans a node into view; given a
+zoom, centres it at that zoom). Pan and zoom animate for 200 ms, and not
+at all when the reader asks for reduced motion, whatever `duration` says.
+
+**Attributes**: `label`, `direction` (`row`, the default, or `column`),
+`wheel` (`pan`, the default; `zoom`; or `page`, where the wheel scrolls
+the page and Control or Command with it zooms; a pinch always zooms),
+`min-zoom` (0.2), `max-zoom` (2), `readonly`, `no-controls`, `no-grid`,
+`start-key` (a new value shows the next flow from its start view),
+`top-inset` (pixels at the top that the start view, `fitView` and
+`reveal` keep clear, for a toolbar the host lays over the canvas).
+
+**Events**, all `piperun-flow-*`, bubbling and composed:
+
+| Event | Detail | When |
+| --- | --- | --- |
+| `select` | `{ nodes, edges }` | the reader changed the selection |
+| `move` | `{ nodes: [{ id, x, y }] }` | nodes were dragged or moved by keys; cancel it to put them back |
+| `connect` | `{ source, target, sourcePort, targetPort }` | a link was drawn; the host adds it to `edges` |
+| `delete` | `{ nodes, edges }` | Delete was pressed; the host removes them |
+| `layout` | `{ nodes: [{ id, x, y }], all }` | the layout placed nodes; cancel a tidy to put them back |
+| `open` | `{ id }` | a double click or Enter on a node |
+| `viewport` | `{ x, y, zoom }` | a pan or zoom ended |
+| `change` | `{ nodes: [{ id, width, height }] }` | the canvas drew again: nodes, their sizes, links, words or a selection set from code may have changed. The sizes are unscaled by the zoom; a host that lays nodes out itself reads them here |
+
+The canvas keeps a node where the reader put it until the host writes a
+new `data-x` or `data-y`, so a host that stores positions writes them back
+from `move` and `layout`, and one that doesn't still works.
+
+**Keyboard**: on the focused canvas the arrow keys move the selected nodes
+(Shift for bigger steps) or pan, `+`, `-` and `0` zoom, Control+A selects
+all, Delete asks to delete, Enter opens, Escape clears. In the list the
+arrow keys move and select, Control and the arrows move without
+selecting, Space adds or removes, Right and Left open and close a node's
+links, Alt and the arrows move the selected nodes, L starts a link (move
+to the target and press Enter, or Escape; a node with several inputs
+lists them, and Enter on one ends the link there), Delete asks to delete
+and Enter opens. Keyboard editing works through the list, so a page with a
+canvas shows the list too.
+
+**Words**: hand `labels` to the canvas in the page's language; the list
+uses the canvas's unless given its own. `canvas`, `canvasHelp`,
+`controls`, `zoomIn`, `zoomOut`, `fit` (the Fit button's word and name),
+`fitLabel` (its title), `fitSelection`, `zoomReset` (`{zoom}`; starts
+with the zoom the button shows), `moved` (`{name}`, `{x}`, `{y}`),
+`movedMany` (`{count}`), `close`, `list`, `listHelp`, `linkTo`
+(`{target}`), `linkPort` (`{port}`), `linkInput` (`{port}`), `linking`
+(`{name}`), `linkChoose` (`{name}`), `linked` (`{source}`, `{target}`),
+`linkStopped`, `empty`. The panel's X is named by
+`close-label`.
+
+`layout()` is also exported for use without a canvas.
+
+**Planned**, each in a pull request of its own:
+
+- a minimap that pans and zooms the canvas;
+- resizing a node, with its width and height in the API and the move
+  events, and no 20rem cap on a resized node;
+- animated links, and a colour for each link;
+- double-click to zoom, as an option;
+- a badge in the list's rows;
+- placing an auto-placed node again when its size changes after it was
+  placed (fonts or images loading).
 
 ### React
 
