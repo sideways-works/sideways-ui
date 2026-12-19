@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Forms submitted by piperun-button</title>
+    <link rel="stylesheet" href="/tokens.css">
+    <link rel="stylesheet" href="/status.css">
+    <link rel="stylesheet" href="./showcase.css">
+    <script type="module" src="./forms.ts"></script>
+  </head>
+  <body>
+    <header class="bar">
+      <h1>Forms</h1>
+      <a href="./">Showcase</a>
+    </header>
+
+    <main>
+      <section>
+        <h2>Two fields</h2>
+        <form class="stack" id="two">
+          <label class="label" for="two-name">Name</label>
+          <input id="two-name" name="name" value="ci">
+          <label class="label" for="two-mail">Email</label>
+          <input id="two-mail" name="mail" type="email">
+          <piperun-button type="submit" variant="primary">Save</piperun-button>
+        </form>
+      </section>
+
+      <section>
+        <h2>One field</h2>
+        <form class="stack" id="one">
+          <label class="label" for="one-name">Name</label>
+          <input id="one-name" name="name">
+          <piperun-button type="submit" variant="primary">Save</piperun-button>
+        </form>
+      </section>
+
+      <section>
+        <h2>A native submit button too</h2>
+        <form class="stack" id="native">
+          <label class="label" for="native-name">Name</label>
+          <input id="native-name" name="name">
+          <label class="label" for="native-mail">Email</label>
+          <input id="native-mail" name="mail" type="email">
+          <piperun-button type="submit" variant="primary">Save</piperun-button>
+          <button type="submit" id="native-button">Save natively</button>
+        </form>
+      </section>
+
+      <section>
+        <h2>Text, an editor and a search</h2>
+        <form class="stack" id="notes">
+          <label class="label" for="notes-title">Title</label>
+          <input id="notes-title" name="title" value="Notes">
+          <label class="label" for="notes-text">Text</label>
+          <textarea id="notes-text" name="text"></textarea>
+          <label class="label" for="notes-body">Body</label>
+          <piperun-editor id="notes-body" name="body"></piperun-editor>
+          <piperun-search id="notes-search" name="q" label="Filter"></piperun-search>
+          <piperun-button type="submit" variant="primary">Save</piperun-button>
+        </form>
+      </section>
+
+      <section>
+        <h2>A required field</h2>
+        <form class="stack" id="required">
+          <label class="label" for="required-name">Name</label>
+          <input id="required-name" name="name" required>
+          <label class="label" for="required-mail">Email</label>
+          <input id="required-mail" name="mail" type="email">
+          <piperun-button type="submit" variant="primary">Save</piperun-button>
+        </form>
+      </section>
+
+      <section>
+        <h2>A busy submit</h2>
+        <form class="stack" id="held">
+          <label class="label" for="held-name">Name</label>
+          <input id="held-name" name="name">
+          <label class="label" for="held-mail">Email</label>
+          <input id="held-mail" name="mail" type="email">
+          <piperun-button type="submit" variant="primary" busy>Save</piperun-button>
+        </form>
+      </section>
+
+      <section id="framed">
+        <h2>In a frame sandboxed without allow-forms</h2>
+        <iframe title="The same forms in a sandboxed frame" sandbox="allow-scripts allow-same-origin"></iframe>
+      </section>
+    </main>
+  </body>
+</html>

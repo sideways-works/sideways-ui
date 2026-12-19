@@ -141,3 +141,27 @@ export function h<K extends keyof HTMLElementTagNameMap>(
   el.append(...children);
   return el;
 }
+
+// submit submits a form as requestSubmit does. A frame sandboxed without
+// allow-forms, as a plugin's frame is, drops the submission in Chromium and
+// Firefox before the submit event, so the page's own submit handlers never
+// run. When the browser neither sent the event nor found a field invalid,
+// the form is checked here and the event sent by hand; its submitter is
+// null, as requestSubmit's is for a custom element.
+export function submit(form: HTMLFormElement): void {
+  if (!form.isConnected) return;
+  const root = form.getRootNode();
+  let handled = false;
+  const seen = () => {
+    handled = true;
+  };
+  for (const type of ["submit", "invalid"]) root.addEventListener(type, seen, { capture: true });
+  try {
+    form.requestSubmit();
+  } finally {
+    for (const type of ["submit", "invalid"])
+      root.removeEventListener(type, seen, { capture: true });
+  }
+  if (handled || (!form.noValidate && !form.reportValidity())) return;
+  form.dispatchEvent(new SubmitEvent("submit", { bubbles: true, cancelable: true }));
+}
