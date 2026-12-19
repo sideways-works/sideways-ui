@@ -248,6 +248,7 @@ export class PiperunFlow extends HTMLElement {
   #toastTimer = 0;
   #rtl = false;
   #lastLang = "";
+  #width = 0;
   // The page's direction and language live on the root element.
   #page = new MutationObserver(() => this.#schedule());
 
@@ -368,6 +369,7 @@ export class PiperunFlow extends HTMLElement {
     this.#resize ??=
       typeof ResizeObserver === "function"
         ? new ResizeObserver((entries) => {
+            if (entries.some((e) => e.target === this.#viewport)) this.#resized();
             if (entries.some((e) => e.target !== this.#viewport)) this.#schedule();
             else if (!this.#started) this.#schedule();
           })
@@ -631,6 +633,17 @@ export class PiperunFlow extends HTMLElement {
   }
 
   // --- internals --------------------------------------------------------------
+
+  // resized keeps the inline start where it was when the canvas changes
+  // width: in a right-to-left page that start is the right edge.
+  #resized(): void {
+    const width = this.#viewport.clientWidth;
+    const was = this.#width;
+    this.#width = width;
+    if (!this.#rtl || !this.#started || !was || !width || was === width || !this.#panZoom) return;
+    const [x, y, zoom] = this.#transform;
+    void this.#panZoom.setViewport({ x: x + width - was, y, zoom });
+  }
 
   #minZoom(): number {
     const v = num(this.getAttribute("min-zoom"));
