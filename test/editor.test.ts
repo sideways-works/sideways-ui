@@ -208,6 +208,15 @@ describe("the markdown round trip", () => {
     expect(el.value).toBe(mixed);
   });
 
+  it("keeps a value's line breaks when it is set before the editor has loaded", async () => {
+    const el = document.createElement("piperun-editor") as Editor;
+    el.setAttribute("value", "a\r\nb\r\n");
+    document.body.append(el);
+    expect(el.value).toBe("a\r\nb\r\n");
+    await vi.waitFor(() => expect(el.shadowRoot?.querySelector(".cm-editor")).toBeTruthy());
+    expect(el.value).toBe("a\r\nb\r\n");
+  });
+
   it("keeps a byte order mark and a missing final newline", async () => {
     const doc = "\ufeff# Title\n\ntext";
     const el = await make({ value: doc });
@@ -283,6 +292,8 @@ describe("formatting commands", () => {
     expect(apply(toggleInline("strikethrough"), "«x»")).toBe("~~«x»~~");
     expect(apply(toggleInline("code"), "«a`b»")).toBe("`` «a`b» ``");
     expect(apply(toggleInline("bold"), "a | b")).toBe("a **|** b");
+    expect(apply(toggleInline("bold"), "a **|** b")).toBe("a | b");
+    expect(apply(toggleInline("italic"), "a _|_ b")).toBe("a | b");
   });
 
   it("sets headings and back to paragraphs", () => {

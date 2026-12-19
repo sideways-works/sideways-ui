@@ -143,6 +143,7 @@ export class PiperunEditor extends Base {
   #engine: Engine | null = null;
   #loading = false;
   #value: string | null = null;
+  #raw = "";
   #dirty = false;
   #formDisabled = false;
   #mode: Mode | null = null;
@@ -193,7 +194,7 @@ export class PiperunEditor extends Base {
     });
     this.#textarea.addEventListener("input", (e) => {
       e.stopPropagation();
-      this.#changed(this.#textarea.value);
+      this.#changed(this.#typed());
     });
     this.addEventListener("focusin", () => {
       this.#focusValue ??= this.value;
@@ -211,7 +212,7 @@ export class PiperunEditor extends Base {
   // value is the markdown.
   get value(): string {
     if (this.#engine) return this.#engine.value();
-    if (this.#textarea.isConnected && this.#loading) return this.#textarea.value;
+    if (this.#textarea.isConnected && this.#loading) return this.#typed();
     return this.#value ?? this.getAttribute("value") ?? "";
   }
   set value(v: string) {
@@ -219,7 +220,7 @@ export class PiperunEditor extends Base {
     this.#dirty = true;
     this.#value = text;
     if (this.#engine) this.#engine.setValue(text);
-    else this.#textarea.value = text;
+    else this.#fill(text);
     this.#formValue();
   }
 
@@ -394,7 +395,7 @@ export class PiperunEditor extends Base {
     this.#value = null;
     const v = this.defaultValue;
     if (this.#engine) this.#engine.reset(v);
-    else this.#textarea.value = v;
+    else this.#fill(v);
     this.#focusValue = null;
     this.#formValue();
   }
@@ -410,7 +411,7 @@ export class PiperunEditor extends Base {
 
   override connectedCallback(): void {
     if (!this.#engine && !this.#loading) {
-      this.#textarea.value = this.value;
+      this.#fill(this.value);
       this.#load();
     }
     this.#editable();
@@ -444,7 +445,7 @@ export class PiperunEditor extends Base {
       case "value":
         if (!this.#dirty) {
           if (this.#engine) this.#engine.reset(value ?? "");
-          else this.#textarea.value = value ?? "";
+          else this.#fill(value ?? "");
           this.#formValue();
         }
         return;
@@ -490,7 +491,7 @@ export class PiperunEditor extends Base {
       .then(({ Engine }) => {
         this.#loading = false;
         if (!this.isConnected || this.#engine) return;
-        const text = this.#textarea.value;
+        const text = this.#typed();
         const focused = this.root.activeElement === this.#textarea;
         const selection = focused
           ? { anchor: this.#textarea.selectionStart, head: this.#textarea.selectionEnd }
@@ -522,6 +523,18 @@ export class PiperunEditor extends Base {
         // the textarea stays: the markdown can still be written
         this.#loading = false;
       });
+  }
+
+  // fill puts text in the stand-in textarea, which turns every line break
+  // into \n; typed gives it back as given while the reader hasn't changed it.
+  #fill(text: string): void {
+    this.#raw = text;
+    this.#textarea.value = text;
+  }
+
+  #typed(): string {
+    const t = this.#textarea.value;
+    return t === this.#raw.replace(/\r\n?/g, "\n") ? this.#raw : t;
   }
 
   #preview(el: HTMLElement): void {

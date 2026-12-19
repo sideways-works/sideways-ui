@@ -63,6 +63,17 @@ export const toggleInline =
           return { changes, range: range.map(changes) };
         }
       }
+      // an empty pair of marks around the cursor goes away again
+      if (range.empty) {
+        const marks = kind === "italic" ? ["_", "*"] : [spec.mark];
+        for (const m of marks) {
+          const at = range.from;
+          if (state.sliceDoc(at - m.length, at) === m && state.sliceDoc(at, at + m.length) === m) {
+            const changes = state.changes({ from: at - m.length, to: at + m.length });
+            return { changes, range: EditorSelection.cursor(at - m.length) };
+          }
+        }
+      }
       let { from, to } = range;
       // marks hug the words: spaces at the ends of a selection stay outside
       while (from < to && /\s/.test(state.sliceDoc(from, from + 1))) from++;

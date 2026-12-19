@@ -106,6 +106,7 @@ export class TableWidget extends WidgetType {
       if (t === "historyUndo" || t === "historyRedo") {
         e.preventDefault();
         (t === "historyUndo" ? undo : redo)(view);
+        if (!wrap.isConnected) view.focus();
       } else if (t === "insertParagraph" || t === "insertLineBreak") {
         e.preventDefault();
       }
@@ -294,6 +295,15 @@ function keydown(view: EditorView, wrap: HTMLElement, e: KeyboardEvent): void {
   if (mod && !e.altKey && (e.key === "z" || e.key === "Z" || e.key === "y")) {
     done();
     (e.key === "y" || e.shiftKey ? redo : undo)(view);
+    // an undo can take the table away with the cell
+    if (!cell.isConnected) view.focus();
+    return;
+  }
+  // select all means the cell's text, not the document (Chromium would
+  // select the whole editor and the next key would replace it)
+  if (mod && !e.altKey && !e.shiftKey && (e.key === "a" || e.key === "A")) {
+    done();
+    focusCell(wrap, row, col, true);
     return;
   }
   switch (e.key) {
