@@ -438,7 +438,8 @@ that fit, in order, and puts the rest under More from the end. The
 current entry always keeps its place, and its room is kept for it until
 it comes. When even the current entry and More don't fit (a long
 account name, a narrow window), the bar folds into the burger until the
-window is wide enough again, so it is never squeezed. An entry that
+window is wide enough again, or what the bar holds changes (shorter words
+in another language, an entry fewer) and it fits; it is never squeezed. An entry that
 doesn't fit stays where the page put it, lifted out of the row unseen, and
 More shows a row for it, named by its `data-label` (else its text) and its
 `data-note`. A plain click on that row clicks the entry itself, so the
