@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>piperun-editor on messy data</title>
+    <link rel="stylesheet" href="/tokens.css">
+    <link rel="stylesheet" href="/status.css">
+    <link rel="stylesheet" href="./showcase.css">
+    <script type="module" src="./editor.ts"></script>
+  </head>
+  <body>
+    <header class="bar">
+      <h1>piperun-editor</h1>
+      <a href="./">Showcase</a>
+      <form class="switches" aria-label="View">
+        <piperun-select name="theme" aria-label="Theme" look="button">
+          <option value="light" data-icon="sun">Light</option>
+          <option value="dark" data-icon="moon">Dark</option>
+        </piperun-select>
+        <piperun-select name="dir" aria-label="Direction" look="button">
+          <option value="ltr">Left to right</option>
+          <option value="rtl">Right to left</option>
+        </piperun-select>
+        <piperun-select name="text" aria-label="Text size" look="button">
+          <option value="100">100%</option>
+          <option value="200">200%</option>
+        </piperun-select>
+      </form>
+    </header>
+
+    <main>
+      <section>
+        <h2>An issue description</h2>
+        <form class="stack" id="form">
+          <label class="label" for="body">Description</label>
+          <piperun-editor id="body" name="body" required mode-key="showcase"
+            placeholder="Describe the issue. Type / for blocks, @ for people, # for issues."></piperun-editor>
+          <div class="controls">
+            <button type="submit">Submit</button>
+            <button type="reset">Reset</button>
+          </div>
+          <output id="sent" class="mono"></output>
+        </form>
+      </section>
+
+      <section lang="he" dir="rtl">
+        <h2>תגובה בעברית</h2>
+        <label class="label" for="he">תגובה</label>
+        <piperun-editor id="he" name="he"></piperun-editor>
+      </section>
+
+      <section lang="ja">
+        <h2>日本語のコメント</h2>
+        <label class="label" for="ja">コメント</label>
+        <piperun-editor id="ja" name="ja"></piperun-editor>
+      </section>
+
+      <section>
+        <h2>Read only and disabled</h2>
+        <piperun-editor label="Read only" readonly value="**Read only.** The page shows, nothing changes."></piperun-editor>
+        <piperun-editor label="Disabled" disabled value="_Disabled._"></piperun-editor>
+      </section>
+    </main>
+  </body>
+</html>

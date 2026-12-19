@@ -13,6 +13,10 @@ License 2.0 (D2 through its ELK layout): an app that carries them draws
 their blocks with its own renderer. The markdown engines that run in
 workers (dist/assets/) are listed in dist/LICENSES.txt with the rest.
 
+The markdown editor (src/editor/) is built on CodeMirror 6 and Lezer,
+https://codemirror.net, Copyright (C) 2018-2021 by Marijn Haverbeke and
+others, MIT licence; dist/LICENSES.txt carries their texts with the rest.
+
 The file icons (src/generated/file-glyphs.ts, written by
 tools/file-icons.ts) draw on these sources:
 

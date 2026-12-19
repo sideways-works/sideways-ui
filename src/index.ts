@@ -4,6 +4,7 @@ import { PiperunButton } from "./button";
 import { PiperunChart } from "./chart";
 import { PiperunDialog } from "./dialog";
 import { PiperunDisclosure } from "./disclosure";
+import { PiperunEditor } from "./editor";
 import { PiperunEmpty } from "./empty";
 import { PiperunField } from "./field";
 import { PiperunFileIcon } from "./file-icon";
@@ -24,6 +25,17 @@ export type { ButtonVariant } from "./button";
 export type { Line, ZoomEvent } from "./chart";
 export { copyText } from "./clipboard";
 export type { CloseEvent } from "./dialog";
+export {
+  type Command as EditorCommand,
+  type EditorLabels,
+  editorLabels,
+  type Format as EditorFormat,
+  type Mode as EditorMode,
+  type Provider as EditorProvider,
+  type Providers as EditorProviders,
+  type Suggestion as EditorSuggestion,
+  type Upload as EditorUpload,
+} from "./editor";
 export { type FileIcon, type FileKind, fileIcon } from "./file-icon";
 export { flips, type IconName, iconAliases, iconNames } from "./icons";
 export { type Look, look, statuses, succeeded } from "./looks";
@@ -53,6 +65,7 @@ export {
   PiperunChart,
   PiperunDialog,
   PiperunDisclosure,
+  PiperunEditor,
   PiperunEmpty,
   PiperunField,
   PiperunFileIcon,
@@ -93,6 +106,7 @@ export const elements = {
   "piperun-chart": PiperunChart,
   "piperun-dialog": PiperunDialog,
   "piperun-disclosure": PiperunDisclosure,
+  "piperun-editor": PiperunEditor,
   "piperun-empty": PiperunEmpty,
   "piperun-field": PiperunField,
   "piperun-file-icon": PiperunFileIcon,
@@ -116,6 +130,7 @@ declare global {
     "piperun-chart": PiperunChart;
     "piperun-dialog": PiperunDialog;
     "piperun-disclosure": PiperunDisclosure;
+    "piperun-editor": PiperunEditor;
     "piperun-empty": PiperunEmpty;
     "piperun-field": PiperunField;
     "piperun-file-icon": PiperunFileIcon;
