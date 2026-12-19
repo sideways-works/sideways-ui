@@ -66,7 +66,17 @@ const submitsOnEnter = new Set([
   "datetime-local",
 ]);
 
-type FormButton = HTMLElement & { form?: HTMLFormElement | null; busy?: boolean };
+type FormButton = HTMLElement & { busy?: boolean };
+
+// formOf is a button's form: the one its form attribute names in its tree,
+// else the one around it. A property would do, but React 19 sets a form
+// attribute as a property when the element has one, which a getter refuses.
+function formOf(b: Element): HTMLFormElement | null {
+  const id = b.getAttribute("form");
+  if (id === null) return b.closest("form");
+  const named = (b.getRootNode() as Document | ShadowRoot).getElementById(id);
+  return named?.localName === "form" ? (named as HTMLFormElement) : null;
+}
 
 // A browser submits a form on Enter in one of its fields through the form's
 // default button, which is only ever a native submit button. With a
@@ -98,7 +108,7 @@ function implicitSubmit(e: KeyboardEvent): void {
   }
   const root = form.getRootNode() as Document | ShadowRoot;
   const button = [...root.querySelectorAll<FormButton>('piperun-button[type="submit"]')].find(
-    (b) => (b.form ?? b.closest("form")) === form,
+    (b) => formOf(b) === form,
   );
   if (!button) return;
   // Taken even when it doesn't submit: a disabled default button holds Enter
@@ -173,7 +183,7 @@ export class PiperunButton extends Base {
     // requestSubmit takes only a native submit button as the submitter, so
     // the submit event's submitter is null.
     this.#button.addEventListener("click", () => {
-      const form = this.form;
+      const form = this.#internals?.form ?? formOf(this);
       if (!form || this.disabled || this.busy) return;
       if (this.type === "submit") submit(form);
       if (this.type === "reset") form.reset();
@@ -187,11 +197,6 @@ export class PiperunButton extends Base {
     if (listening.has(doc)) return;
     listening.add(doc);
     doc.addEventListener("keydown", implicitSubmit);
-  }
-
-  // form is the form the button submits or resets: its form attribute's, or the one around it.
-  get form(): HTMLFormElement | null {
-    return this.#internals?.form ?? this.closest("form");
   }
 
   get disabled(): boolean {

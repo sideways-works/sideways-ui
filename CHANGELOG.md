@@ -20,7 +20,8 @@
   the submit event themselves when the browser didn't.
 - The submit event's `submitter` stays null: `requestSubmit` takes only a
   native submit button.
-- `piperun-button` has a `form` property, the form it submits or resets.
+- JSX takes `form` on `piperun-button`, the id of the form it submits or
+  resets from outside it.
 - Nothing to change in apps. A page that worked around it with a hidden
   native submit button can drop it.
 
