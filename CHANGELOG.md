@@ -9,8 +9,9 @@
   account. From its `breakpoint` (900 unless set) the bar shows the
   entries that fit and puts the rest under More from the end, keeping the
   current one; when even that doesn't fit it folds into the burger rather
-  than squeeze, and unfolds when the window widens or its words shorten. Under More a plain click on an entry's row clicks the
-  entry, so the app's router takes it. The phone menu has 48px rows with
+  than squeeze, and unfolds when the window widens or its words shorten.
+  Under More a plain click on an entry's row clicks the entry, so the
+  app's router takes it. The phone menu has 48px rows with
   20px icons, the current one marked in the gutter, and New as a row
   that opens its choices as buttons, or as a list when the words don't
   fit. It sticks to the top (`sticky="wide"` only while unfolded, or
