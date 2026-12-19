@@ -6,6 +6,8 @@ import {
   fileIcon,
   iconAliases,
   iconNames,
+  type PiperunMenuSheet,
+  type PiperunMenuToggle,
   PiperunTable,
   tokens,
 } from "../src/index";
@@ -1487,6 +1489,46 @@ describe("piperun-menu-sheet", () => {
     await new Promise((r) => setTimeout(r, 700));
     expect(bare.sheet.open).toBe(true);
     expect(document.activeElement).toBe(bare.toggle);
+  });
+
+  it("works inside a shadow root, through the slots handed on to it", async () => {
+    document.body.innerHTML = `<div id="host">
+        <a slot="rows" href="#home">Home</a>
+        <a slot="rows" href="#repos">Repositories</a>
+        <div slot="who"><button>Sign out</button></div>
+      </div>`;
+    const host = document.getElementById("host") as HTMLElement;
+    const root = host.attachShadow({ mode: "open" });
+    root.innerHTML = `<header><piperun-menu-toggle for="m" label="Menu"></piperun-menu-toggle></header>
+      <piperun-menu-sheet id="m" label="Menu" breakpoint="4000">
+        <slot name="rows" slot="places"></slot>
+        <div slot="places"><button id="own">New</button></div>
+        <slot name="who" slot="account"></slot>
+      </piperun-menu-sheet>`;
+    const toggle = root.querySelector("piperun-menu-toggle") as PiperunMenuToggle;
+    const sheet = root.querySelector("piperun-menu-sheet") as PiperunMenuSheet;
+    expect(toggle.sheet).toBe(sheet);
+    expect(sheet.toggles).toEqual([toggle]);
+    toggle.click();
+    expect(sheet.open).toBe(true);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    await frames();
+    expect(document.activeElement?.textContent).toBe("Home");
+    key("Tab");
+    expect(document.activeElement?.textContent).toBe("Repositories");
+    key("Tab");
+    expect(root.activeElement?.id).toBe("own");
+    root.activeElement?.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Tab", bubbles: true, composed: true, cancelable: true }),
+    );
+    expect(document.activeElement?.textContent).toBe("Sign out");
+    key("Tab");
+    expect(root.activeElement).toBe(toggle);
+    toggle.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true, composed: true }),
+    );
+    expect(sheet.open).toBe(false);
+    expect(root.activeElement).toBe(toggle);
   });
 
   it("stays out of the way above its breakpoint", () => {

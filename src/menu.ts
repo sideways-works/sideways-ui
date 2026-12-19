@@ -22,6 +22,38 @@ const nextFrame = (f: () => void): void => {
   setTimeout(once, 50);
 };
 
+// treeOf is the document or shadow root el is in, where its partner is
+// found by id: a shell can hold a toggle and its sheet in its own shadow root.
+const treeOf = (el: Element): Document | ShadowRoot => {
+  const root = el.getRootNode();
+  return root instanceof ShadowRoot ? root : document;
+};
+
+// deepActive is the focused element, looked for inside shadow roots too.
+const deepActive = (): Element | null => {
+  let el = document.activeElement;
+  while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+  return el;
+};
+
+// slotted is what a slot shows: the elements given to it, and through a
+// slot given to it, the elements given to that one.
+const slotted = (slot: HTMLSlotElement | null): Element[] =>
+  slot?.assignedElements({ flatten: true }) ?? [];
+
+// focusablesIn is what el holds that takes the focus, in order, through
+// the slots it holds as well.
+const focusablesIn = (el: Element): HTMLElement[] => {
+  const found: HTMLElement[] = [];
+  if (el instanceof HTMLElement && el.matches(focusable)) found.push(el);
+  for (const n of el.querySelectorAll<HTMLElement>(`${focusable}, slot`)) {
+    if (n instanceof HTMLSlotElement) {
+      for (const s of slotted(n)) found.push(...focusablesIn(s));
+    } else found.push(n);
+  }
+  return found;
+};
+
 const breakpointOf = (el: Element | null): number => {
   const v = Number(el?.getAttribute("breakpoint") ?? Number.NaN);
   return Number.isFinite(v) && v > 0 ? v : 768;
@@ -121,7 +153,7 @@ export class PiperunMenuSheet extends Base {
   // toggles are the piperun-menu-toggles that name this sheet.
   get toggles(): PiperunMenuToggle[] {
     if (!this.id) return [];
-    return [...document.querySelectorAll("piperun-menu-toggle")].filter(
+    return [...treeOf(this).querySelectorAll("piperun-menu-toggle")].filter(
       (t): t is PiperunMenuToggle =>
         t instanceof PiperunMenuToggle && t.getAttribute("for") === this.id,
     );
@@ -156,8 +188,7 @@ export class PiperunMenuSheet extends Base {
 
   #parts(): void {
     const filled = (name: string) =>
-      (this.root.querySelector<HTMLSlotElement>(`slot[name="${name}"]`)?.assignedElements()
-        .length ?? 0) > 0;
+      slotted(this.root.querySelector<HTMLSlotElement>(`slot[name="${name}"]`)).length > 0;
     this.#primary.hidden = !filled("primary");
     this.#account.hidden = !filled("account");
   }
@@ -174,10 +205,7 @@ export class PiperunMenuSheet extends Base {
     const found: HTMLElement[] = [];
     for (const name of slots) {
       const slot = this.root.querySelector<HTMLSlotElement>(`slot[name="${name}"]`);
-      for (const el of slot?.assignedElements() ?? []) {
-        if (el instanceof HTMLElement && el.matches(focusable)) found.push(el);
-        found.push(...el.querySelectorAll<HTMLElement>(focusable));
-      }
+      for (const el of slotted(slot)) found.push(...focusablesIn(el));
     }
     return found.filter((el) => !el.closest("[hidden], [inert]") && el.getClientRects().length > 0);
   }
@@ -192,9 +220,10 @@ export class PiperunMenuSheet extends Base {
     this.#changed = false;
     const pick = () => {
       if (opening !== this.#opening || !this.#was || !this.isConnected) return;
-      if (this.contains(document.activeElement)) return;
       this.#parts();
       const inside = this.#inside();
+      const active = deepActive();
+      if (active && (this.contains(active) || inside.includes(active as HTMLElement))) return;
       if ((this.#changed || inside.length === 0) && Date.now() < until) {
         this.#changed = false;
         nextFrame(pick);
@@ -216,7 +245,7 @@ export class PiperunMenuSheet extends Base {
     if (list.length === 0) return;
     // Tab is always the sheet's while open: the page's order would leave it.
     e.preventDefault();
-    const at = list.indexOf(document.activeElement as HTMLElement);
+    const at = list.indexOf(deepActive() as HTMLElement);
     const to = at < 0 ? 0 : (at + (e.shiftKey ? -1 : 1) + list.length) % list.length;
     list[to]?.focus();
   };
@@ -318,7 +347,7 @@ export class PiperunMenuToggle extends Base {
 
   get sheet(): PiperunMenuSheet | null {
     const id = this.getAttribute("for");
-    const el = id ? document.getElementById(id) : null;
+    const el = id ? treeOf(this).getElementById(id) : null;
     return el instanceof PiperunMenuSheet ? el : null;
   }
 

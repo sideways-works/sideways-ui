@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- `piperun-menu-toggle` and `piperun-menu-sheet` find each other inside
+  a shadow root as well as in the page, so an element can hold both in
+  its own shadow root. The sheet takes its first focus and moves Tab
+  through what slots hand on to it, and through the shadow root its
+  toggle is in.
+
 ## 0.14.2
 
 - New icons: `heart` and `heart-filled` (reactions), `scale` (a
