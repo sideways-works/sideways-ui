@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.13.1
+
+- The optional peer dependency on `@sideways-works/prx` is
+  `^0.3.0 || ^0.4.0`, so an app on prx 0.4 installs without npm looking
+  for 0.3. `initPrx`, `initPrxFrame` and `piperun-plugin-frame` work the
+  same with both; the tests and the build run against the tarball on
+  prx's v0.4.0 release.
+- Nothing to change in apps. An app that moves to prx 0.4 follows prx's
+  own changelog (its `PageClient` takes a `transport`; why a page ended is
+  in `state.ended?.code`).
+
 ## 0.13.0
 
 ### Markdown editor
