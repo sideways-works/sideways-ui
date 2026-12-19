@@ -495,11 +495,12 @@ An app that imports the built module needs nothing more.
 between them, for editors such as a pipeline or workflow designer. It is
 an entry of its own (`dist/flow.js`, about 49 kB gzip, and a 19 kB layout
 chunk that loads on first layout), so a page that doesn't draw one loads
-none of it. Load the main module first, then the canvas, before the first
-render of the elements, so React sets `edges` as a property:
+none of it. It needs only the stylesheet's tokens. Load it before the
+first render of the elements, so React sets `edges` and `refuse` as
+properties rather than attributes; a lazy route or component that awaits
+the import does it:
 
 ```ts
-import "@sideways-works/sideways-ui";
 await import("@sideways-works/sideways-ui/flow");
 ```
 
