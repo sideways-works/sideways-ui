@@ -1,25 +1,9 @@
 import { copyText } from "../clipboard";
+import type { BlockOptions } from "./blocks/index";
 import { idPrefix } from "./ids";
+import type { AllLabels } from "./labels";
 
-export type Labels = {
-  copy: string;
-  copied: string;
-  note: string;
-  tip: string;
-  important: string;
-  warning: string;
-  caution: string;
-};
-
-export const englishLabels: Labels = {
-  copy: "Copy",
-  copied: "Copied",
-  note: "Note",
-  tip: "Tip",
-  important: "Important",
-  warning: "Warning",
-  caution: "Caution",
-};
+export { englishLabels, type Labels } from "./labels";
 
 // target is the element a link to #name reaches: the document's
 // user-content-name, as on GitHub, or name itself.
@@ -62,17 +46,17 @@ export function scheme(root: ParentNode, dark: boolean): void {
 }
 
 // alerts names each alert in the page's language.
-function alerts(root: ParentNode, labels: Labels): void {
+function alerts(root: ParentNode, labels: AllLabels): void {
   for (const title of root.querySelectorAll(".markdown-alert-title")) {
     const kind = /markdown-alert-(\w+)/.exec(title.parentElement?.className ?? "")?.[1];
-    const word = kind && labels[kind as keyof Labels];
+    const word = kind && labels[kind as keyof AllLabels];
     const text = [...title.childNodes].find((n) => n.nodeType === Node.TEXT_NODE);
     if (word && text) text.textContent = word;
   }
 }
 
 // copyButtons gives every code block a button that copies its text.
-function copyButtons(root: ParentNode, labels: Labels): void {
+function copyButtons(root: ParentNode, labels: AllLabels): void {
   for (const pre of root.querySelectorAll("pre")) {
     if (pre.parentElement?.classList.contains("code")) continue;
     const box = document.createElement("div");
@@ -96,63 +80,28 @@ function copyButtons(root: ParentNode, labels: Labels): void {
   }
 }
 
-let diagrams = 0;
+export type Enhance = Omit<BlockOptions, "labels"> & { labels: AllLabels };
 
-// mermaid draws each mermaid block, loading mermaid only when one is
-// there; a block that doesn't draw stays as its code.
-async function mermaid(root: ParentNode, dark: boolean, font: string): Promise<void> {
-  const blocks = [...root.querySelectorAll("pre > code.language-mermaid")];
-  if (!blocks.length) return;
-  let m: typeof import("mermaid").default;
-  try {
-    m = (await import("mermaid")).default;
-  } catch {
-    return;
-  }
-  m.initialize({
-    startOnLoad: false,
-    securityLevel: "strict",
-    // mermaid draws with ELK unless told otherwise, which the build leaves out
-    layout: "dagre",
-    // labels as SVG text: a label's HTML is never markup
-    htmlLabels: false,
-    theme: dark ? "dark" : "default",
-    fontFamily: font,
-  });
-  for (const code of blocks) {
-    const pre = code.parentElement;
-    if (!pre) continue;
-    try {
-      const { svg } = await m.render(`piperun-mermaid-${++diagrams}`, code.textContent ?? "");
-      const figure = document.createElement("div");
-      figure.className = "mermaid";
-      figure.setAttribute("role", "img");
-      figure.innerHTML = svg;
-      // clicks off: a node's link becomes a group, placed where the link was
-      for (const a of figure.querySelectorAll("a")) {
-        const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
-        for (const at of [...a.attributes]) {
-          if (!/(^|:)href$|^target$/.test(at.name)) g.setAttribute(at.name, at.value);
-        }
-        g.append(...a.childNodes);
-        a.replaceWith(g);
-      }
-      const label = figure.querySelector("svg")?.getAttribute("aria-roledescription");
-      if (label) figure.setAttribute("aria-label", label);
-      pre.replaceWith(figure);
-    } catch (err) {
-      console.warn("piperun-markdown: a diagram stays as its code", err);
-    }
-  }
-}
+// hasDrawing is true when a block of the document may be drawn, so the
+// renderer loads the drawing code only for such a document.
+const hasDrawing = (root: ParentNode) => !!root.querySelector("pre > code[class*='language-']");
 
-export type Enhance = { labels: Labels; dark: boolean; font: string };
-
-// enhance adds what a rendered document does in the browser: diagrams,
+// enhance adds what a rendered document does in the browser: drawings,
 // copy buttons, alert names in the page's language and the theme's images.
 export async function enhance(root: ParentNode, o: Enhance): Promise<void> {
-  scheme(root, o.dark);
+  scheme(root, o.theme.dark);
   alerts(root, o.labels);
-  await mermaid(root, o.dark, o.font);
+  if (hasDrawing(root)) await (await import("./blocks/index")).drawBlocks(root, o);
+  const tables = [...root.querySelectorAll<HTMLElement>("figure.data")].filter(
+    (f) => !f.querySelector(":scope > .tools"),
+  );
+  if (tables.length) {
+    const { sourceSwitch } = await import("./blocks/figure");
+    for (const f of tables) {
+      const shown = f.querySelector<HTMLElement>(":scope > .table");
+      const source = f.querySelector<HTMLElement>(":scope > .source");
+      if (shown && source) sourceSwitch(f, shown, source, o.labels);
+    }
+  }
   copyButtons(root, o.labels);
 }

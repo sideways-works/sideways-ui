@@ -6,6 +6,7 @@ import type { Element, ElementContent, Root } from "hast";
 import { toString as text } from "hast-util-to-string";
 import { visit } from "unist-util-visit";
 import onig from "vscode-oniguruma/release/onig.wasm?url&no-inline";
+import { drawnLanguages } from "./blocks/kinds";
 
 // scopeOf is the grammar for a fence's language, as starry-night reads it:
 // a name, an extension, or a path ending in one.
@@ -69,7 +70,8 @@ export async function highlight(tree: Root): Promise<void> {
       .map(String)
       .find((k) => k.startsWith("language-"))
       ?.slice("language-".length);
-    const scope = lang && lang !== "mermaid" ? scopeOf(lang) : undefined;
+    const plain = !lang || drawnLanguages.has(lang.toLowerCase()) || /^(csv|tsv)$/i.test(lang);
+    const scope = plain ? undefined : scopeOf(lang);
     if (scope) blocks.push({ code: e, scope });
   });
   if (!blocks.length) return;

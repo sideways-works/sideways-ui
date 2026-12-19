@@ -1,5 +1,67 @@
 # Changelog
 
+## 0.12.1
+
+- `MarkdownLabels`: the 14 words added in 0.12.0 (`source`, `diagram`,
+  `chart`, `map`, `model`, `music`, `notDrawn`, `triangles`, `turn`,
+  `contents`, `footnotes`, `backToReference`, `lines`, `line`) are
+  optional again, so labels written for 0.11 still type-check. A word an
+  app doesn't give is said in English. Nothing to change in apps.
+
+## 0.12.0
+
+### Markdown: drawn blocks
+
+- Fenced `plantuml` (`puml`), `wavedrom`, `vega`, `vega-lite`, `nomnoml`,
+  `abc`, `bpmn`, `geojson`, `topojson` and ASCII `stl` blocks are drawn,
+  besides `mermaid`. Each kind's engine loads only when a block of it is on
+  the page. WaveDrom, Vega and Nomnoml run in a module worker of their own
+  whose network APIs throw, one block at a time, stopped after 15 seconds;
+  PlantUML, Mermaid, ABC, BPMN, maps and models draw on the page. Each kind
+  has a source size limit.
+- Every drawing is sanitized SVG in a shadow root of its own: SVG only, no
+  script, handlers, foreign HTML or animation, and no reference outside the
+  drawing but inline raster images. Mermaid's output now goes through it.
+- A drawing is named by its title and its kind and described by the words
+  it shows, has a Source switch that shows its code, and takes its colours
+  from the tokens; a change of theme draws it again. A block that doesn't
+  draw stays as its code, with a line saying so.
+- Maps draw their shapes on a plain ground and load no tiles, unless the
+  app gives `tiles`, a URL template for its own tile server.
+- `renderers` draws any other fence language with the app's function,
+  whose SVG is sanitized and themed the same way. Graphviz (`dot`) and D2
+  are drawn this way: both are EPL-2.0 (D2 through its ELK layout), which
+  the package does not carry. Without a renderer they stay highlighted code.
+- `csv` and `tsv` blocks are tables, first row as the head, number columns
+  aligned at the end, with a Source switch.
+
+### Markdown: text
+
+- `[[Page]]`, `[[Page|words]]`, `[[Page#Heading]]` and `[[#Heading]]`
+  are links: to `context.wiki` when set, else to `Page.md` beside the
+  document. `[[toc]]` alone in a paragraph is a table of contents.
+- `outline` lists the document's headings, for an app's own menu.
+- `context.items` links item keys such as `API-91`.
+- `snippets`: a permalink to lines of a file at a commit, alone in a
+  paragraph, shows those lines with line numbers, as on GitHub.
+- A code span that is only a colour gets a chip, as on GitHub.
+- `breaks` turns every line break into a break, as in comments.
+- New `labels`: `source`, `diagram`, `chart`, `map`, `model`, `music`,
+  `notDrawn`, `triangles`, `turn`, `contents`, `footnotes`,
+  `backToReference`, `lines`, `line`. The footnotes section and its back
+  links were English only.
+
+### For apps
+
+- Translate the new labels into the app's languages.
+- Allow `worker-src 'self'` in the page's CSP. The workers are files beside
+  the module in dist/assets/, so an app that copies dist/ to serve it (as
+  to plugin frames) copies them too.
+- A drawn kind's source is no longer highlighted.
+- `<piperun-markdown>` keeps its API (`source`, `context`, `signer`,
+  `labels`, `inline`); everything above is additive. It is also the
+  entry point for drawing a single block: give it the fence as `source`.
+
 ## 0.11.0
 
 ### Dialogs and sheets

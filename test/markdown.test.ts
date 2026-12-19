@@ -111,7 +111,8 @@ test("code is highlighted with GitHub's grammars, unknown languages stay plain",
   expect(out).toContain('<code class="language-go"><span class="pl-k">package</span>');
   expect(out).toMatch(/<code class="language-yaml">.*pl-ent/);
   expect(out).toContain('<code class="language-no-such-language">stays plain');
-  expect(out).toMatch(/<code class="language-geojson">.*pl-/);
+  // a drawn kind's source stays plain behind its drawing
+  expect(out).toContain('<code class="language-geojson">{"type"');
   expect(out).toContain('<code class="language-stl">');
 });
 
