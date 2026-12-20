@@ -108,3 +108,41 @@ test("the toolbar keeps its place while it floats above the keyboard", async ({ 
   expect(await at()).toBeCloseTo(before, 0);
   await expect(page.locator("#sent")).toHaveText("A short description");
 });
+
+for (const dir of ["ltr", "rtl"] as const) {
+  test(`a toolbar wider than the screen scrolls inside the editor, ${dir}`, async ({ page }) => {
+    await open(page, dir);
+    const editor = page.locator("#body");
+    const tools = editor.locator("[part=toolbar] .tools");
+    const width = await page.evaluate(() => document.documentElement.clientWidth);
+    // the editor never widens the page, and the switch to the source stays whole on screen
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+    const mode = await rect(editor.locator("[part=toolbar] .mode"));
+    expect(mode.left).toBeGreaterThanOrEqual(0);
+    expect(mode.right).toBeLessThanOrEqual(width);
+    const wide = await tools.evaluate((t) => t.scrollWidth > t.clientWidth + 1);
+    test.skip(!wide, "the buttons fit at this width");
+    // an end with more past it fades out: the end in the reading direction
+    const fades = () =>
+      tools.evaluate((t) => [
+        (t as HTMLElement).style.getPropertyValue("--fade-left"),
+        (t as HTMLElement).style.getPropertyValue("--fade-right"),
+      ]);
+    await editor.locator(".cm-content").click();
+    await expect(tools).toHaveAttribute("data-fade", "");
+    expect(await fades()).toEqual(dir === "ltr" ? ["0px", "24px"] : ["24px", "0px"]);
+    // arrows along the buttons scroll them, and only them, to keep the focused one clear of the fade
+    await tools.locator("button").first().focus();
+    const box = await rect(tools);
+    for (let i = 0; i < 12; i++) {
+      await page.keyboard.press(dir === "ltr" ? "ArrowRight" : "ArrowLeft");
+      const at = await rect(editor.locator("[part=toolbar] button:focus"));
+      expect(at.left).toBeGreaterThanOrEqual(box.left + 23);
+      expect(at.right).toBeLessThanOrEqual(box.right - 23);
+    }
+    expect(await page.evaluate(() => window.scrollX)).toBe(0);
+    expect(await fades()).toEqual(["24px", "24px"]);
+  });
+}
