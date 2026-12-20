@@ -12,6 +12,14 @@
 - Tokens: `--syn-key`, `--syn-string`, `--syn-number`, `--syn-literal`,
   `--syn-comment` and `--syn-ref`, code's colours in light and dark.
 
+## 0.21.1
+
+- In `piperun-editor`'s rich mode, a table's headers break only at
+  spaces (in Chinese and Japanese too) and its cells only between words
+  or after a slash, never inside a word ("Clien t" at a phone's width).
+  A table wider than the editor scrolls sideways in its own box and
+  never widens the editor or the page.
+
 ## 0.21.0
 
 - A sheet (`piperun-dialog sheet`, `piperun-select`'s on a phone) drags

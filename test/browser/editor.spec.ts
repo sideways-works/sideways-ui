@@ -283,3 +283,61 @@ test.describe("piperun-code-editor", () => {
     expect(valid).toBe(false);
   });
 });
+
+for (const dir of ["ltr", "rtl"] as const) {
+  test(`a table's headers break only between words, and a wide table scrolls in its own box, ${dir}`, async ({
+    page,
+  }) => {
+    await open(page, dir);
+    const editor = page.locator("#body");
+    await fill(
+      editor,
+      [
+        "Before the table.",
+        "",
+        "| Client | Version | Repository | Configuration | Maintainers | מאגר נתונים | 設定ファイル |",
+        "|:--|:-:|--|--|--|--|--|",
+        "| git | 2.47.1 | acme/platform/dns | on | dana-k | כן | はい |",
+        "",
+        "After the table.",
+      ].join("\n"),
+    );
+    const table = editor.locator(".cm-md-table");
+    await expect(table.locator("th")).toHaveCount(7);
+    // every word of a header, and every Latin or Hebrew word of a cell, sits on one line (a
+    // path may break after a slash)
+    const broken = await table.locator("th, td:not(:last-child)").evaluateAll((ths) =>
+      ths.flatMap((th) => {
+        const text = th.firstChild;
+        if (!(text instanceof Text)) return [];
+        const out: string[] = [];
+        for (const m of (text.data.match(/[^\s/]+/g) ?? []).map((w) => ({
+          w,
+          at: text.data.indexOf(w),
+        }))) {
+          const r = document.createRange();
+          r.setStart(text, m.at);
+          r.setEnd(text, m.at + m.w.length);
+          const tops = new Set(
+            [...r.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top)),
+          );
+          if (tops.size > 1) out.push(m.w);
+        }
+        return out;
+      }),
+    );
+    expect(broken).toEqual([]);
+    const width = await page.evaluate(() => document.documentElement.clientWidth);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+    const box = await rect(editor.locator("[part=box]"));
+    expect(box.right).toBeLessThanOrEqual(width + 1);
+    // at a phone's width the table is wider than the editor and scrolls inside its own box
+    const sizes = await table.evaluate((t) => ({ scroll: t.scrollWidth, client: t.clientWidth }));
+    if (width < 600) expect(sizes.scroll).toBeGreaterThan(sizes.client);
+    const at = await rect(table);
+    expect(at.left).toBeGreaterThanOrEqual(box.left - 1);
+    expect(at.right).toBeLessThanOrEqual(box.right + 1);
+  });
+}
