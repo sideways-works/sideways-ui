@@ -22,12 +22,24 @@ h3 { font-size: 1.25em; }
 h4 { font-size: 1em; }
 h5 { font-size: 0.875em; }
 h6 { font-size: 0.85em; color: var(--muted); }
-.markdown-heading { position: relative; }
+/* A heading's permalink follows its words inside the text's box (never in
+   a gutter a card's edge cuts off), shown on hover or keyboard focus. On a
+   screen that can't hover it stays out of sight, since a tap would leave it
+   showing, but keeps its place: a link to the heading lands on it. */
+.markdown-heading { display: flex; align-items: baseline; gap: 0.5rem; margin: 1.5rem 0 1rem; }
+.markdown-heading > :is(h1, h2, h3, h4, h5, h6) { flex: 0 1 auto; min-width: 0; margin: 0; }
+.markdown-heading:has(> :is(h1, h2)) {
+  padding-bottom: 0.3em; border-bottom: var(--rule) solid var(--line);
+}
+.markdown-heading > :is(h1, h2) { padding-bottom: 0; border-bottom: 0; }
 .markdown-heading .anchor {
-  position: absolute; inset-block-start: 0; inset-inline-start: -1.5rem; display: flex;
-  align-items: center; height: 100%; padding-inline-end: 0.25rem; color: var(--fg); opacity: 0;
+  flex: none; align-self: center; display: flex; align-items: center; padding: 0.25rem;
+  color: var(--fg); opacity: 0;
 }
 .markdown-heading:hover .anchor, .anchor:focus-visible { opacity: 1; }
+@media (hover: none) {
+  .markdown-heading .anchor:not(:focus-visible) { opacity: 0; pointer-events: none; }
+}
 .octicon { display: inline-block; fill: currentColor; vertical-align: text-bottom; overflow: visible; }
 a { color: inherit; text-decoration: underline; text-underline-offset: 0.15em; }
 a:hover { text-decoration-thickness: 2px; }
