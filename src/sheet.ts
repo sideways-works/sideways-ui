@@ -90,7 +90,7 @@ const slideOut = 160;
 
 // What a press may land on without starting a pull on a sheet's content.
 const controls =
-  'button, a[href], input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="button"], piperun-button, piperun-select, piperun-search, piperun-editor';
+  'button, a[href], input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="button"], piperun-button, piperun-select, piperun-search, piperun-editor, piperun-code-editor';
 
 const reduced = (): boolean =>
   typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;

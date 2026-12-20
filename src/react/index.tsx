@@ -13,7 +13,7 @@ import {
 import { createRoot, type Root } from "react-dom/client";
 import { adopt } from "../base";
 import type { EditorLabels, Mode, Providers, Upload } from "../editor";
-import type { PiperunEditor } from "../index";
+import type { PiperunCodeEditor, PiperunEditor } from "../index";
 import type { ImageSigner, MarkdownContext, MarkdownLabels } from "../markdown";
 import type { PiperunSelect } from "../select";
 import { shows } from "../shows";
@@ -332,6 +332,48 @@ export function MarkdownEditor({
     [onModeChange],
   );
   return <piperun-editor ref={attach} oninput={input} onmodechange={mode} {...rest} />;
+}
+
+export type CodeEditorProps = Omit<
+  PiperunElements["piperun-code-editor"],
+  "value" | "onchange" | "oninput" | "ref" | "onChange"
+> & {
+  // value makes it controlled: the editor shows it, and an app value that
+  // differs replaces the text.
+  value?: string;
+  // defaultValue is where an uncontrolled editor starts, and what a form
+  // reset returns to.
+  defaultValue?: string;
+  // onChange gets the text after every edit, as React's onChange does for a textarea.
+  onChange?: (value: string) => void;
+  ref?: Ref<PiperunCodeEditor>;
+};
+
+// CodeEditor is piperun-code-editor as a React form control, in place of a
+// textarea for source code.
+export function CodeEditor({ value, defaultValue, onChange, ref, ...rest }: CodeEditorProps) {
+  const el = useRef<PiperunCodeEditor | null>(null);
+  const start = useRef(defaultValue ?? value);
+  const attach = useCallback(
+    (node: PiperunCodeEditor | null) => {
+      el.current = node;
+      if (node && start.current !== undefined && !node.hasAttribute("value")) {
+        node.setAttribute("value", start.current);
+      }
+      if (typeof ref === "function") return ref(node);
+      if (ref) ref.current = node;
+    },
+    [ref],
+  );
+  useLayoutEffect(() => {
+    const node = el.current;
+    if (node && value !== undefined && node.value !== value) node.value = value;
+  });
+  const input = useCallback(
+    (e: Event) => onChange?.((e.currentTarget as PiperunCodeEditor).value),
+    [onChange],
+  );
+  return <piperun-code-editor ref={attach} oninput={input} {...rest} />;
 }
 
 declare module "react" {

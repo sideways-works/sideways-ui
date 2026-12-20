@@ -211,6 +211,79 @@ test("in a sheet, the toolbar floats above the keyboard, not off the sheet", asy
   expect(await bar.evaluate((b) => b.hasAttribute("popover"))).toBe(false);
 });
 
+test.describe("piperun-code-editor", () => {
+  for (const dir of ["ltr", "rtl"] as const) {
+    test(`code stays left to right and scrolls in its own box, ${dir}`, async ({ page }) => {
+      await open(page, dir);
+      const code = page.locator("#code");
+      await expect(code.locator(".cm-content")).toBeVisible();
+      await expect(code.locator(".cm-content")).toHaveAttribute("dir", "ltr");
+      // the numbers sit at the left, before the code, in either page
+      const gutter = await rect(code.locator(".cm-gutters"));
+      const text = await rect(code.locator(".cm-content"));
+      expect(gutter.right).toBeLessThanOrEqual(text.left + 1);
+      // the language's colours: Go's keywords are coloured
+      await expect
+        .poll(() => code.locator(".cm-line").first().locator("span").count())
+        .toBeGreaterThan(0);
+      const width = await page.evaluate(() => document.documentElement.clientWidth);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        width,
+      );
+      const box = await rect(code.locator("[part=box]"));
+      expect(box.right).toBeLessThanOrEqual(width + 1);
+      const scroller = code.locator(".cm-scroller");
+      const wide = await scroller.evaluate((s) => s.scrollWidth > s.clientWidth);
+      if (width < 600) expect(wide).toBe(true);
+      // wrapped, the long paragraph doesn't scroll
+      const wrapped = page.locator("#code-wrap .cm-scroller");
+      expect(await wrapped.evaluate((s) => s.scrollWidth <= s.clientWidth + 1)).toBe(true);
+    });
+  }
+
+  test("typing sends input, leaving sends change, the form gets the text, reset returns", async ({
+    page,
+  }) => {
+    await open(page);
+    const code = page.locator("#code");
+    await expect(code.locator(".cm-content")).toBeVisible();
+    await page.evaluate(() => {
+      const el = document.querySelector("#code") as HTMLElement & { value: string };
+      (window as unknown as { seen: string[] }).seen = [];
+      const seen = (window as unknown as { seen: string[] }).seen;
+      el.addEventListener("input", () => seen.push("input"));
+      el.addEventListener("change", () => seen.push("change"));
+    });
+    await code.locator(".cm-line").first().click();
+    await page.keyboard.press("Home");
+    await page.keyboard.type("// x\n");
+    const seen = () => page.evaluate(() => (window as unknown as { seen: string[] }).seen);
+    expect((await seen()).filter((s) => s === "input").length).toBeGreaterThan(0);
+    expect(await seen()).not.toContain("change");
+    // Escape, then Tab, leaves the editor
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Tab");
+    expect(await code.evaluate((el) => el.matches(":focus-within"))).toBe(false);
+    expect(await seen()).toContain("change");
+    await page.locator("#code-form button[type=submit]").click();
+    await expect(page.locator("#code-sent")).toHaveText(/^\/\/ x\npackage main/);
+    await page.locator("#code-form button[type=reset]").click();
+    expect(await code.evaluate((el) => (el as HTMLElement & { value: string }).value)).toMatch(
+      /^package main/,
+    );
+  });
+
+  test("an empty required editor stops the form", async ({ page }) => {
+    await open(page);
+    const valid = await page.locator("#code").evaluate((el) => {
+      const c = el as HTMLElement & { value: string; checkValidity(): boolean };
+      c.value = "";
+      return c.checkValidity();
+    });
+    expect(valid).toBe(false);
+  });
+});
+
 for (const dir of ["ltr", "rtl"] as const) {
   test(`a table's headers break only between words, and a wide table scrolls in its own box, ${dir}`, async ({
     page,

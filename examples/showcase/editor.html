@@ -72,6 +72,22 @@
       </section>
 
       <section>
+        <h2>Source code</h2>
+        <form class="stack" id="code-form">
+          <label class="label" for="code">cmd/server/main.go</label>
+          <piperun-code-editor id="code" name="code" path="cmd/server/main.go" required></piperun-code-editor>
+          <label class="label" for="code-wrap">docs/README.md, wrapped</label>
+          <piperun-code-editor id="code-wrap" name="readme" path="docs/README.md" wrap></piperun-code-editor>
+          <div class="controls">
+            <button type="submit">Save</button>
+            <button type="reset">Reset</button>
+          </div>
+          <output id="code-sent" class="mono"></output>
+        </form>
+        <piperun-code-editor label="Read only" readonly path="Dockerfile" value="FROM golang:1.26 AS build&#10;RUN go build ./cmd/server"></piperun-code-editor>
+      </section>
+
+      <section>
         <h2>Read only and disabled</h2>
         <piperun-editor label="Read only" readonly value="**Read only.** The page shows, nothing changes."></piperun-editor>
         <piperun-editor label="Disabled" disabled value="_Disabled._"></piperun-editor>

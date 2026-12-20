@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- `piperun-code-editor`: a source code editor (CodeMirror) with line
+  numbers, the language's colours from the file name in `path`, undo,
+  bracket matching, Tab to indent (Escape, then Tab, leaves it) and
+  `wrap`. It is a form control like a textarea, counted by
+  `piperun-field`, and `CodeEditor` in `./react` wraps it. CodeMirror
+  loads with the first editor shown. See "Source code editor" in the
+  README.
+- Tokens: `--syn-key`, `--syn-string`, `--syn-number`, `--syn-literal`,
+  `--syn-comment` and `--syn-ref`, code's colours in light and dark.
+
 ## 0.21.1
 
 - In `piperun-editor`'s rich mode, a table's headers break only at

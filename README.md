@@ -858,6 +858,31 @@ edge. The completion lists stay inside the editor's card.
 The editor itself (CodeMirror 6) is a chunk of its own that loads with
 the first editor on the page. Until it arrives, or if it can't load, the
 element is a plain textarea that keeps working.
+### Source code editor
+
+`piperun-code-editor` edits a file's text: line numbers, the colours of
+the language its `path`'s file name says (CodeMirror's language data,
+loaded per language), undo, bracket matching and Tab to indent; Escape,
+then Tab, leaves it. Code stays left to right in a right-to-left page and
+scrolls sideways in its own box unless `wrap` is set.
+
+```html
+<label for="code">cmd/server/main.go</label>
+<piperun-code-editor id="code" name="content" path="cmd/server/main.go" required></piperun-code-editor>
+```
+
+It takes part in forms like a textarea (`name`, `value` as the starting
+value that reset returns to, `required`, `required-message`, `disabled`,
+`readonly`, `form`) and sends `input` on every edit and `change` when the
+focus leaves after one. `piperun-field` counts it as its control. The
+colours are the `--syn-*` tokens; `--code-editor-min-height` (20rem) and
+`--code-editor-max-height` size it. In React, `CodeEditor` from `./react`
+is a controlled form control:
+
+```tsx
+<CodeEditor path={path} label={name} value={text} onChange={setText} wrap={wrap} />
+```
+
 ### Flow canvas
 
 `@sideways-works/sideways-ui/flow` is a canvas of nodes and the links

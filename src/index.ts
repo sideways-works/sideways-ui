@@ -2,6 +2,7 @@ import tokensCSS from "../tokens.css?raw";
 import { define } from "./base";
 import { PiperunButton } from "./button";
 import { PiperunChart } from "./chart";
+import { PiperunCodeEditor } from "./code-editor";
 import { PiperunDialog } from "./dialog";
 import { PiperunDisclosure } from "./disclosure";
 import { PiperunEditor } from "./editor";
@@ -72,6 +73,7 @@ export {
   PiperunAppShell,
   PiperunButton,
   PiperunChart,
+  PiperunCodeEditor,
   PiperunDialog,
   PiperunDisclosure,
   PiperunEditor,
@@ -116,6 +118,7 @@ export function tokenValues(root: Element = document.documentElement): Record<st
 export const elements = {
   "piperun-button": PiperunButton,
   "piperun-chart": PiperunChart,
+  "piperun-code-editor": PiperunCodeEditor,
   "piperun-dialog": PiperunDialog,
   "piperun-disclosure": PiperunDisclosure,
   "piperun-editor": PiperunEditor,
@@ -144,6 +147,7 @@ declare global {
   interface HTMLElementTagNameMap {
     "piperun-button": PiperunButton;
     "piperun-chart": PiperunChart;
+    "piperun-code-editor": PiperunCodeEditor;
     "piperun-dialog": PiperunDialog;
     "piperun-disclosure": PiperunDisclosure;
     "piperun-editor": PiperunEditor;

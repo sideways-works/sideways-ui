@@ -114,3 +114,22 @@ form?.addEventListener("submit", (e) => {
 document.querySelector("#open-sheet")?.addEventListener("click", () => {
   document.querySelector<HTMLElement & { show(): void }>("#sheet")?.show();
 });
+
+// source code: a long line, a Hebrew comment, tabs and a Japanese string
+const code = document.querySelector<HTMLElement & { value: string }>("#code");
+code?.setAttribute(
+  "value",
+  'package main\n\nimport (\n\t"fmt"\n\t"net/http"\n)\n\n// שרת קטן שעונה לכל בקשה\nfunc main() {\n\thttp.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) { fmt.Fprintf(w, "こんにちは, %s! This line is long on purpose, to scroll sideways inside the editor", r.URL.Path) })\n\t_ = http.ListenAndServe(":8080", nil)\n}\n',
+);
+document
+  .querySelector("#code-wrap")
+  ?.setAttribute(
+    "value",
+    "# Server\n\nA long paragraph that wraps inside the editor rather than scrolling sideways, because this editor has wrap set.\n",
+  );
+const codeForm = document.querySelector<HTMLFormElement>("#code-form");
+codeForm?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const sent = document.querySelector("#code-sent");
+  if (sent) sent.textContent = String(new FormData(codeForm).get("code")).slice(0, 40);
+});
