@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.19.0
 
 - `piperun-tooltip` shows a control's name or a short note beside it:
   when a mouse rests on it where the screen can hover, at once on
