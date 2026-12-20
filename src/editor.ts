@@ -65,12 +65,20 @@ textarea {
 @media (pointer: coarse) {
   .bar button { min-width: var(--target, 2.75rem); height: var(--target, 2.75rem); }
   textarea { font-size: max(16px, 1rem); }
+  /* In the top layer where it can, so a sheet's translate or a scrolling
+     box around the editor neither moves nor clips it; every property a
+     popover's own style sets is set again here. */
   .bar.floating {
-    position: fixed; left: 0; right: 0; top: auto; z-index: 20; border-top: 1px solid var(--line);
-    border-bottom: 0; padding-inline: max(0.25rem, env(safe-area-inset-left)) max(0.25rem, env(safe-area-inset-right));
+    position: fixed; inset: auto 0; z-index: 20; width: auto; height: auto; margin: 0;
+    border: 0; border-top: 1px solid var(--line); overflow: visible; color: var(--fg); background: var(--bg);
+    padding-block: 0; padding-inline: max(0.25rem, env(safe-area-inset-left)) max(0.25rem, env(safe-area-inset-right));
   }
+  .bar.floating::backdrop { display: none; }
 }
 `;
+
+// Whether this browser has popovers, which draw in the top layer.
+const popovers = typeof HTMLElement !== "undefined" && "showPopover" in HTMLElement.prototype;
 
 // How wide the fade is at an end of the toolbar with more buttons past it, in pixels.
 const fade = 24;
@@ -813,9 +821,14 @@ export class PiperunEditor extends Base {
   #float(on: boolean): void {
     const vv = window.visualViewport;
     const coarse = matchMedia("(pointer: coarse)").matches;
+    const bar = this.#bar;
     if (!on || !vv || !coarse) {
-      this.#bar.classList.remove("floating");
-      this.#bar.style.top = "";
+      if (bar.hasAttribute("popover")) {
+        if (bar.matches(":popover-open")) bar.hidePopover();
+        bar.removeAttribute("popover");
+      }
+      bar.classList.remove("floating");
+      bar.style.top = "";
       this.#barSpace.hidden = true;
       vv?.removeEventListener("resize", this.#place);
       vv?.removeEventListener("scroll", this.#place);
@@ -825,7 +838,14 @@ export class PiperunEditor extends Base {
       this.#barSpace.style.height = `${this.#bar.offsetHeight}px`;
       this.#barSpace.hidden = false;
     }
-    this.#bar.classList.add("floating");
+    bar.classList.add("floating");
+    // A fixed box is placed against the nearest ancestor with a transform
+    // (a sheet moving under the finger, say), not the window; the top layer
+    // is always placed against the window.
+    if (popovers && bar.isConnected && !bar.matches(":popover-open")) {
+      bar.setAttribute("popover", "manual");
+      bar.showPopover();
+    }
     vv.addEventListener("resize", this.#place);
     vv.addEventListener("scroll", this.#place);
     this.#place();

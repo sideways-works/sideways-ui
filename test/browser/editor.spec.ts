@@ -146,3 +146,67 @@ for (const dir of ["ltr", "rtl"] as const) {
     expect(await fades()).toEqual(["24px", "24px"]);
   });
 }
+
+test("in a sheet, the toolbar floats above the keyboard, not off the sheet", async ({ page }) => {
+  await open(page);
+  const coarse = await page.evaluate(
+    () => matchMedia("(pointer: coarse)").matches && !!window.visualViewport,
+  );
+  test.skip(!coarse, "the toolbar floats only on a touch screen");
+  await page.locator("#open-sheet").tap();
+  const sheet = page.locator("#sheet dialog");
+  await expect(sheet).toHaveClass(/sheet/);
+  const editor = page.locator("#sheet-comment");
+  await editor.locator(".cm-content").tap();
+  const bar = editor.locator("[part=toolbar]");
+  await expect(bar).toHaveClass(/floating/);
+  // the bar's bottom is the bottom of what the window shows, across its width
+  const placed = async () => {
+    const at = await rect(bar);
+    const view = await page.evaluate(() => {
+      const vv = window.visualViewport as VisualViewport;
+      return { bottom: vv.offsetTop + vv.height, width: document.documentElement.clientWidth };
+    });
+    expect(at.bottom).toBeCloseTo(view.bottom, 0);
+    expect(at.top).toBeGreaterThan(0);
+    expect(at.left).toBeCloseTo(0, 0);
+    expect(at.right).toBeCloseTo(view.width, 0);
+    // nothing covers it: a press there reaches the bar
+    const hit = await bar.evaluate((b) => {
+      const r = b.getBoundingClientRect();
+      const root = b.getRootNode() as ShadowRoot;
+      const el = root.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return !!el && b.contains(el);
+    });
+    expect(hit).toBe(true);
+  };
+  await placed();
+  // halfway through a drag, the sheet moves and the bar stays
+  await sheet.evaluate((d) => {
+    d.setAttribute("data-dragging", "");
+    (d as HTMLElement).style.setProperty("--sheet-drag", "40px");
+  });
+  await placed();
+  // as does a sheet whose words scroll
+  await sheet.evaluate((d) => {
+    d.removeAttribute("data-dragging");
+    (d as HTMLElement).style.removeProperty("--sheet-drag");
+    d.scrollTop = d.scrollHeight;
+  });
+  await placed();
+  // and the @ list opens inside the editor's card
+  await page.keyboard.type("@a");
+  const list = editor.locator(".cm-tooltip-autocomplete");
+  await expect(list).toBeVisible();
+  const card = await rect(editor.locator("[part=box]"));
+  const at = await rect(list);
+  expect(at.left).toBeGreaterThanOrEqual(card.left - 1);
+  expect(at.right).toBeLessThanOrEqual(card.right + 1);
+  expect(at.top).toBeGreaterThanOrEqual(0);
+  // closing the sheet takes the bar with it
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(sheet).not.toHaveAttribute("open");
+  await expect(bar).not.toHaveClass(/floating/);
+  expect(await bar.evaluate((b) => b.hasAttribute("popover"))).toBe(false);
+});

@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- On a touch screen, `piperun-editor`'s toolbar floats above the keyboard
+  in the top layer, so it keeps its place inside a `piperun-dialog`
+  sheet, while the sheet is dragged, and in any box with a transform or
+  that scrolls; before, a sheet's `translate` moved it off the screen.
+  An app that kept a sheet holding an editor from moving (`translate:
+  none` on its `dialog` part) can drop that rule, so the sheet follows
+  the finger again.
+
 ## 0.20.0
 
 - `piperun-markdown` links the references of a repository named in three

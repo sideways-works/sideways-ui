@@ -110,3 +110,7 @@ form?.addEventListener("submit", (e) => {
   const sent = document.querySelector("#sent");
   if (sent) sent.textContent = String(new FormData(form).get("body")).slice(0, 200);
 });
+
+document.querySelector("#open-sheet")?.addEventListener("click", () => {
+  document.querySelector<HTMLElement & { show(): void }>("#sheet")?.show();
+});
