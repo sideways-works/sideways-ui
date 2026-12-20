@@ -1,5 +1,6 @@
 import { copyText } from "../clipboard";
 import type { BlockOptions } from "./blocks/index";
+import type { Theme } from "./blocks/theme";
 import { idPrefix } from "./ids";
 import type { AllLabels } from "./labels";
 
@@ -80,7 +81,13 @@ function copyButtons(root: ParentNode, labels: AllLabels): void {
   }
 }
 
-export type Enhance = Omit<BlockOptions, "labels"> & { labels: AllLabels };
+// theme is asked for only when a block is drawn: reading the tokens makes
+// the browser work out the page's styles.
+export type Enhance = Omit<BlockOptions, "labels" | "theme"> & {
+  labels: AllLabels;
+  dark: boolean;
+  theme: () => Theme;
+};
 
 // hasDrawing is true when a block of the document may be drawn, so the
 // renderer loads the drawing code only for such a document.
@@ -89,9 +96,10 @@ const hasDrawing = (root: ParentNode) => !!root.querySelector("pre > code[class*
 // enhance adds what a rendered document does in the browser: drawings,
 // copy buttons, alert names in the page's language and the theme's images.
 export async function enhance(root: ParentNode, o: Enhance): Promise<void> {
-  scheme(root, o.theme.dark);
+  scheme(root, o.dark);
   alerts(root, o.labels);
-  if (hasDrawing(root)) await (await import("./blocks/index")).drawBlocks(root, o);
+  if (hasDrawing(root))
+    await (await import("./blocks/index")).drawBlocks(root, { ...o, theme: o.theme() });
   const tables = [...root.querySelectorAll<HTMLElement>("figure.data")].filter(
     (f) => !f.querySelector(":scope > .tools"),
   );

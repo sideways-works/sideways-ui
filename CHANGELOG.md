@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- `piperun-markdown` reads the page's colour and face tokens only when a
+  document has a block to draw, and then once: it reads them again only
+  after the theme changes or the element moves. A page of many comments
+  no longer makes the browser work out its styles for each one, each
+  time it renders. Nothing changes in apps.
+
 ## 0.17.0
 
 - `piperun-editor`'s toolbar no longer widens the editor, or the page, to
