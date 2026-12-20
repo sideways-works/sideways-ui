@@ -448,6 +448,42 @@ describe("the element", () => {
     expect(graphic?.shadowRoot?.querySelector("script")).toBeNull();
   });
 
+  test("reads the page's tokens once, only for a drawing, and again on a new theme", {
+    timeout: 60_000,
+  }, async () => {
+    const reads = vi.spyOn(window, "getComputedStyle");
+    const el = document.createElement("piperun-markdown");
+    const read = () => reads.mock.calls.filter(([at]) => at === el).length;
+    const dot = vi.fn(async () => '<svg xmlns="http://www.w3.org/2000/svg"><text>a</text></svg>');
+    el.renderers = { graphviz: dot };
+    el.source = "# Notes\n\nNothing drawn here.";
+    let done = rendered(el);
+    document.body.append(el);
+    await done;
+    expect(read()).toBe(0);
+    for (const source of [
+      "```dot\ndigraph G { a -> b }\n```",
+      "```dot\ndigraph G { b -> c }\n```",
+    ]) {
+      done = rendered(el);
+      el.source = source;
+      await done;
+    }
+    expect(dot).toHaveBeenCalledTimes(2);
+    expect(read()).toBe(1);
+    done = rendered(el);
+    document.documentElement.dataset.theme = "dark";
+    await done;
+    expect(read()).toBe(2);
+    expect(dot).toHaveBeenLastCalledWith(
+      expect.any(String),
+      expect.objectContaining({ theme: expect.objectContaining({ dark: true }) }),
+    );
+    delete document.documentElement.dataset.theme;
+    el.remove();
+    reads.mockRestore();
+  });
+
   test("without a renderer a dot block is highlighted code", { timeout: 60_000 }, async () => {
     const root = await show((el) => {
       el.source = "```dot\ndigraph G { a -> b }\n```";

@@ -1,6 +1,6 @@
 import { adopt, Base, upgrade } from "./base";
 import type { HostRenderer } from "./markdown/blocks/index";
-import { themeOf } from "./markdown/blocks/theme";
+import { type Theme, themeOf } from "./markdown/blocks/theme";
 import type { MarkdownContext } from "./markdown/context";
 import { scheme, target } from "./markdown/enhance";
 import { type AllLabels, englishLabels, type Labels } from "./markdown/labels";
@@ -42,6 +42,7 @@ export class PiperunMarkdown extends Base {
   #run = 0;
   #observer?: MutationObserver;
   #dark = false;
+  #themeRead: Theme | null = null;
   #arrived = false;
 
   constructor() {
@@ -152,6 +153,7 @@ export class PiperunMarkdown extends Base {
     });
     matchMedia(darkQuery).addEventListener("change", this.#themed);
     this.#dark = this.#isDark();
+    this.#themeRead = null;
     super.connectedCallback();
   }
 
@@ -166,11 +168,19 @@ export class PiperunMarkdown extends Base {
     return matchMedia(darkQuery).matches;
   }
 
+  // theme reads the page's tokens once, the first time a block is drawn, and
+  // again only after the theme or the element's place changes.
+  #theme = (): Theme => {
+    this.#themeRead ??= themeOf(this, this.#dark);
+    return this.#themeRead;
+  };
+
   // a diagram is drawn in the theme's colors, so a new theme draws it anew
   #themed = () => {
     const dark = this.#isDark();
     if (dark === this.#dark) return;
     this.#dark = dark;
+    this.#themeRead = null;
     if (this.root.querySelector(".drawn .graphic")) this.render();
     else scheme(this.root, dark);
   };
@@ -213,7 +223,8 @@ export class PiperunMarkdown extends Base {
         body.append(m.toFragment(tree));
         await m.enhance(body, {
           labels: this.#labels,
-          theme: themeOf(this, this.#dark),
+          dark: this.#dark,
+          theme: this.#theme,
           renderers: this.#renderers,
           tiles: this.tiles || undefined,
         });
