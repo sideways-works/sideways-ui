@@ -771,6 +771,8 @@ export class PiperunEditor extends Base {
     const at = button.getBoundingClientRect();
     if (at.left < box.left + fade) tools.scrollLeft -= box.left + fade - at.left;
     else if (at.right > box.right - fade) tools.scrollLeft += at.right - (box.right - fade);
+    // WebKit sends the scroll event a frame later; the fades follow at once
+    this.#fade();
   }
 
   #focusBar(): void {
