@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- A `piperun-select` whose value is in another direction than the page
+  (a path in a Hebrew page) and wraps in the closed select lines up at
+  the select's start, as the rest of the page does; it lined up at the
+  value's own start before.
+
 ## 0.18.0
 
 - A heading's permalink in `piperun-markdown` now follows the heading's
