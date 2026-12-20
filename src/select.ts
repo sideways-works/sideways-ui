@@ -107,10 +107,14 @@ const css = `
 }
 @keyframes sheet-in { from { translate: 0 1.5rem; opacity: 0; } }
 .handle { display: none; }
+/* The handle and the head drag the sheet; the handle takes presses 44
+   pixels tall, reaching down beside the close button. */
 .pop.sheet .handle {
-  display: flex; flex-shrink: 0; justify-content: center; align-items: center; height: 1.25rem;
-  margin-inline: 3rem; touch-action: none; cursor: grab;
+  position: relative; display: flex; flex-shrink: 0; justify-content: center; align-items: center;
+  height: 1.25rem; margin-inline: 3rem; touch-action: none; cursor: grab;
 }
+.pop.sheet .handle::after { content: ""; position: absolute; inset: 0 0 -1.5rem; }
+.pop.sheet .head { touch-action: none; }
 .handle span { width: 2.5rem; height: 0.3125rem; border-radius: 999px; background: var(--muted); }
 .pop.sheet .head {
   display: flex; flex-shrink: 0; align-items: center; gap: 0.5rem;
@@ -357,12 +361,13 @@ export class PiperunSelect extends Base {
     this.#close.append(iconSVG("x", 20));
     this.#close.addEventListener("pointerdown", (e) => e.preventDefault());
     this.#close.addEventListener("click", () => this.#dismiss());
-    dragToClose(
-      this.#handle,
-      panel,
-      () => this.#dismiss(),
-      () => this.#sheet,
-    );
+    dragToClose({
+      box: panel,
+      grips: () => [this.#handle, this.#head],
+      scroller: this.#list,
+      close: () => this.#dismiss(),
+      can: () => this.#sheet,
+    });
     this.addEventListener("focusout", (e) => {
       const to = e.relatedTarget;
       if (this.#open && !(to instanceof Node && (to === this || this.contains(to)))) {

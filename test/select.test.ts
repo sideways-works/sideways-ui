@@ -581,16 +581,20 @@ describe("piperun-select", () => {
     const handle = root(el).querySelector(".handle") as HTMLElement;
     const panel = root(el).querySelector(".panel") as HTMLElement;
     panel.getBoundingClientRect = () => new DOMRect(0, 400, 390, 400);
-    const drag = (to: number) => {
-      handle.dispatchEvent(new PointerEvent("pointerdown", { clientY: 400, button: 0 }));
-      handle.dispatchEvent(new PointerEvent("pointermove", { clientY: to }));
+    // held still a moment before letting go, so it isn't a flick
+    const drag = async (to: number) => {
+      const at = { bubbles: true, composed: true };
+      handle.dispatchEvent(new PointerEvent("pointerdown", { ...at, clientY: 400, button: 0 }));
+      handle.dispatchEvent(new PointerEvent("pointermove", { ...at, clientY: to }));
       expect(panel.style.getPropertyValue("--sheet-drag")).toBe(`${to - 400}px`);
-      handle.dispatchEvent(new PointerEvent("pointerup", { clientY: to }));
+      await new Promise((r) => setTimeout(r, 120));
+      handle.dispatchEvent(new PointerEvent("pointerup", { ...at, clientY: to }));
     };
-    drag(480);
+    await drag(480);
     expect(shown(el)).toBe(true);
     expect(panel.style.getPropertyValue("--sheet-drag")).toBe("");
-    drag(520);
+    await drag(520);
+    await new Promise((r) => setTimeout(r, 200));
     expect(shown(el)).toBe(false);
   });
 

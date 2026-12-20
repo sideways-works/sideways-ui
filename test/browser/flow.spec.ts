@@ -337,6 +337,17 @@ test("the panel docks on a wide screen and is a sheet on a phone", async ({ page
     await expect(sheet).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(sheet).toBeHidden();
+    // its head drags it down and out
+    await card(page, "build").dblclick({ position: { x: 30, y: 10 } });
+    await expect(sheet).toBeVisible();
+    await page.waitForTimeout(250);
+    const head = await sheet.locator("h2").boundingBox();
+    if (!head) throw new Error("no head");
+    await page.mouse.move(head.x + 20, head.y + head.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(head.x + 20, head.y + 180, { steps: 8 });
+    await page.mouse.up();
+    await expect(sheet).toBeHidden();
   }
 });
 

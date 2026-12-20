@@ -41,10 +41,14 @@ dialog[data-dragging] { transition: none; }
 dialog::backdrop { background: rgb(0 0 0 / 0.5); }
 @keyframes sheet-in { from { translate: 0 1.5rem; opacity: 0; } }
 dialog .panel { border: 0; padding-bottom: ${safe.bottom}; padding-left: ${safe.left}; padding-right: ${safe.right}; }
+/* The handle and the head drag the sheet; the handle takes presses 44
+   pixels tall, reaching down beside the close button. */
 dialog .handle {
-  display: flex; justify-content: center; align-items: center; height: 1.25rem;
+  position: relative; display: flex; justify-content: center; align-items: center; height: 1.25rem;
   margin-inline: 3rem; touch-action: none; cursor: grab;
 }
+dialog .handle::after { content: ""; position: absolute; inset: 0 0 -1.5rem; }
+dialog .head { touch-action: none; }
 .handle span { width: 2.5rem; height: 0.3125rem; border-radius: 999px; background: var(--muted); }
 :host([no-close]) dialog .handle { visibility: hidden; }
 @media (forced-colors: active) { .handle span { background: CanvasText; } }
@@ -103,12 +107,14 @@ export class PiperunFlowPanel extends HTMLElement {
       () => this.close(),
     );
     const handle = this.#root.querySelector(".handle") as HTMLElement;
-    dragToClose(
-      handle,
-      this.#dialog,
-      () => this.close(),
-      () => !this.hasAttribute("no-close"),
-    );
+    const head = this.#root.querySelector(".head");
+    dragToClose({
+      box: this.#dialog,
+      grips: () => [handle, head],
+      scroller: this.#root.querySelector(".body") as HTMLElement,
+      close: () => this.close(),
+      can: () => !this.hasAttribute("no-close"),
+    });
   }
 
   get open(): boolean {

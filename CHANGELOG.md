@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- A sheet (`piperun-dialog sheet`, `piperun-select`'s on a phone) drags
+  down to close in iOS Safari too: the touches that drag it are held
+  from the browser, which took them for a scroll of the sheet and
+  cancelled the drag. It drags from its handle (now 44 pixels tall to
+  press) and from its title band (the dialog's heading given first, the
+  select's head), and a finger pulling its content down while it is at
+  its top drags it, as native sheets do; controls, editors, content
+  scrolled away from its top and sideways swipes keep their gestures.
+  A flick down closes it as well as a drag past a quarter of its
+  height; it then slides out before closing, or closes at once under
+  reduced motion. A dialog with `no-close` doesn't drag.
+
 ## 0.20.1
 
 - On a touch screen, `piperun-editor`'s toolbar floats above the keyboard

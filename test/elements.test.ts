@@ -795,32 +795,102 @@ describe("piperun-dialog", () => {
     expect(parts(plain).dialog.classList.contains("sheet")).toBe(false);
   });
 
-  it("closes a sheet dragged down by its handle past a quarter of its height", () => {
-    const el = mount(
-      `<piperun-dialog sheet breakpoint="4000"><h2>Move</h2></piperun-dialog>`,
-      "piperun-dialog",
-    );
-    el.show();
-    const { dialog, handle } = parts(el);
-    dialog.getBoundingClientRect = () => new DOMRect(0, 400, 390, 400);
-    const drag = (to: number) => {
-      handle.dispatchEvent(new PointerEvent("pointerdown", { clientY: 400, button: 0 }));
-      handle.dispatchEvent(new PointerEvent("pointermove", { clientY: to }));
-      expect(dialog.style.getPropertyValue("--sheet-drag")).toBe(`${to - 400}px`);
-      handle.dispatchEvent(new PointerEvent("pointerup", { clientY: to }));
-    };
-    drag(490);
-    expect(el.open).toBe(true);
-    expect(dialog.style.getPropertyValue("--sheet-drag")).toBe("");
-    drag(510);
-    expect(el.open).toBe(false);
+  describe("dragged down", () => {
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    });
 
-    el.setAttribute("no-close", "");
-    el.show();
-    handle.dispatchEvent(new PointerEvent("pointerdown", { clientY: 400, button: 0 }));
-    handle.dispatchEvent(new PointerEvent("pointermove", { clientY: 700 }));
-    handle.dispatchEvent(new PointerEvent("pointerup", { clientY: 700 }));
-    expect(el.open).toBe(true);
+    const sheet = () => {
+      const el = mount(
+        `<piperun-dialog sheet breakpoint="4000"><h2>Move</h2><p>Words</p></piperun-dialog>`,
+        "piperun-dialog",
+      );
+      el.show();
+      const { dialog, handle } = parts(el);
+      dialog.getBoundingClientRect = () => new DOMRect(0, 400, 390, 400);
+      return { el, dialog, handle };
+    };
+    const drag = (from: Element, to: number, wait = 0) => {
+      from.dispatchEvent(
+        new PointerEvent("pointerdown", { clientY: 400, button: 0, bubbles: true, composed: true }),
+      );
+      if (vi.isFakeTimers()) vi.advanceTimersByTime(20);
+      from.dispatchEvent(
+        new PointerEvent("pointermove", { clientY: to, bubbles: true, composed: true }),
+      );
+      if (wait) vi.advanceTimersByTime(wait);
+      from.dispatchEvent(
+        new PointerEvent("pointerup", { clientY: to, bubbles: true, composed: true }),
+      );
+    };
+    const touch = (target: Element, type: string, x: number, y: number) => {
+      const t = new Touch({ identifier: 1, target, clientX: x, clientY: y });
+      const e = new TouchEvent(type, {
+        touches: type === "touchend" ? [] : [t],
+        changedTouches: [t],
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+      });
+      target.dispatchEvent(e);
+      return e;
+    };
+
+    it("closes past a quarter of its height after sliding out, and springs back short of it", () => {
+      vi.useFakeTimers();
+      const { el, dialog, handle } = sheet();
+      drag(handle, 490, 200);
+      expect(el.open).toBe(true);
+      expect(dialog.style.getPropertyValue("--sheet-drag")).toBe("");
+      expect(dialog.hasAttribute("data-dragging")).toBe(false);
+      drag(handle, 510, 200);
+      // it slides the rest of the way down first
+      expect(dialog.style.getPropertyValue("--sheet-drag")).toBe("400px");
+      expect(el.open).toBe(true);
+      vi.advanceTimersByTime(200);
+      expect(el.open).toBe(false);
+      expect(dialog.style.getPropertyValue("--sheet-drag")).toBe("");
+    });
+
+    it("closes at once under reduced motion", () => {
+      vi.spyOn(window, "matchMedia").mockImplementation(
+        (q) => ({ matches: q.includes("reduce"), media: q }) as MediaQueryList,
+      );
+      const { el, handle } = sheet();
+      drag(handle, 510);
+      expect(el.open).toBe(false);
+    });
+
+    it("closes on a short flick down", () => {
+      vi.useFakeTimers();
+      const { el, dialog, handle } = sheet();
+      // 60 pixels in a moment is a flick
+      drag(handle, 460);
+      vi.advanceTimersByTime(200);
+      expect(el.open).toBe(false);
+      el.show();
+      // the same 60 pixels, held still before letting go, isn't
+      drag(handle, 460, 150);
+      vi.advanceTimersByTime(200);
+      expect(el.open).toBe(true);
+      expect(dialog.style.getPropertyValue("--sheet-drag")).toBe("");
+    });
+
+    it("holds a touch on the handle from the browser, so it doesn't scroll instead", () => {
+      const { handle } = sheet();
+      touch(handle, "touchstart", 195, 410);
+      expect(touch(handle, "touchmove", 195, 450).defaultPrevented).toBe(true);
+    });
+
+    it("doesn't drag a dialog that must be answered", () => {
+      const { el, handle } = sheet();
+      el.setAttribute("no-close", "");
+      drag(handle, 700);
+      expect(el.open).toBe(true);
+      touch(handle, "touchstart", 195, 410);
+      expect(touch(handle, "touchmove", 195, 450).defaultPrevented).toBe(false);
+    });
   });
 
   it("keeps clear of the screen's safe areas", async () => {
