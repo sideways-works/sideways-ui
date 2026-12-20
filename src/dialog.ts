@@ -39,7 +39,7 @@ dialog::backdrop { background: rgb(0 0 0 / 0.5); }
 .handle { display: none; }
 dialog.sheet {
   inset: 0; margin: auto 0 0; width: 100%; max-width: 100%; max-height: 85dvh;
-  padding-top: 0.5rem;
+  padding-top: 0;
   padding-bottom: calc(1.5rem + ${safe.bottom});
   padding-left: max(1.25rem, ${safe.left});
   padding-right: max(1.25rem, ${safe.right});
@@ -50,9 +50,15 @@ dialog.sheet {
 }
 dialog.sheet[data-dragging] { transition: none; }
 @keyframes sheet-in { from { translate: 0 1.5rem; opacity: 0; } }
+/* The handle and the heading drag the sheet; the handle takes presses
+   44 pixels tall, reaching down beside the close button. */
 dialog.sheet .handle {
-  display: flex; justify-content: center; align-items: center; height: 1.5rem;
-  margin-inline: 3rem; touch-action: none; cursor: grab;
+  position: relative; display: flex; justify-content: center; align-items: center; height: 2rem;
+  margin-inline: 3.5rem; touch-action: none; cursor: grab;
+}
+dialog.sheet .handle::after { content: ""; position: absolute; inset: 0 0 -0.75rem; }
+:host(:not([no-close])) dialog.sheet ::slotted(:is(h1, h2, h3, h4, h5, h6, header, [role="heading"]):first-child) {
+  touch-action: none;
 }
 :host([no-close]) dialog.sheet .handle { visibility: hidden; }
 .handle span { width: 2.5rem; height: 0.3125rem; border-radius: 999px; background: var(--muted); }
@@ -120,12 +126,17 @@ export class PiperunDialog extends Base {
         if (!this.hasAttribute("no-scrim-close")) this.close();
       },
     );
-    dragToClose(
-      this.#handle,
-      this.#dialog,
-      () => this.close(),
-      () => this.#dialog.classList.contains("sheet") && !this.hasAttribute("no-close"),
-    );
+    dragToClose({
+      box: this.#dialog,
+      // the handle, and the heading given first: the sheet's title band
+      grips: () => {
+        const first = this.firstElementChild;
+        const band = first?.matches('h1, h2, h3, h4, h5, h6, header, [role="heading"]');
+        return [this.#handle, band ? first : null];
+      },
+      close: () => this.close(),
+      can: () => this.#dialog.classList.contains("sheet") && !this.hasAttribute("no-close"),
+    });
   }
 
   get open(): boolean {

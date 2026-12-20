@@ -80,41 +80,186 @@ export function onShadeTap(shade: HTMLElement, box: () => Element | null, close:
   });
 }
 
-// dragToClose lets handle drag box down: let go past a quarter of the box's
-// height it calls close, short of that the box springs back. The box moves
-// by --sheet-drag; while dragged it carries data-dragging.
-export function dragToClose(
-  handle: HTMLElement,
-  box: HTMLElement,
-  close: () => void,
-  can: () => boolean,
-): void {
-  let from: number | null = null;
-  let moved = 0;
-  const reset = () => {
-    from = null;
-    moved = 0;
-    box.style.removeProperty("--sheet-drag");
-    box.removeAttribute("data-dragging");
+// A drag closes a sheet let go past this share of its height, or flicked
+// down faster than this many pixels a millisecond over its last 100 ms;
+// it then slides the rest of the way out in slideOut milliseconds.
+const far = 0.25;
+const flick = 0.5;
+const flickWindow = 100;
+const slideOut = 160;
+
+// What a press may land on without starting a pull on a sheet's content.
+const controls =
+  'button, a[href], input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="button"], piperun-button, piperun-select, piperun-search, piperun-editor';
+
+const reduced = (): boolean =>
+  typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+export type DragToClose = {
+  // box is what moves: it reads --sheet-drag and carries data-dragging
+  // while dragged.
+  box: HTMLElement;
+  // grips start a drag wherever they are pressed (bar a control in them):
+  // the handle and the sheet's title band.
+  grips: () => (Element | null | undefined)[];
+  // scroller is the sheet's content: a finger pulling it down while it is
+  // at its top drags the sheet, as native sheets do. box unless given.
+  scroller?: HTMLElement;
+  close: () => void;
+  // can says whether the sheet drags now (it is a sheet, and may close).
+  can: () => boolean;
+};
+
+// dragToClose lets a sheet be dragged down to close: from its grips with
+// any pointer, and by a finger pulling its content down from the top. Let
+// go past a quarter of its height, or flicked down, it slides out and
+// close is called; short of that it springs back. iOS Safari takes a drag
+// in a box that scrolls for a scroll and cancels the pointer, so the
+// touches that drag are held from the browser.
+export function dragToClose({ box, grips, scroller = box, close, can }: DragToClose): void {
+  type Drag = {
+    from: number;
+    moved: number;
+    trail: { y: number; t: number }[];
+    pointer?: number;
+    touch?: number;
   };
-  handle.addEventListener("pointerdown", (e) => {
-    if (!can() || e.button !== 0) return;
-    from = e.clientY;
-    moved = 0;
+  let drag: Drag | null = null;
+  let closing = false;
+  // a touch on content waits for its first move to say which way it goes
+  let pending: { x: number; y: number; id: number } | null = null;
+  // a touch that began on a grip: its moves are held from the browser
+  let gripTouch: number | null = null;
+
+  // within: what the event's path holds inside the box, innermost first.
+  const within = (e: Event): Element[] => {
+    const path = e.composedPath();
+    const at = path.indexOf(box);
+    return (at < 0 ? [] : path.slice(0, at)).filter((n): n is Element => n instanceof Element);
+  };
+  const control = (els: Element[]) => els.some((el) => el.matches(controls));
+  const onGrip = (els: Element[]) => {
+    const g = grips();
+    return els.some((el) => g.includes(el)) && !control(els);
+  };
+  const atTop = (els: Element[]) =>
+    scroller.scrollTop <= 0 && !els.some((el) => el !== scroller && el.scrollTop > 0);
+
+  const start = (y: number, ids: Pick<Drag, "pointer" | "touch">) => {
+    drag = { from: y, moved: 0, trail: [{ y, t: performance.now() }], ...ids };
     box.setAttribute("data-dragging", "");
-    handle.setPointerCapture?.(e.pointerId);
+  };
+  const move = (y: number) => {
+    if (!drag) return;
+    drag.moved = Math.max(0, y - drag.from);
+    const now = performance.now();
+    drag.trail = [...drag.trail.filter((p) => now - p.t < flickWindow), { y, t: now }];
+    box.style.setProperty("--sheet-drag", `${drag.moved}px`);
+  };
+  const end = (cancelled: boolean) => {
+    const d = drag;
+    drag = null;
+    if (!d) return;
+    // Only the last moments count: a finger that stopped before letting go
+    // didn't flick.
+    const now = performance.now();
+    const recent = d.trail.filter((p) => now - p.t < flickWindow);
+    const first = recent[0];
+    const last = recent[recent.length - 1];
+    const speed = first && last && last.t > first.t ? (last.y - first.y) / (last.t - first.t) : 0;
+    const height = box.getBoundingClientRect().height;
+    const shut = !cancelled && (d.moved > height * far || (speed > flick && d.moved > 16));
+    box.removeAttribute("data-dragging");
+    if (!shut) {
+      // without data-dragging the sheet's transition springs it back
+      box.style.removeProperty("--sheet-drag");
+      return;
+    }
+    const done = () => {
+      closing = false;
+      close();
+      box.style.removeProperty("--sheet-drag");
+    };
+    if (reduced()) return done();
+    closing = true;
+    box.style.setProperty("--sheet-drag", `${height}px`);
+    setTimeout(done, slideOut);
+  };
+
+  box.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || drag || closing || !can() || !onGrip(within(e))) return;
     e.preventDefault();
+    start(e.clientY, { pointer: e.pointerId });
+    try {
+      box.setPointerCapture(e.pointerId);
+    } catch {
+      // a pointer the browser doesn't know (made up in a test) can't be captured
+    }
   });
-  handle.addEventListener("pointermove", (e) => {
-    if (from === null) return;
-    moved = Math.max(0, e.clientY - from);
-    box.style.setProperty("--sheet-drag", `${moved}px`);
+  box.addEventListener("pointermove", (e) => {
+    if (drag && drag.pointer === e.pointerId) move(e.clientY);
   });
-  handle.addEventListener("pointerup", () => {
-    if (from === null) return;
-    const far = moved > box.getBoundingClientRect().height / 4;
-    reset();
-    if (far) close();
+  const pointerEnd = (e: PointerEvent) => {
+    if (drag && drag.pointer === e.pointerId) end(e.type === "pointercancel");
+  };
+  box.addEventListener("pointerup", pointerEnd);
+  box.addEventListener("pointercancel", pointerEnd);
+  // a pointer let go where the page can't see it springs the sheet back
+  box.addEventListener("lostpointercapture", (e) => {
+    if (drag && drag.pointer === e.pointerId) end(true);
   });
-  handle.addEventListener("pointercancel", reset);
+
+  const held = { passive: false };
+  box.addEventListener(
+    "touchstart",
+    (e) => {
+      pending = null;
+      gripTouch = null;
+      const t = e.changedTouches[0];
+      if (!t || e.touches.length !== 1 || closing || !can()) return;
+      const els = within(e);
+      if (onGrip(els)) gripTouch = t.identifier;
+      else if (!control(els) && atTop(els))
+        pending = { x: t.clientX, y: t.clientY, id: t.identifier };
+    },
+    held,
+  );
+  box.addEventListener(
+    "touchmove",
+    (e) => {
+      const t = [...e.changedTouches].find(
+        (c) =>
+          c.identifier === gripTouch ||
+          c.identifier === pending?.id ||
+          c.identifier === drag?.touch,
+      );
+      if (!t) return;
+      if (t.identifier === gripTouch) {
+        if (e.cancelable) e.preventDefault();
+        return;
+      }
+      if (pending && t.identifier === pending.id) {
+        const p = pending;
+        pending = null;
+        const dy = t.clientY - p.y;
+        // only a pull down, more down than sideways, on content at its top
+        if (dy <= 0 || Math.abs(t.clientX - p.x) > dy || scroller.scrollTop > 0 || drag) return;
+        start(p.y, { touch: t.identifier });
+      }
+      if (drag && drag.touch === t.identifier) {
+        if (e.cancelable) e.preventDefault();
+        move(t.clientY);
+      }
+    },
+    held,
+  );
+  const touchEnd = (e: TouchEvent) => {
+    for (const t of e.changedTouches) {
+      if (t.identifier === gripTouch) gripTouch = null;
+      if (t.identifier === pending?.id) pending = null;
+      if (drag && t.identifier === drag.touch) end(e.type === "touchcancel");
+    }
+  };
+  box.addEventListener("touchend", touchEnd);
+  box.addEventListener("touchcancel", touchEnd);
 }
