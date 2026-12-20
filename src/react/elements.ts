@@ -43,10 +43,13 @@ import type {
   PiperunQr,
   PiperunSearch,
   PiperunSelect,
+  PiperunSkeleton,
   PiperunSpark,
   PiperunStatus,
   PiperunTable,
   PiperunTabs,
+  PiperunTooltip,
+  SkeletonShape,
 } from "../index";
 import type {
   ImageSigner,
@@ -242,6 +245,10 @@ export type PiperunElements = {
       onchange?: (e: Event) => void;
     }
   >;
+  "piperun-skeleton": PiperunProps<
+    PiperunSkeleton,
+    { lines?: number; shape?: SkeletonShape; delay?: number }
+  >;
   "piperun-spark": PiperunProps<
     PiperunSpark,
     { values?: number[]; max?: number; limit?: number; color?: string; label?: string }
@@ -307,4 +314,5 @@ export type PiperunElements = {
     PiperunTabs,
     { selected?: string; label?: string; "onpiperun-select"?: (e: SelectEvent) => void }
   >;
+  "piperun-tooltip": PiperunProps<PiperunTooltip, { text?: string; delay?: number }>;
 };
