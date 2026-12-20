@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.17.1
 
 - `piperun-markdown` reads the page's colour and face tokens only when a
   document has a block to draw, and then once: it reads them again only
