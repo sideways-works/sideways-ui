@@ -88,6 +88,13 @@
   --lift: 4px 4px 0 var(--stack1);
   /* The least height of a control: a touch target of 44px. */
   --target: 2.75rem;
+  /* Code's colours, in the file view and the source editor. */
+  --syn-key: #1a64a3;
+  --syn-string: #356b00;
+  --syn-number: #6f42c1;
+  --syn-literal: #a34f00;
+  --syn-comment: #6b5f53;
+  --syn-ref: #b3431b;
   color-scheme: light;
 }
 
@@ -110,6 +117,12 @@
   --ring: var(--accent);
   --ring-halo: var(--bg);
   --state-edge: transparent;
+  --syn-key: #6cc4ff;
+  --syn-string: #a9e05c;
+  --syn-number: #c4b0ff;
+  --syn-literal: #ffd84d;
+  --syn-comment: #a39686;
+  --syn-ref: #ffb27a;
   color-scheme: dark;
 }
 

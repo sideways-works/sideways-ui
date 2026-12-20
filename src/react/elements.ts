@@ -28,6 +28,7 @@ import type {
   PiperunAppShell,
   PiperunButton,
   PiperunChart,
+  PiperunCodeEditor,
   PiperunDialog,
   PiperunDisclosure,
   PiperunEditor,
@@ -220,6 +221,23 @@ export type PiperunElements = {
       oninput?: (e: Event) => void;
       onchange?: (e: Event) => void;
       onmodechange?: (e: CustomEvent<{ mode: Mode }>) => void;
+    }
+  >;
+  "piperun-code-editor": PiperunProps<
+    PiperunCodeEditor,
+    {
+      name?: string;
+      value?: string;
+      path?: string;
+      label?: string;
+      wrap?: boolean;
+      disabled?: boolean;
+      readonly?: boolean;
+      required?: boolean;
+      "required-message"?: string;
+      form?: string;
+      oninput?: (e: Event) => void;
+      onchange?: (e: Event) => void;
     }
   >;
   "piperun-select": PiperunProps<

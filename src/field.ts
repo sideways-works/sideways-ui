@@ -25,7 +25,7 @@ const css = `
 }
 `;
 
-const controls = "input, select, textarea, piperun-select, piperun-editor";
+const controls = "input, select, textarea, piperun-select, piperun-editor, piperun-code-editor";
 
 // <piperun-field label="Name" hint="Shown on the nodes page"><input></piperun-field>:
 // a labelled input, select, piperun-select, piperun-editor or textarea. The control stays the caller's (so
