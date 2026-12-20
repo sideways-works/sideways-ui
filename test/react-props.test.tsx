@@ -110,6 +110,7 @@ const samples: Record<string, unknown> = {
   Mode: "source",
   QrLevel: "M",
   SelectLook: "button",
+  SkeletonShape: "block",
   SelectTone: "done",
   FlowDirection: "column",
   "FlowEdge[]": [],

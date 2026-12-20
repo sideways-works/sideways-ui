@@ -7,6 +7,22 @@
   the select's start, as the rest of the page does; it lined up at the
   value's own start before.
 
+## 0.19.0
+
+- `piperun-tooltip` shows a control's name or a short note beside it:
+  when a mouse rests on it where the screen can hover, at once on
+  keyboard focus, and after a long press on a touch screen (which then
+  isn't a tap). Escape hides it before anything around it closes. It is
+  drawn above everything, placed inside the window and mirrored right to
+  left. A control with no name takes the text as its name. See
+  "Tooltips" in the README.
+- `piperun-skeleton` holds the place of something still loading: lines
+  of text at the text's own size, or a box. It shows only after 400 ms,
+  says nothing to assistive technology and stands still for reduced
+  motion. See "Skeletons" in the README.
+- Apps that drew their own tooltips (an `::after` with `attr(data-tip)`)
+  or skeletons can use these.
+
 ## 0.18.0
 
 - A heading's permalink in `piperun-markdown` now follows the heading's
