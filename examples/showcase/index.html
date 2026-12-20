@@ -177,6 +177,28 @@
         </div>
       </section>
 
+      <section id="tooltip">
+        <h2>piperun-tooltip</h2>
+        <p class="note">Rest the mouse on a button, focus it with Tab, or press it for half a second on a touch screen. The last tip is long and in Hebrew.</p>
+        <div class="row" id="tips">
+          <piperun-tooltip text="New group"><piperun-button icon="folder-plus" label="New group"></piperun-button></piperun-tooltip>
+          <piperun-tooltip text="New repository in acme/platform/infrastructure-and-operations"><piperun-button icon="repo-plus" label="New repository"></piperun-button></piperun-tooltip>
+          <piperun-tooltip text="Copy"><button class="plain-icon" id="tip-plain"><piperun-icon name="copy"></piperun-icon></button></piperun-tooltip>
+          <piperun-tooltip text="מאגר חדש בתוך הקבוצה תשתיות ותפעול של הארגון"><a href="#tooltip" id="tip-link"><piperun-icon name="plus"></piperun-icon></a></piperun-tooltip>
+        </div>
+      </section>
+
+      <section id="skeleton">
+        <h2>piperun-skeleton</h2>
+        <p class="note">Holds the place of a list still loading, in the text's own size; it shows only after 400 ms.</p>
+        <div class="stack" aria-busy="true" id="skeleton-demo">
+          <piperun-skeleton shape="block" style="--skeleton-height: 2.75rem; width: 12rem"></piperun-skeleton>
+          <piperun-skeleton lines="3"></piperun-skeleton>
+          <h3><piperun-skeleton style="width: 60%"></piperun-skeleton></h3>
+          <piperun-skeleton lines="2" delay="0"></piperun-skeleton>
+        </div>
+      </section>
+
       <section id="qr">
         <h2>piperun-qr</h2>
         <p class="note">Dark on white in both themes, with its quiet zone.</p>

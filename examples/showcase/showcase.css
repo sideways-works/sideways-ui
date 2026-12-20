@@ -186,3 +186,14 @@ h3 {
   display: grid;
   gap: var(--space-1);
 }
+.plain-icon,
+#tip-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--target, 2.75rem);
+  height: var(--target, 2.75rem);
+  border: 2px solid var(--fg);
+  background: var(--bg);
+  color: var(--fg);
+}
