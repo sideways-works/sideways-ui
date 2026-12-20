@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.16.0
 
 - `piperun-file-icon` draws a `wrench` for the files that pin a tool's
   version: `.tool-versions`, `mise.toml` and `.mise.toml`, `.nvmrc`,
