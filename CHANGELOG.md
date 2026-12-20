@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.17.1
 
 - A heading's permalink in `piperun-markdown` now follows the heading's
   words inside the text's box, where it was in the gutter before the
