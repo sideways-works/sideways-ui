@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- `piperun-markdown` links the references of a repository named in three
+  parts or more, as groups give it (`acme/platform/dns#12`,
+  `acme/platform/dns@1a2b3c4`), to that repository; it linked
+  `platform/dns` before. In a document whose `context.repository` is
+  nested, `#12` now links into that repository, not its group.
+  `forgeOf` keeps a GitLab remote's groups.
+- `piperun-editor` completes `owner/name#` with the numbers of the named
+  repository, nested ones too, when the app gives a
+  `repositoryReferences(repository, query, signal)` provider; without
+  one, a named repository gets no list rather than the wrong numbers.
+- In the editor's completion list a number or a key stays on one line,
+  and the title beside it wraps.
 - A `piperun-select` whose value is in another direction than the page
   (a path in a Hebrew page) and wraps in the closed select lines up at
   the select's start, as the rest of the page does; it lined up at the

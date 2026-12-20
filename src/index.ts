@@ -37,6 +37,7 @@ export {
   type Mode as EditorMode,
   type Provider as EditorProvider,
   type Providers as EditorProviders,
+  type RepositoryProvider as EditorRepositoryProvider,
   type Suggestion as EditorSuggestion,
   type Upload as EditorUpload,
 } from "./editor";

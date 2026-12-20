@@ -50,6 +50,18 @@ const providers = {
     await wait(120, signal);
     return issues.filter((i) => i.value.startsWith(q) || match(q, i.label)).slice(0, 8);
   },
+  // owner/name#: the numbers of the named repository (any name, nested ones too)
+  repositoryReferences: async (
+    repository: string,
+    q: string,
+    signal: AbortSignal,
+  ): Promise<EditorSuggestion[]> => {
+    await wait(120, signal);
+    return issues
+      .filter((i) => i.value.startsWith(q) || match(q, i.label))
+      .slice(0, 8)
+      .map((i) => ({ ...i, label: `${i.label} (${repository})` }));
+  },
   keys: async (q: string, signal: AbortSignal): Promise<EditorSuggestion[]> => {
     await wait(120, signal);
     return ["PROJ-118", "PROJ-12", "OPS-7"]

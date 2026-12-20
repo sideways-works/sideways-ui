@@ -33,9 +33,9 @@ const hosts: Record<string, Forge["kind"]> = {
 };
 
 // forgeOf reads a repository's remote URL: its forge and its name there,
-// for GitHub, GitLab and Bitbucket.
+// for GitHub, GitLab and Bitbucket, with GitLab's groups (a/b/c) kept.
 export function forgeOf(remote: string): Pick<MarkdownContext, "forge" | "repository"> {
-  const m = /^(?:https:\/\/|git@|ssh:\/\/git@)([^/:]+)[:/]([^/]+\/[^/]+?)(?:\.git)?\/?$/.exec(
+  const m = /^(?:https:\/\/|git@|ssh:\/\/git@)([^/:]+)[:/]((?:[^/]+\/)+[^/]+?)(?:\.git)?\/?$/.exec(
     remote.trim(),
   );
   const kind = m && hosts[m[1] ?? ""];

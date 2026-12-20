@@ -171,7 +171,17 @@ export const theme = EditorView.theme({
   },
   // a name reads in its own direction: @dana-k stays @dana-k in a Hebrew page
   ".cm-completionLabel, .cm-completionDetail": { unicodeBidi: "plaintext" },
-  ".cm-completionDetail": { color: "var(--muted)", fontStyle: "normal", marginInlineStart: "0" },
+  ".cm-completionDetail": {
+    color: "var(--muted)",
+    fontStyle: "normal",
+    marginInlineStart: "0",
+    minWidth: "0",
+  },
+  // a number or a key stays whole on its line; the title beside it wraps
+  ".cm-md-reference .cm-completionLabel, .cm-md-key .cm-completionLabel": {
+    flex: "none",
+    whiteSpace: "nowrap",
+  },
   ".cm-completionMatchedText": { textDecoration: "none", fontWeight: "700" },
   "@media (forced-colors: active)": {
     ".cm-md-codeblock": { forcedColorAdjust: "auto" },

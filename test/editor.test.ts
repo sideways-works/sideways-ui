@@ -686,6 +686,29 @@ describe("completion", () => {
     expect(await references(ctx("`@an", ext))).toBeNull();
   });
 
+  it("asks for a named repository's numbers after owner/name#, and only then", async () => {
+    const refs = vi.fn(async () => [{ value: "12", label: "Fix it" }]);
+    const named = vi.fn(async (repository: string, q: string) => [
+      { value: `${q}7`, label: `In ${repository}` },
+    ]);
+    const ext = [providerFacet.of({ references: refs, repositoryReferences: named })] as never[];
+    const r = await references(ctx("see acme/platform/dns#1", ext));
+    expect(named).toHaveBeenCalledWith("acme/platform/dns", "1", expect.any(AbortSignal));
+    expect(refs).not.toHaveBeenCalled();
+    expect(r?.from).toBe(4);
+    expect(r?.options[0]).toMatchObject({
+      label: "#17",
+      detail: "In acme/platform/dns",
+      apply: "acme/platform/dns#17",
+    });
+    // without the lookup, a named repository gets no list rather than this one's numbers
+    const only = [providerFacet.of({ references: refs })] as never[];
+    expect(await references(ctx("acme/web#", only))).toBeNull();
+    expect(refs).not.toHaveBeenCalled();
+    // a path in a URL is no repository
+    expect(await references(ctx("https://x.example/a/b#", ext))).toBeNull();
+  });
+
   it("lists slash commands by name or keyword", () => {
     const run = vi.fn();
     const ext = [
