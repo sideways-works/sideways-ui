@@ -94,6 +94,7 @@ const icons: Record<string, string | { from: string; filled: true }> = {
   worker: "server-cog",
   pipeline: "workflow",
   build: "hammer",
+  wrench: "wrench",
   job: "briefcase",
   step: "footprints",
   trigger: "zap",

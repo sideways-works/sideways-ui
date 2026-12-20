@@ -583,7 +583,7 @@ and alias.
 | Git | `branch`, `tag`, `commit`, `compare`, `history`, `blame`, `merge`, `fork`, `clone` |
 | People and access | `people`, `team`, `user`, `org`, `tenant`, `key`, `token`, `secret`, `shield`, `lock`, `unlock`, `sign-in`, `sign-out`, `settings`, `sliders` |
 | Actions | `star`, `star-filled`, `heart`, `heart-filled`, `eye`, `plus`, `edit`, `trash`, `copy`, `download`, `upload`, `external-link`, `link`, `refresh`, `filter`, `sort`, `menu`, `panel-left`, `more`, `more-vertical`, `check`, `x`, `search`, `clear`, `chevron`, `comment`, `review`, `approve`, `request-changes`, `reply`, `resolve`, `pin`, `archive`, `folder-plus`, `move`, `wrap` |
-| Work | `play`, `worker` (`node`), `pipeline`, `build`, `job`, `step`, `trigger`, `schedule` (`cron`), `queue`, `plan`, `retry`, `rerun`, `cancel`, `drain`, `release` (`upgrade`), `rollout`, `rocket`, `webhook` |
+| Work | `play`, `worker` (`node`), `pipeline`, `build`, `wrench`, `job`, `step`, `trigger`, `schedule` (`cron`), `queue`, `plan`, `retry`, `rerun`, `cancel`, `drain`, `release` (`upgrade`), `rollout`, `rocket`, `webhook` |
 | Isolation and data | `sandbox`, `cache`, `bucket` (`store`), `artifact`, `package`, `service`, `plugin`, `extension`, `database` |
 | Operations | `terminal`, `server`, `cpu`, `chart`, `metrics`, `logs`, `trace` (`timeline`), `test-report`, `flaky`, `budget` (`disk`), `graph` (`designer`), `network` (`forward`) |
 | Reference and preferences | `book`, `calendar`, `clock`, `globe`, `languages`, `sun`, `moon`, `monitor`, `help`, `scale` |
@@ -608,7 +608,12 @@ entry from its name or path. It tries the whole file name first
 `MODULE.bazel` and `.bazelrc`, lock files such as `package-lock.json`),
 then the extension (`.bzl`, `.bazel` and `.star` are Starlark, with the
 Bazel logo),
-and otherwise draws the plain file. `type="dir"` draws a folder (open with
+and otherwise draws the plain file. Files that pin a tool's version
+(`.tool-versions`, `mise.toml`, `.nvmrc`, `.node-version`,
+`.python-version`, `.ruby-version`, `.go-version`, `.java-version`,
+`.terraform-version`, `rust-toolchain` and `rust-toolchain.toml`) get the
+`wrench`, and a tool's settings (`.editorconfig`, `.prettierrc`,
+`.browserslistrc`, `.gitkeep`) the code file icon. `type="dir"` draws a folder (open with
 `open`), and `type="symlink"` or `type="submodule"` draw those. `size`
 defaults to 16. Languages and tools get their logos, and images, PDFs,
 archives and locks get house icons. Each is drawn in its language's colour
