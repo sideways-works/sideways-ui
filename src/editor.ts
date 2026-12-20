@@ -8,7 +8,7 @@ import { type IconName, iconSVG } from "./icons";
 import type { ImageSigner, MarkdownContext, MarkdownLabels } from "./markdown";
 
 export type { Format } from "./editor/commands";
-export type { Provider, Providers, Suggestion } from "./editor/complete";
+export type { Provider, Providers, RepositoryProvider, Suggestion } from "./editor/complete";
 export type { Command, Mode, Upload } from "./editor/engine";
 export type { EditorLabels } from "./editor/labels";
 export { englishLabels as editorLabels } from "./editor/labels";

@@ -815,7 +815,7 @@ differs, so the cursor and the undo history stay.
 | --- | --- |
 | `value`, `defaultValue`, `mode` | as the attributes |
 | `labels` | the words it shows and says, in the reader's language (`editorLabels` has the English ones and every key) |
-| `providers` | `{ mentions, references, keys }`: async lookups for `@`, `#` and `KEY-12` completion, each `(query, signal) => Promise<{ value, label?, detail? }[]>` |
+| `providers` | `{ mentions, references, keys, repositoryReferences }`: async lookups for `@`, `#` and `KEY-12` completion, each `(query, signal) => Promise<{ value, label?, detail? }[]>`; `repositoryReferences(repository, query, signal)` answers `owner/name#` (nested names too) |
 | `upload` | `(file) => Promise<{ url, name? }>`: takes a pasted, dropped or picked file; without it, files aren't taken and the image button is hidden |
 | `context`, `signer`, `markdownLabels` | passed to the `piperun-markdown` that draws math, diagrams and images |
 | `run(command)`, `toggleMode()` | carry out a toolbar command (`"bold"`, `"table"`, …) or switch modes |

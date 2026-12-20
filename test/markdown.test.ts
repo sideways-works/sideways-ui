@@ -173,6 +173,39 @@ test("a GitLab repository's references link the GitLab way", async () => {
   expect(out).toContain('href="https://gitlab.com/someone"');
 });
 
+test("a nested repository's references link to it, not to its group", async () => {
+  const forge = { kind: "gitlab" as const, url: "https://forge.example" };
+  const out = toHtml(
+    await render(
+      "See #12, acme/platform/dns#7, acme/platform/dns@1234567890abcdef, acme/web#3 and " +
+        "`acme/platform/dns#8`; [acme/platform/dns#9](https://elsewhere.example).",
+      { context: { forge, repository: "acme/platform/dns" } },
+    ),
+  );
+  expect(out).toContain('href="https://forge.example/acme/platform/dns/-/issues/12"');
+  expect(out).toContain('href="https://forge.example/acme/platform/dns/-/issues/7"');
+  expect(out).toContain(">acme/platform/dns#7</a>");
+  expect(out).toContain('href="https://forge.example/acme/platform/dns/-/commit/1234567890abcdef"');
+  expect(out).toContain(">acme/platform/dns@1234567</a>");
+  expect(out).toContain('href="https://forge.example/acme/web/-/issues/3"');
+  expect(out).not.toContain("acme/platform/-/issues");
+  expect(out).toContain("<code>acme/platform/dns#8</code>");
+  expect(out).toContain('href="https://elsewhere.example"');
+  expect(out).not.toContain("issues/8");
+  expect(out).not.toContain("issues/9");
+});
+
+test("a reference from a two-part repository to a nested one links to the nested one", async () => {
+  const out = toHtml(
+    await render("Fixed by acme/platform/dns#7 and #2.", {
+      context: { forge: { kind: "github", url: "https://forge.example" }, repository: "acme/web" },
+    }),
+  );
+  expect(out).toContain('href="https://forge.example/acme/platform/dns/issues/7"');
+  expect(out).toContain('href="https://forge.example/acme/web/issues/2"');
+  expect(out).not.toContain("platform/dns#7</a>#");
+});
+
 test("inline renders a line of words without its paragraph", async () => {
   const out = toHtml(await render("**bold** and `code`", { inline: true }));
   expect(out).toBe("<strong>bold</strong> and <code>code</code>");
@@ -194,4 +227,5 @@ test("forgeOf reads https and ssh remotes of the forges it knows", () => {
   });
   expect(forgeOf("ssh://git@bitbucket.org/a/b.git").forge?.kind).toBe("bitbucket");
   expect(forgeOf("https://git.example.com/a/b")).toEqual({});
+  expect(forgeOf("git@gitlab.com:acme/platform/dns.git").repository).toBe("acme/platform/dns");
 });

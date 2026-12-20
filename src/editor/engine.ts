@@ -217,9 +217,13 @@ export class Engine {
     mentions: (q, s) => this.#ask("mentions", q, s),
     references: (q, s) => this.#ask("references", q, s),
     keys: (q, s) => this.#ask("keys", q, s),
+    repositoryReferences: (repository, q, s) => {
+      const p = this.#o.providers.repositoryReferences;
+      return p ? p(repository, q, s) : Promise.reject(new Error("no provider"));
+    },
   };
 
-  #ask(kind: keyof Providers, q: string, s: AbortSignal) {
+  #ask(kind: "mentions" | "references" | "keys", q: string, s: AbortSignal) {
     const p = this.#o.providers[kind];
     return p ? p(q, s) : Promise.reject(new Error("no provider"));
   }
