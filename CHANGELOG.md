@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.21.0
 
 - A sheet (`piperun-dialog sheet`, `piperun-select`'s on a phone) drags
   down to close in iOS Safari too: the touches that drag it are held
