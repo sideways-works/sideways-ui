@@ -143,6 +143,13 @@ const files = [
   ".bazelrc",
   ".dockerignore",
   ".npmrc",
+  ".tool-versions",
+  "mise.toml",
+  ".nvmrc",
+  ".python-version",
+  "rust-toolchain.toml",
+  ".editorconfig",
+  ".gitkeep",
   "notes",
 ];
 document.querySelector("#file-icons")?.append(

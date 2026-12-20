@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- `piperun-file-icon` draws a `wrench` for the files that pin a tool's
+  version: `.tool-versions`, `mise.toml` and `.mise.toml`, `.nvmrc`,
+  `.node-version`, `.python-version`, `.ruby-version`, `.go-version`,
+  `.java-version`, `.terraform-version`, `rust-toolchain` and
+  `rust-toolchain.toml`. Until now they drew the plain file (or, for the
+  TOML ones, TOML's logo).
+- `.editorconfig`, `.prettierrc`, `.browserslistrc` and `.gitkeep` draw
+  the code file icon in place of the plain file.
+- New icon: `wrench`.
+- Apps that drew these themselves, beside `piperun-file-icon`, can leave
+  them to it.
+
 ## 0.15.0
 
 - `piperun-app-shell`, the app's top bar and phone menu, for every app to

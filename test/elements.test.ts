@@ -1166,9 +1166,45 @@ describe("file icons", () => {
     });
     expect(fileIcon(".npmrc")).toEqual({ glyph: "npm", house: false, language: "NPM Config" });
     expect(fileIcon("x.rs").language).toBe("Rust");
+    expect(fileIcon("tools/workspace").glyph).toBe("file");
     expect(fileIcon("src", "dir")).toEqual({ glyph: "folder", house: true });
     expect(fileIcon("src", "dir", true).glyph).toBe("folder-open");
     expect(fileIcon("vendor/lib", "submodule").glyph).toBe("submodule");
+  });
+
+  it("draws a wrench for the files that pin a tool's version", () => {
+    for (const name of [
+      ".tool-versions",
+      "mise.toml",
+      ".mise.toml",
+      ".nvmrc",
+      ".node-version",
+      ".python-version",
+      ".ruby-version",
+      ".go-version",
+      ".java-version",
+      ".terraform-version",
+      "rust-toolchain",
+      "tools/rust-toolchain.toml",
+      "Rust-Toolchain.TOML",
+    ])
+      expect(fileIcon(name), name).toEqual({ glyph: "wrench", house: true });
+    expect(fileIcon("config.toml").glyph).toBe("toml");
+    expect(fileIcon("tools/mise.toml.example").glyph).toBe("file");
+  });
+
+  it("draws a tool's settings with the code file icon", () => {
+    for (const name of [".editorconfig", ".prettierrc", ".browserslistrc", "assets/.gitkeep"])
+      expect(fileIcon(name), name).toEqual({ glyph: "file-code", house: true });
+  });
+
+  it("draws the wrench at once, in the muted colour", () => {
+    const el = mount(`<piperun-file-icon name=".nvmrc"></piperun-file-icon>`, "piperun-file-icon");
+    const svg = shadow(el).querySelector("svg");
+    expect(svg?.children.length).toBeGreaterThan(0);
+    expect(svg?.getAttribute("width")).toBe("16");
+    expect(svg?.getAttribute("style")).toBeNull();
+    expect(iconNames).toContain("wrench");
   });
 
   it("names a linguist colour for every language it picks", async () => {
@@ -1241,7 +1277,7 @@ describe("the interface icons", () => {
     more-vertical check x comment review approve request-changes reply resolve pin archive
     play pause rocket webhook package terminal server cpu chart book calendar clock globe sun moon monitor
     help info wrap panel-left languages heart heart-filled scale move folder-plus repo-plus
-    worker node pipeline build job step trigger schedule cron queue plan retry rerun stop cancel drain
+    worker node pipeline build wrench job step trigger schedule cron queue plan retry rerun stop cancel drain
     release upgrade rollout sandbox cache bucket store artifact secret service plugin extension
     metrics logs trace timeline test-report flaky approval ask tenant budget disk graph designer
     network forward busy success warning error`.split(/\s+/);

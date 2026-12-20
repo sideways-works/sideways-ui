@@ -25,6 +25,10 @@ type Pick = readonly [glyph: string, language?: string];
 
 const locks: Pick = ["file-lock"];
 const starlark: Pick = ["bazel", "Starlark"];
+// Files that pin the versions of the tools a project builds with.
+const pins: Pick = ["wrench"];
+// A tool's settings with no language of their own.
+const settings: Pick = ["file-code"];
 
 // Whole file names, lower case, before any extension is looked at.
 const names: Record<string, Pick> = {
@@ -59,6 +63,22 @@ const names: Record<string, Pick> = {
   "composer.lock": locks,
   "poetry.lock": locks,
   "flake.lock": locks,
+  ".tool-versions": pins,
+  "mise.toml": pins,
+  ".mise.toml": pins,
+  ".nvmrc": pins,
+  ".node-version": pins,
+  ".python-version": pins,
+  ".ruby-version": pins,
+  ".go-version": pins,
+  ".java-version": pins,
+  ".terraform-version": pins,
+  "rust-toolchain": pins,
+  "rust-toolchain.toml": pins,
+  ".editorconfig": settings,
+  ".prettierrc": settings,
+  ".browserslistrc": settings,
+  ".gitkeep": settings,
 };
 
 // Whole file names that count only as written: Bazel's BUILD and
@@ -134,6 +154,7 @@ const house = new Set<string>([
   "file-lock",
   "file-license",
   "database",
+  "wrench",
 ]);
 
 // fileIcon picks the icon for an entry of a file tree from its name (or
