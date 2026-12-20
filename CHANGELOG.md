@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.17.1
+## Unreleased
 
 - A heading's permalink in `piperun-markdown` now follows the heading's
   words inside the text's box, where it was in the gutter before the
@@ -10,7 +10,7 @@
   to the left of the words in right-to-left text. Apps that moved it
   with their own stylesheet in the element's shadow root can drop it.
 
-## Unreleased
+## 0.17.1
 
 - `piperun-markdown` reads the page's colour and face tokens only when a
   document has a block to draw, and then once: it reads them again only
