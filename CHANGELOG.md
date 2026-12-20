@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- `piperun-editor`'s toolbar no longer widens the editor, or the page, to
+  hold every button. On a narrow screen its formatting buttons scroll
+  sideways on their own and fade out at an end with more past it, and
+  the switch to the source stays whole at the end. Arrow keys along the
+  buttons scroll them so the focused one stays clear of the fade.
+  Apps that clipped or padded the editor to hide a cut toolbar can drop
+  that.
+
 ## 0.16.0
 
 - `piperun-file-icon` draws a `wrench` for the files that pin a tool's

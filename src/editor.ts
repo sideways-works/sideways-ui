@@ -20,12 +20,24 @@ const css = `
 .box:focus-within { border-color: var(--fg); }
 :host(:is([invalid], [aria-invalid="true"])) .box { border-color: var(--fail); }
 .bar {
-  display: flex; align-items: center; gap: 0.125rem; padding: 0.25rem;
-  border-bottom: 1px solid var(--line); background: var(--bg);
-  overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+  display: flex; align-items: center; gap: 0.125rem; padding: 0; padding-inline-end: 0.25rem;
+  min-width: 0; border-bottom: 1px solid var(--line); background: var(--bg);
   position: sticky; top: var(--editor-sticky-top, 0); z-index: 1; order: -1;
 }
-.bar::-webkit-scrollbar { display: none; }
+/* The formatting buttons scroll sideways on their own, fading out at an end
+   with more past it, and never widen the editor: the switch to the source
+   stays in view at the end. */
+.tools {
+  display: flex; align-items: center; gap: 0.125rem; flex: 1 1 0; min-width: 0;
+  padding: 0.25rem; contain: inline-size; overflow-x: auto; overflow-y: hidden;
+  overscroll-behavior-x: contain; scrollbar-width: none;
+}
+.tools::-webkit-scrollbar { display: none; }
+.tools[data-fade] {
+  --fade-mask: linear-gradient(to right, transparent, #000 var(--fade-left, 0px),
+    #000 calc(100% - var(--fade-right, 0px)), transparent);
+  -webkit-mask-image: var(--fade-mask); mask-image: var(--fade-mask);
+}
 .bar-space { order: -1; flex: none; }
 .bar button {
   flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem;
@@ -36,7 +48,6 @@ const css = `
 .bar button[aria-pressed="true"] { background: var(--sel); box-shadow: inset 0 -3px 0 var(--accent); }
 .bar button:disabled { opacity: 0.5; cursor: default; }
 .bar .sep { flex: 0 0 1px; align-self: stretch; margin: 0.25rem 0.25rem; background: var(--line); }
-.bar .gap { flex: 1 0 0.5rem; }
 .bar .cells { display: contents; }
 .bar .cells[hidden] { display: none; }
 .bar [data-flip] svg { transform: scaleX(-1); }
@@ -60,6 +71,9 @@ textarea {
   }
 }
 `;
+
+// How wide the fade is at an end of the toolbar with more buttons past it, in pixels.
+const fade = 24;
 
 type Button = {
   cmd: Command;
@@ -162,7 +176,9 @@ export class PiperunEditor extends Base {
 
   #box = h("div", { class: "box", part: "box" });
   #bar = h("div", { class: "bar", part: "toolbar", role: "toolbar" });
+  #tools = h("div", { class: "tools" });
   #cells = h("span", { class: "cells", hidden: true });
+  #resized = typeof ResizeObserver === "function" ? new ResizeObserver(() => this.#fade()) : null;
   // barSpace holds the toolbar's place while it floats, so nothing below
   // the editor moves when it floats or comes back.
   #barSpace = h("div", { class: "bar-space", "aria-hidden": "true", hidden: true });
@@ -206,6 +222,8 @@ export class PiperunEditor extends Base {
     this.addEventListener("focusin", () => {
       this.#focusValue ??= this.value;
       this.#float(true);
+      // the page's direction may have changed since the last measure
+      this.#fade();
     });
     this.addEventListener("focusout", (e) => {
       const to = e.relatedTarget as Node | null;
@@ -214,6 +232,8 @@ export class PiperunEditor extends Base {
       this.#settle();
     });
     this.#bar.addEventListener("keydown", (e) => this.#barKeys(e));
+    this.#tools.addEventListener("scroll", () => this.#fade(), { passive: true });
+    this.#tools.addEventListener("focusin", (e) => this.#reveal(e.target as HTMLElement));
   }
 
   // value is the markdown.
@@ -433,10 +453,12 @@ export class PiperunEditor extends Base {
     this.#formValue();
     this.#modeButton.setAttribute("aria-pressed", String(this.mode === "source"));
     queueMicrotask(() => this.#name());
+    this.#resized?.observe(this.#tools);
   }
 
   disconnectedCallback(): void {
     this.#float(false);
+    this.#resized?.disconnect();
     // a move keeps the editor; a removal lets its listeners go
     queueMicrotask(() => {
       if (this.isConnected || !this.#engine) return;
@@ -697,7 +719,13 @@ export class PiperunEditor extends Base {
     this.#modeButton.setAttribute("aria-keyshortcuts", `${aria}Slash`);
     this.#modeButton.onmousedown = (e) => e.preventDefault();
     this.#modeButton.onclick = () => this.toggleMode();
-    this.#bar.replaceChildren(...items, this.#cells, h("span", { class: "gap" }), this.#modeButton);
+    this.#tools.replaceChildren(...items, this.#cells);
+    this.#bar.replaceChildren(
+      this.#tools,
+      h("span", { class: "sep", "aria-hidden": "true" }),
+      this.#modeButton,
+    );
+    this.#fade();
     const first = this.#bar.querySelector("button");
     if (first) first.tabIndex = 0;
   }
@@ -706,7 +734,11 @@ export class PiperunEditor extends Base {
     for (const [cmd, b] of this.#pressed)
       b.setAttribute("aria-pressed", String(f.has(cmd as Format)));
     const active = this.root.activeElement as HTMLElement | null;
-    this.#cells.hidden = !active?.closest?.("[data-cell]");
+    const hide = !active?.closest?.("[data-cell]");
+    if (this.#cells.hidden !== hide) {
+      this.#cells.hidden = hide;
+      this.#fade();
+    }
   }
 
   #announce(text: string): void {
@@ -714,6 +746,31 @@ export class PiperunEditor extends Base {
     requestAnimationFrame(() => {
       this.#live.textContent = text;
     });
+  }
+
+  // fade fades out each end of the formatting buttons that has more past it.
+  #fade(): void {
+    const tools = this.#tools;
+    const rtl = getComputedStyle(tools).direction === "rtl";
+    // scrollLeft counts from the start edge: down from 0 in right to left.
+    const fromStart = Math.abs(tools.scrollLeft);
+    const start = fromStart > 1;
+    const end = fromStart + tools.clientWidth < tools.scrollWidth - 1;
+    const left = rtl ? end : start;
+    const right = rtl ? start : end;
+    tools.toggleAttribute("data-fade", left || right);
+    tools.style.setProperty("--fade-left", left ? `${fade}px` : "0px");
+    tools.style.setProperty("--fade-right", right ? `${fade}px` : "0px");
+  }
+
+  // reveal scrolls the formatting buttons, and only them, so the focused one
+  // sits clear of the fades.
+  #reveal(button: HTMLElement): void {
+    const tools = this.#tools;
+    const box = tools.getBoundingClientRect();
+    const at = button.getBoundingClientRect();
+    if (at.left < box.left + fade) tools.scrollLeft -= box.left + fade - at.left;
+    else if (at.right > box.right - fade) tools.scrollLeft += at.right - (box.right - fade);
   }
 
   #focusBar(): void {
@@ -746,7 +803,8 @@ export class PiperunEditor extends Base {
     const target = all[to];
     if (!target) return;
     target.tabIndex = 0;
-    target.focus();
+    // focusin scrolls the buttons; the page stays where it is
+    target.focus({ preventScroll: true });
   }
 
   // float keeps the toolbar just above a phone's keyboard while the editor has the focus.
