@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.22.0
 
 - `piperun-code-editor`: a source code editor (CodeMirror) with line
   numbers, the language's colours from the file name in `path`, undo,

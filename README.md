@@ -37,7 +37,7 @@ That file holds no secret, only the variable, so commit it as it is. Then:
 
 ```sh
 export NODE_AUTH_TOKEN=$(gh auth token)   # needs read:packages
-npm install @sideways-works/sideways-ui@0.21.1 --save-exact
+npm install @sideways-works/sideways-ui@0.22.0 --save-exact
 ```
 
 Locally your GitHub token needs `read:packages` (`gh auth refresh -h
@@ -53,7 +53,7 @@ Each release also carries its package as a file on the tag's GitHub
 release, which installs without a token:
 
 ```sh
-npm install https://github.com/sideways-works/sideways-ui/releases/download/v0.21.1/sideways-works-sideways-ui-0.21.1.tgz
+npm install https://github.com/sideways-works/sideways-ui/releases/download/v0.22.0/sideways-works-sideways-ui-0.22.0.tgz
 ```
 
 Pin an exact version and upgrade on purpose.
