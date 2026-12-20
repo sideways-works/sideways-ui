@@ -14,6 +14,10 @@
   one, a named repository gets no list rather than the wrong numbers.
 - In the editor's completion list a number or a key stays on one line,
   and the title beside it wraps.
+- A `piperun-select` whose value is in another direction than the page
+  (a path in a Hebrew page) and wraps in the closed select lines up at
+  the select's start, as the rest of the page does; it lined up at the
+  value's own start before.
 
 ## 0.19.0
 

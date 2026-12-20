@@ -82,6 +82,12 @@ const css = `
 .row[aria-selected="true"] { font-weight: 600; }
 .row[aria-disabled="true"] { color: var(--muted); cursor: default; }
 .text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+/* Words isolated in their own direction are a block of their own here, so
+   they line up where the select starts, as everything around them does,
+   not where their own direction starts. (match-parent would say it, but
+   Chromium reads it as start.) */
+:host(:dir(rtl)) .text > bdi { text-align: right; }
+:host(:dir(ltr)) .text > bdi { text-align: left; }
 .desc { font-size: 0.8125rem; line-height: 1.35; font-weight: 400; color: var(--muted); }
 .tick { flex-shrink: 0; visibility: hidden; }
 .row[aria-selected="true"] .tick { visibility: visible; }
