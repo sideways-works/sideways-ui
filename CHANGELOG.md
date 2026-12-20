@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.20.1
 
 - On a touch screen, `piperun-editor`'s toolbar floats above the keyboard
   in the top layer, so it keeps its place inside a `piperun-dialog`
