@@ -125,7 +125,9 @@ export const theme = EditorView.theme({
   ".cm-md-preview-block": { display: "block", padding: "0.25rem 0.875rem", cursor: "text" },
   ".cm-md-preview > piperun-markdown": { display: "inline-block", maxWidth: "100%" },
   ".cm-md-preview-block > piperun-markdown": { display: "block" },
-  ".cm-md-table": { padding: "0.25rem 0.875rem", overflowX: "auto" },
+  // a table wider than the editor scrolls in its own box: its width never
+  // reaches the editor's
+  ".cm-md-table": { padding: "0.25rem 0.875rem", overflowX: "auto", contain: "inline-size" },
   ".cm-md-table table": { borderCollapse: "collapse", minWidth: "50%" },
   ".cm-md-table th, .cm-md-table td": {
     border: "1px solid var(--line)",
@@ -133,10 +135,22 @@ export const theme = EditorView.theme({
     minWidth: "4rem",
     verticalAlign: "top",
     whiteSpace: "pre-wrap",
+    // a cell breaks between words, not inside one (the editor's lines break
+    // anywhere); a table that doesn't fit scrolls
+    overflowWrap: "normal",
+    wordBreak: "normal",
     outline: "none",
     unicodeBidi: "plaintext",
   },
-  ".cm-md-table th": { fontWeight: "600", backgroundColor: "var(--panel)" },
+  // A header breaks only at spaces, in Chinese and Japanese too, however
+  // narrow the screen: the table grows and scrolls sideways in its own box
+  // instead.
+  ".cm-md-table th": {
+    fontWeight: "600",
+    backgroundColor: "var(--panel)",
+    wordBreak: "keep-all",
+    hyphens: "manual",
+  },
   ".cm-md-table tr:nth-child(2n+3) td": { backgroundColor: "var(--panel)" },
   ".cm-md-table :is(th, td):focus": {
     boxShadow: "inset 0 0 0 2px var(--ring, var(--accent))",
