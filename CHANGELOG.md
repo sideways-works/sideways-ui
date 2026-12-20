@@ -1,11 +1,6 @@
 # Changelog
 
-## Unreleased
-
-- `piperun-editor`'s toolbar fades its start as soon as arrow keys scroll
-  it, in Safari too (WebKit tells of the scroll a frame later).
-
-## Unreleased
+## 0.18.0
 
 - A heading's permalink in `piperun-markdown` now follows the heading's
   words inside the text's box, where it was in the gutter before the
@@ -14,6 +9,8 @@
   keeps its place, so a link to the heading still lands on it. It goes
   to the left of the words in right-to-left text. Apps that moved it
   with their own stylesheet in the element's shadow root can drop it.
+- `piperun-editor`'s toolbar fades its start as soon as arrow keys scroll
+  it, in Safari too (WebKit tells of the scroll a frame later).
 
 ## 0.17.1
 
