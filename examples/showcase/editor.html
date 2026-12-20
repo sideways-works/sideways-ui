@@ -57,6 +57,21 @@
       </section>
 
       <section>
+        <h2>In a sheet</h2>
+        <button type="button" id="open-sheet">Write a comment</button>
+        <piperun-dialog sheet id="sheet" label="Move to Done">
+          <h2>Move to Done</h2>
+          <p>This move asks for a comment. Say what changed, so the people watching the issue know why it moved.</p>
+          <p>Fields the move asks for come first; the comment comes last. A long sheet scrolls inside itself, and the toolbar stays above the keyboard as it does.</p>
+          <label class="label" for="sheet-comment">Comment</label>
+          <piperun-editor id="sheet-comment" name="comment"></piperun-editor>
+          <p>Moving it tells everyone watching the issue.</p>
+          <button slot="actions" type="button" data-close>Cancel</button>
+          <button slot="actions" type="button" data-close value="move">Move</button>
+        </piperun-dialog>
+      </section>
+
+      <section>
         <h2>Read only and disabled</h2>
         <piperun-editor label="Read only" readonly value="**Read only.** The page shows, nothing changes."></piperun-editor>
         <piperun-editor label="Disabled" disabled value="_Disabled._"></piperun-editor>
