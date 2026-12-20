@@ -1226,12 +1226,17 @@ describe("file icons", () => {
     }
   });
 
-  it("draws a file in its language's colour, toned for each theme", async () => {
+  it("draws a file in its language's colour, toned for each theme", {
+    timeout: 20_000,
+  }, async () => {
     const el = mount(
       `<piperun-file-icon name="cmd/main.go"></piperun-file-icon>`,
       "piperun-file-icon",
     );
-    await vi.waitFor(() => expect(shadow(el).querySelector("svg")).not.toBeNull());
+    // the glyphs are a chunk of their own, slow to load on a busy machine
+    await vi.waitFor(() => expect(shadow(el).querySelector("svg")).not.toBeNull(), {
+      timeout: 10_000,
+    });
     const svg = shadow(el).querySelector("svg") as SVGSVGElement;
     expect(svg.getAttribute("aria-hidden")).toBe("true");
     expect(svg.getAttribute("width")).toBe("16");

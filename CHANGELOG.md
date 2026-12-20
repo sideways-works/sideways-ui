@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `piperun-editor`'s toolbar fades its start as soon as arrow keys scroll
+  it, in Safari too (WebKit tells of the scroll a frame later).
+
+## Unreleased
+
 - A heading's permalink in `piperun-markdown` now follows the heading's
   words inside the text's box, where it was in the gutter before the
   heading (outside a card's edge on a phone). It shows on hover or
