@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.21.1
 
 - In `piperun-editor`'s rich mode, a table's headers break only at
   spaces (in Chinese and Japanese too) and its cells only between words
