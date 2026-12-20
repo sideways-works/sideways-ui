@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.20.0
 
 - `piperun-markdown` links the references of a repository named in three
   parts or more, as groups give it (`acme/platform/dns#12`,
