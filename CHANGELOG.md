@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.17.0
 
 - `piperun-editor`'s toolbar no longer widens the editor, or the page, to
   hold every button. On a narrow screen its formatting buttons scroll
