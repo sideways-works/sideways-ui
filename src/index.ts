@@ -17,10 +17,12 @@ import { PiperunQr } from "./qr";
 import { PiperunSearch } from "./search";
 import { PiperunSelect } from "./select";
 import { PiperunAppShell } from "./shell";
+import { PiperunSkeleton } from "./skeleton";
 import { PiperunSpark } from "./spark";
 import { PiperunStatus } from "./status";
 import { PiperunTable } from "./table";
 import { PiperunTabs } from "./tabs";
+import { PiperunTooltip } from "./tooltip";
 
 export { adopt, define } from "./base";
 export type { ButtonVariant } from "./button";
@@ -62,6 +64,7 @@ export { type QrCode, type QrLevel, qrCode } from "./qr";
 export type { SelectLook, SelectTone } from "./select";
 export type { CollapseEvent } from "./shell";
 export { type ShowsEvent, shows, showsEvent } from "./shows";
+export type { SkeletonShape } from "./skeleton";
 export { label as labelTable, stackCSS } from "./table";
 export type { SelectEvent } from "./tabs";
 export {
@@ -83,10 +86,12 @@ export {
   PiperunQr,
   PiperunSearch,
   PiperunSelect,
+  PiperunSkeleton,
   PiperunSpark,
   PiperunStatus,
   PiperunTable,
   PiperunTabs,
+  PiperunTooltip,
 };
 
 // The custom properties tokens.css defines, for passing a page's values on.
@@ -126,10 +131,12 @@ export const elements = {
   "piperun-qr": PiperunQr,
   "piperun-search": PiperunSearch,
   "piperun-select": PiperunSelect,
+  "piperun-skeleton": PiperunSkeleton,
   "piperun-spark": PiperunSpark,
   "piperun-status": PiperunStatus,
   "piperun-table": PiperunTable,
   "piperun-tabs": PiperunTabs,
+  "piperun-tooltip": PiperunTooltip,
 } as const;
 
 declare global {
@@ -152,10 +159,12 @@ declare global {
     "piperun-qr": PiperunQr;
     "piperun-search": PiperunSearch;
     "piperun-select": PiperunSelect;
+    "piperun-skeleton": PiperunSkeleton;
     "piperun-spark": PiperunSpark;
     "piperun-status": PiperunStatus;
     "piperun-table": PiperunTable;
     "piperun-tabs": PiperunTabs;
+    "piperun-tooltip": PiperunTooltip;
   }
 }
 

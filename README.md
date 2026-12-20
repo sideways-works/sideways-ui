@@ -83,6 +83,8 @@ load it don't collide: an element already defined is kept.
 | `piperun-tabs` | tabs and their panels, in a row that scrolls sideways when it is too wide |
 | `piperun-pager`, `piperun-empty`, `piperun-icon` | what their names say |
 | `piperun-qr` | a QR code drawn in the page, dark on white |
+| `piperun-tooltip` | a control's name or a short note beside it, on hover, keyboard focus or a long press |
+| `piperun-skeleton` | lines or a box holding the place of something still loading |
 | `piperun-file-icon` | a file tree entry's icon, in its language's colour |
 | `piperun-app-shell` | the app's top bar and phone menu: the brand, the entries with More, a status, New and the account |
 | `piperun-nav-tabs` | a row of tabs that are links to pages, sticking under the bar |
@@ -363,6 +365,56 @@ the list appears without motion.
 
 The parts `trigger`, `value`, `popup`, `panel`, `head`, `close`, `handle`,
 `filter`, `listbox`, `option`, `group-label` and `empty` style its pieces.
+
+### Tooltips
+
+```html
+<piperun-tooltip text="New group">
+  <a href="/new/group"><piperun-icon name="folder-plus"></piperun-icon></a>
+</piperun-tooltip>
+```
+
+`piperun-tooltip` shows its `text` beside the control it holds, its
+first child. The tip shows when a mouse rests on the control for `delay`
+milliseconds (400 unless set), only where the screen can hover; at once
+when the control takes the focus by keyboard; and after a finger presses
+it for half a second, a press that then isn't a tap. It goes when the
+pointer or the focus leaves, on Escape (which then closes nothing around
+it, such as a dialog), a moment after the finger lifts, or once the
+control scrolls out of the window. The tip is drawn above everything, so
+no box clips it: under the control from its start edge, over it where
+there is more room there, inside the window, and mirrored right to left.
+
+The tip itself is hidden from assistive technology. A control with no
+name of its own (no `aria-label`, `aria-labelledby` or words, or for the
+package's controls a `label`) takes the text as its name; one whose name
+says something else takes it as its `aria-description`. So give an
+icon-only control its name through the tooltip or its own label, not
+both in different words. `show()` and `hide()` work from code, and
+`shown` says whether the tip is showing. The tooltip lays nothing out
+itself (`display: contents`), so it can wrap a control in a row or grid.
+
+### Skeletons
+
+```html
+<section aria-busy="true">
+  <p class="visually-hidden">Loading the issues</p>
+  <piperun-skeleton lines="3"></piperun-skeleton>
+  <piperun-skeleton shape="block" style="--skeleton-height: 8rem"></piperun-skeleton>
+</section>
+```
+
+`piperun-skeleton` holds the place of something still loading: `lines`
+lines of text (1 unless set, the last one shorter) at the text's own
+size and line height, or with `shape="block"` one box as tall as
+`--skeleton-height` (4rem unless set; any width and height from the page
+work too). It shows only once the wait has lasted `delay` milliseconds
+(400 unless set), so a quick answer never flashes, and keeps its room
+meanwhile. A light passes over it, right to left in right-to-left pages,
+and stands still for a reader who asks for reduced motion; in forced
+colours it is drawn in the system's grey. It says nothing to assistive
+technology: mark the region `aria-busy` and say it is loading in the
+page's own words.
 
 ### Disclosure
 
