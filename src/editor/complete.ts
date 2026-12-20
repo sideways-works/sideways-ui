@@ -15,11 +15,21 @@ export type Suggestion = { value: string; label?: string; detail?: string };
 
 export type Provider = (query: string, signal: AbortSignal) => Promise<Suggestion[]>;
 
+// RepositoryProvider looks up the issues and pull requests of a repository
+// the text names, as in acme/platform/dns#12.
+export type RepositoryProvider = (
+  repository: string,
+  query: string,
+  signal: AbortSignal,
+) => Promise<Suggestion[]>;
+
 // Providers are the app's lookups: people for @, issues and pull requests
-// for #, project items for KEY-12. Each is asked as the reader types.
+// for # (and for owner/name# with repositoryReferences), project items for
+// KEY-12. Each is asked as the reader types.
 export type Providers = {
   mentions?: Provider;
   references?: Provider;
+  repositoryReferences?: RepositoryProvider;
   keys?: Provider;
 };
 
@@ -80,6 +90,30 @@ export async function references(ctx: CompletionContext): Promise<CompletionResu
           detail: s.label ?? s.detail,
           apply: `@${s.value} `,
           type: "mention",
+        }),
+      ),
+    };
+  }
+  const named = ctx.matchBefore(/(?:[\p{L}\p{N}_.-]+\/)+[\p{L}\p{N}_.-]+#[\p{L}\p{N}_-]*/u);
+  if (named && after(ctx, named.from)) {
+    const hash = named.text.lastIndexOf("#");
+    const repository = named.text.slice(0, hash);
+    const lookup = p.repositoryReferences;
+    const found = await ask(
+      ctx,
+      lookup && ((query, signal) => lookup(repository, query, signal)),
+      named.text.slice(hash + 1),
+    );
+    if (!found) return null;
+    return {
+      from: named.from,
+      filter: false,
+      options: found.map(
+        (s): Completion => ({
+          label: `#${s.value}`,
+          detail: s.label ?? s.detail,
+          apply: `${repository}#${s.value}`,
+          type: "reference",
         }),
       ),
     };
@@ -156,5 +190,6 @@ export function completion(): Extension {
     icons: false,
     activateOnTypingDelay: 150,
     tooltipClass: () => "cm-md-complete",
+    optionClass: (c) => (c.type ? `cm-md-${c.type}` : ""),
   });
 }

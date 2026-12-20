@@ -20,7 +20,7 @@ import { rehypeDataTables } from "./data";
 import { idPrefix } from "./ids";
 import { englishLabels, type Labels } from "./labels";
 import { rehypePictures, rehypePlace } from "./place";
-import { remarkItems } from "./refs";
+import { remarkItems, remarkNestedRefs } from "./refs";
 import { rehypeSnippets, type SnippetLoader } from "./snippets";
 import { rehypeToc, remarkWikilinks } from "./wiki";
 
@@ -90,7 +90,11 @@ export async function render(source: string, o: RenderOptions = {}): Promise<Roo
     shortcode.test(source) ? import("rehype-github-emoji").then((m) => m.default) : undefined,
     o.breaks ? import("remark-breaks").then((m) => m.default) : undefined,
   ]);
-  const [user, project] = (c.repository ?? "").split("/");
+  const [user = "", ...rest] = (c.repository ?? "").split("/");
+  const project = rest.join("/");
+  // remark-github knows a repository by owner and name only, so a nested
+  // one's name (platform/dns) goes in as a stand-in no repository can have
+  const stand = rest.length > 1 ? ".." : project;
   const plugins: PluggableList = [
     remarkGfm,
     remarkFrontmatter,
@@ -101,14 +105,18 @@ export async function render(source: string, o: RenderOptions = {}): Promise<Roo
     [remarkItems, { items: c.items }],
   ];
   if (breaks) plugins.push(breaks);
+  if (c.forge) plugins.push([remarkNestedRefs, { forge: c.forge }]);
   if (c.forge && user && project) {
     const forge = c.forge;
+    type Ref = Parameters<typeof referenceURL>[1];
+    const ours = (v: Ref): Ref =>
+      v.type !== "mention" && v.user === user && v.project === stand ? { ...v, project } : v;
     plugins.push([
       remarkGithub,
       {
-        repository: `${user}/${project}`,
+        repository: `${user}/${stand}`,
         mentionStrong: false,
-        buildUrl: (v: never) => referenceURL(forge, v),
+        buildUrl: (v: never) => referenceURL(forge, ours(v)),
       },
     ]);
   }
