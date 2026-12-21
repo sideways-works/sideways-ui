@@ -150,6 +150,9 @@ slot[name="menu"]::slotted([data-heading]) {
   display: flex !important; flex-direction: column; min-height: 0 !important;
   padding: 0 !important; border: 0 !important; font-size: 1rem !important; font-weight: 400 !important;
 }
+/* With no New to offer the row isn't there at all: its display above
+   would otherwise beat hidden, leaving a toggle with no words. */
+.new-row[hidden] { display: none !important; }
 .new-toggle {
   display: flex; align-items: center; gap: 0.75rem; min-height: 48px; width: 100%;
   padding-inline: 0.25rem; border-bottom: 2px solid var(--line);
@@ -162,6 +165,8 @@ slot[name="menu"]::slotted([data-heading]) {
   gap: 0.5rem; padding-block: 0.5rem;
 }
 .choices[data-layout="list"] { display: block; padding-block: 0.25rem; padding-inline-start: 2.25rem; }
+/* Open, the choices end in a rule as every row does, apart from what follows. */
+.new-row:has(> .choices:not([hidden])) { border-bottom: 2px solid var(--line) !important; }
 .choices[hidden] { display: none; }
 .choices[data-layout="across"] slot::slotted(*) {
   display: flex !important; flex-direction: column !important; align-items: center !important;
@@ -315,6 +320,7 @@ export class PiperunAppShell extends Base {
     "breakpoint",
     "sticky",
     "open",
+    "account-first",
   ];
   #id = `piperun-shell-${++next}`;
   #bar = h("header", { class: "bar", part: "bar" });
@@ -729,6 +735,7 @@ export class PiperunAppShell extends Base {
     const menu = this.getAttribute("menu-label");
     reflect(this.#toggle, "label", menu);
     reflect(this.#sheet, "label", menu);
+    this.#sheet.toggleAttribute("account-first", this.hasAttribute("account-first"));
     this.#layout();
     if (this.#sheet.open !== this.open) {
       this.#sheet.open = this.open;

@@ -575,7 +575,7 @@ the page, before the main content.
 | `new` | New's links (optional; without them there is no New) | New's menu in the bar |
 | `account` | the account's menu, or Sign in | the bar's end, from the breakpoint up |
 | `menu` | the phone menu's rows: links or buttons, and `data-heading` elements over a group | the phone menu |
-| `menu-new` | New's links as the phone menu shows them, an icon and a short word, `aria-label` the full name | under the New row |
+| `menu-new` | New's links as the phone menu shows them, an icon and a short word, `aria-label` the full name (optional; without them there is no New row) | under the New row |
 | `menu-primary` | one primary action, such as Sign in | below the rows |
 | `menu-account` | who is signed in, the tenant and its switch, the theme and the language | the bottom of the phone menu |
 
@@ -605,8 +605,9 @@ rows, 48px high with their icons at 20px and the current one marked by a
 bar in the gutter before it, so nothing in its row moves; then New as a
 quiet row that opens its choices under it, as one row of buttons when
 every word fits its button and as a list when one doesn't; then
-`menu-primary`; then `menu-account` at the bottom. Following a link in
-it closes it.
+`menu-primary`; then `menu-account`. With the
+`account-first` attribute `menu-account` opens the menu instead, above the
+rows, and takes the first focus. Following a link in it closes it.
 
 More and New in the bar are menus under their buttons, headed by their
 name and an X. They open with a click, or ArrowDown and ArrowUp on the
@@ -685,7 +686,9 @@ bar, a cross while its sheet is open. It is the button itself, with
 attribute names, and `label` gives its accessible name. The sheet covers
 the viewport below the toggle's `header` (or from `top`, in pixels). It
 holds the `places` slot, rows 56px high, then the `primary` action, then
-`account` at the bottom. It keeps clear of the safe-area insets and mirrors
+`account`: right under the last row's rule, with no rule of its own,
+or under a rule after the primary action; any room left is below it. `account-first` puts `account` above the places, closed
+by a rule, and first in the focus order. It keeps clear of the safe-area insets and mirrors
 right to left.
 
 When the sheet opens, the focus goes to the first thing in it, in the
@@ -1199,7 +1202,11 @@ const Link: ShellLink = ({ href, ...rest }) => <RouterLink to={href} {...rest} /
 ```
 
 An entry's `icon` (or its `mark`, such as a page's logo) marks it in the
-phone menu; `badge` follows its label in the bar, and `note`, the badge in
+phone menu, at 20 pixels. The bar shows the entries' words alone unless
+`barIcons` is set: then it draws each entry's icon (or mark) before its
+label, at 16 pixels, and an entry with neither keeps no room for one.
+Rows under More for entries that didn't fit stay words alone. `badge`
+follows its label in the bar, and `note`, the badge in
 words, stands in for it under More and in the phone menu. `more: true`
 keeps an entry under More, and in a group of its own under the More
 heading in the phone menu; `where: "menu"` shows an entry only in the
@@ -1207,7 +1214,8 @@ phone menu (Home, Search) and `where: "bar"` only in the bar. `create`
 (`{ label, menuLabel, links }`, each link with its `short` word and
 `icon` for the phone menu) adds New. `switcher`, `status`, `actions`,
 `account`, `menuPrimary` and `menuAccount` are rendered into their slots
-as they are. A change of `here` closes the menus, as on the browser's
+as they are; `accountFirst` puts `menuAccount` at the top of the phone
+menu. A change of `here` closes the menus, as on the browser's
 Back; `onCollapse` and `onToggle` hear the bar fold and the menu open.
 
 It also has what a plugin needs to write its own elements in React:

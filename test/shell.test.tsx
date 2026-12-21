@@ -253,6 +253,49 @@ describe("AppShell", () => {
     expect(slotted(shell, "switcher")).toHaveLength(0);
   });
 
+  it("draws the entries' icons in the bar only when asked", async () => {
+    const icons = (shell: Element) =>
+      slotted(shell, "nav").map(
+        (a) => a.querySelector("piperun-icon")?.getAttribute("name") ?? null,
+      );
+    const plain = await render(props);
+    expect(icons(plain.shell)).toEqual([null, null]);
+    await act(async () => plain.root.unmount());
+
+    const { shell } = await render({
+      ...props,
+      barIcons: true,
+      entries: [
+        ...(props.entries ?? []),
+        { id: "docs", label: "Docs", href: "/docs", mark: <img alt="" src="/docs.svg" /> },
+      ],
+    });
+    // an entry with no icon keeps no room for one
+    expect(icons(shell)).toEqual(["pipeline", null, null]);
+    const [pipelines, , docs] = slotted(shell, "nav");
+    const icon = pipelines?.firstElementChild;
+    expect(icon?.localName).toBe("piperun-icon");
+    expect(icon?.getAttribute("size")).toBe("16");
+    expect(pipelines?.textContent).toBe("Pipelines");
+    expect(pipelines?.getAttribute("data-label")).toBe("Pipelines");
+    expect(docs?.firstElementChild?.localName).toBe("img");
+    // the phone menu's rows are as they were
+    expect(slotted(shell, "menu")[1]?.querySelector("piperun-icon")?.getAttribute("size")).toBe(
+      "20",
+    );
+  });
+
+  it("puts the account first in the menu when asked", async () => {
+    const sheet = (shell: Element) => shadow(shell).querySelector("piperun-menu-sheet");
+    const plain = await render(props);
+    expect(sheet(plain.shell)?.hasAttribute("account-first")).toBe(false);
+    await act(async () => plain.root.render(<AppShell {...props} accountFirst />));
+    expect(plain.shell.hasAttribute("account-first")).toBe(true);
+    expect(sheet(plain.shell)?.hasAttribute("account-first")).toBe(true);
+    await act(async () => plain.root.render(<AppShell {...props} />));
+    expect(sheet(plain.shell)?.hasAttribute("account-first")).toBe(false);
+  });
+
   it("closes the menu when the address changes", async () => {
     const { root, shell } = await render({ ...props, breakpoint: 4000, here: "/queue" });
     await act(async () => shell.show());

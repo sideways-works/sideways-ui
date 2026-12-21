@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased
+
+- `piperun-app-shell` no longer shows the phone menu's New row when
+  `menu-new` is empty: the row's own display rule beat `hidden`, so a
+  toggle with no words stood in the menu. Apps that hid
+  `[part=new-row]` themselves can drop that.
+- `AppShell` takes `barIcons`: each entry's `icon` (or `mark`) before its
+  label in the bar too, at 16 pixels. Off by default, so the bar looks as
+  it did; icons mark the phone menu's rows either way.
+- `piperun-menu-sheet` and `piperun-app-shell` take `account-first`
+  (`accountFirst` on `AppShell`): the account opens the phone menu, above
+  the places, closed by a rule, and comes first in the focus order.
+- The phone menu's account no longer sits under an empty band and a
+  second rule after the last row, nor at the bottom of the screen: it
+  starts right under the last row's rule, and any room left is below it.
+  After a primary action it keeps a rule above it. The sheet's slots no
+  longer have a flex gap between them; the primary action has its own
+  margin. New's choices, open, end in a rule as the rows do.
+
 ## 0.25.0
 
 - `copyText` copies over plain http on an iPhone too: without the
