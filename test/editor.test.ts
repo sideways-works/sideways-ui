@@ -670,13 +670,20 @@ describe("completion", () => {
     );
 
   it("asks the app's providers for @, # and KEY-12", async () => {
-    const mentions = vi.fn(async (q: string) => [{ value: `${q}a`, label: "Ann" }]);
+    const mentions = vi.fn(async (q: string) => [
+      { value: `${q}a`, label: "Ann", detail: "Maintainer" },
+    ]);
     const refs = vi.fn(async () => [{ value: "12", label: "Fix it" }]);
     const keys = vi.fn(async (q: string) => [{ value: `${q}3` }]);
     const ext = [providerFacet.of({ mentions, references: refs, keys })] as never[];
     const m = await references(ctx("hi @an", ext));
     expect(mentions).toHaveBeenCalledWith("an", expect.any(AbortSignal));
-    expect(m?.options[0]).toMatchObject({ label: "@ana", detail: "Ann", apply: "@ana " });
+    expect(m?.options[0]).toMatchObject({
+      label: "@ana",
+      name: "Ann",
+      detail: "Maintainer",
+      apply: "@ana ",
+    });
     expect((await references(ctx("see #1", ext)))?.options[0]).toMatchObject({
       label: "#12",
       apply: "#12",
@@ -698,7 +705,7 @@ describe("completion", () => {
     expect(r?.from).toBe(4);
     expect(r?.options[0]).toMatchObject({
       label: "#17",
-      detail: "In acme/platform/dns",
+      name: "In acme/platform/dns",
       apply: "acme/platform/dns#17",
     });
     // without the lookup, a named repository gets no list rather than this one's numbers

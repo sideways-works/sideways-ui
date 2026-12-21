@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- `piperun-editor`'s suggestions show a suggestion's `detail` as a muted
+  note of its own after its `label`, instead of the label alone (or the
+  detail where there was no label). The label is now set in the text's
+  colour, and a long label wraps beside the value, the note kept at
+  the row's end.
+
 ## 0.23.0
 
 - `piperun-date-picker`: a date field in the house look, in place of

@@ -22,10 +22,16 @@ const people = [
   "山田太郎",
   "ci-bot",
 ];
+// people's names, where they have one, for the logins above
+const names = ["Dana Katz", undefined, "A. Very-Long Name", "נועה לוי", "山田太郎", undefined];
 const issues = [
-  { value: "4312", label: "Pushes over 100 MB fail after the upload finishes" },
-  { value: "4313", label: "שגיאה בעת דחיפה של ענף ארוך" },
-  { value: "4400", label: "日本語のファイル名で差分が表示されない" },
+  { value: "4312", label: "Pushes over 100 MB fail after the upload finishes", detail: "Open" },
+  { value: "4313", label: "שגיאה בעת דחיפה של ענף ארוך", detail: "Closed" },
+  {
+    value: "4400",
+    label: "日本語のファイル名で差分が表示されない",
+    detail: "Pull request, merged",
+  },
   ...Array.from({ length: 40 }, (_, i) => ({
     value: String(4500 + i),
     label: `Flaky check ${i + 1}`,
@@ -44,7 +50,13 @@ const match = (q: string, s: string) => s.toLowerCase().includes(q.toLowerCase()
 const providers = {
   mentions: async (q: string, signal: AbortSignal): Promise<EditorSuggestion[]> => {
     await wait(120, signal);
-    return people.filter((p) => match(q, p)).map((p) => ({ value: p }));
+    return people
+      .filter((p) => match(q, p))
+      .map((p) => ({
+        value: p,
+        label: names[people.indexOf(p)],
+        detail: p === "dana-k" ? "Maintainer" : undefined,
+      }));
   },
   references: async (q: string, signal: AbortSignal): Promise<EditorSuggestion[]> => {
     await wait(120, signal);
