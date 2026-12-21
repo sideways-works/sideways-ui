@@ -366,6 +366,103 @@ the list appears without motion.
 The parts `trigger`, `value`, `popup`, `panel`, `head`, `close`, `handle`,
 `filter`, `listbox`, `option`, `group-label` and `empty` style its pieces.
 
+### Date picker
+
+```html
+<label for="due">Due date</label>
+<piperun-date-picker id="due" name="due" min="2026-01-01" placeholder="No due date"></piperun-date-picker>
+```
+
+Use it wherever a page would use `input type="date"`: browsers draw that
+one their own way, and it never matches the house look. Its value is the
+date as `YYYY-MM-DD`, or empty, as a date input's is; anything else set as
+`value` makes it empty. The trigger shows the date in the page's language
+(`dateStyle: "medium"`), and opens a month's calendar.
+
+| Attribute | What it does |
+| --- | --- |
+| `name`, `disabled`, `required` | as on a date input |
+| `value` | the starting date, which a form reset returns to |
+| `min`, `max` | the first and last dates that can be picked (`YYYY-MM-DD`); the days outside show but can't be picked or reached with the keys |
+| `placeholder` | shown while there is no date |
+| `first-day` | the day weeks start on, `0` (Sunday) to `6` (Saturday); the language's own unless set |
+| `required-message` | the message for a required picker left empty; the browser's own unless set (or `labels.required`) |
+| `breakpoint` | below this width in pixels (768 unless set) the calendar opens as a sheet |
+
+The language is the closest `lang` around the picker, else the
+document's. Month and weekday names, the digits and the order of the
+words come from the browser's `Intl` in that language, and the week
+starts on that language's first day (Sunday in English, Hebrew, Japanese,
+Korean and Portuguese; Monday in German, Spanish, French, Italian, Polish,
+Russian and Chinese; a region in the tag, or `-u-fw-`, decides where it
+is given). When the document's `lang` changes, the date is shown again in
+the new language. The calendar is always Gregorian.
+
+The few words the browser can't supply come from the host, in the page's
+language, through the `labels` property (English for anything not
+given):
+
+```js
+picker.labels = {
+  choose: "Datum auswählen",       // the calendar's name when the picker has none
+  previous: "Vorheriger Monat",
+  next: "Nächster Monat",
+  today: "Heute",
+  clear: "Leeren",
+  close: "Schließen",               // the sheet's close button
+  required: "Bitte ein Datum wählen.",
+  tooEarly: "Frühestens {date}.",   // {date} is min, in the page's language
+  tooLate: "Spätestens {date}.",
+};
+```
+
+`required`, `tooEarly` and `tooLate` left empty use the browser's own
+message. `datePickerLabels` holds the English defaults.
+
+The properties `value`, `valueAsDate` (midnight UTC, as on a date input),
+`min`, `max`, `open` and `labels` work as their names say;
+`showPicker()` and `close()` open and close the calendar. It takes part
+in its form under `name`: the form sends its value, `required`, `min`,
+`max` and `setCustomValidity()` hold the form back (`valueMissing`,
+`rangeUnderflow`, `rangeOverflow`, `customError`), a reset returns it to
+its `value` attribute, and a disabled `fieldset` disables it. When the
+reader picks or clears a date it sends `input` and then `change`. It is
+named as a select is: a `label`, `aria-label`, `aria-labelledby` or a
+`piperun-field` around it, which also gives it its hint, its error and
+`aria-invalid`.
+
+It is the WAI-ARIA date picker dialog. The trigger is a combobox that
+opens a dialog; its days are a grid, and the focus moves onto the picked
+day, or today (kept within `min` and `max`) when there is none. Today is
+outlined and the picked day filled.
+
+| Key | Where | What it does |
+| --- | --- | --- |
+| Enter, Space, Down, Up | trigger | opens the calendar |
+| Left, Right | days | a day back or on (mirrored right to left) |
+| Up, Down | days | a week back or on |
+| Home, End | days | the first or last day of the week |
+| PageUp, PageDown | days | a month back or on |
+| Shift+PageUp, Shift+PageDown | days | a year back or on |
+| Enter, Space | days | picks the day and closes |
+| Escape | calendar | closes without a change, the focus back on the trigger |
+| Tab | calendar | goes round the month buttons, the day, Today and Clear (and the close button in a sheet) |
+
+Today picks today; Clear empties the value and is there only when the
+picker has a value and isn't `required`. On a fine pointer the calendar
+opens under the trigger in the top layer (above where there is more room
+there), its start edge on the trigger's, and keeps inside the viewport.
+On a touch screen, or a screen narrower than `breakpoint`, it is a sheet
+from the bottom, as the select's is: a handle and the picker's name at
+the top, a close button, days 44px high with the digits at least 16px.
+A tap on the shade, the close button, a drag down from the handle or
+Escape closes it. In forced colours the picked day takes the system's
+highlight, and the days outside the range are `GrayText`.
+
+The parts `trigger`, `value`, `popup`, `panel`, `head`, `close`, `handle`,
+`body`, `nav`, `previous`, `next`, `month`, `grid`, `day`, `foot`, `today`
+and `clear` style its pieces.
+
 ### Tooltips
 
 ```html
@@ -1036,6 +1133,18 @@ import { Select } from "@sideways-works/sideways-ui/react";
 <Select aria-label="Language" value={lang} onChange={(e) => setLang(e.target.value)}>
   {languages.map((l) => <option key={l} value={l} lang={l}>{names[l]}</option>)}
 </Select>;
+```
+
+`DatePicker` is `piperun-date-picker` as a React form control, in place
+of `input type="date"`. It takes `value` (`YYYY-MM-DD` or `""`;
+controlled, as `Select`'s) or `defaultValue`, `min`, `max`, `labels`, and
+`onChange` and `onInput` with the picker as the event's `target`:
+
+```tsx
+import { DatePicker } from "@sideways-works/sideways-ui/react";
+
+<DatePicker aria-label={t("Due date")} value={due} min={today}
+  labels={dateWords} onChange={(e) => setDue(e.target.value)} />;
 ```
 
 `MarkdownEditor` is `piperun-editor` as a React form control, in place of
