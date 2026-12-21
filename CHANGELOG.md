@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.25.0
 
 - `copyText` copies over plain http on an iPhone too: without the
   clipboard API (or when it refuses) it copies from a hidden text area
