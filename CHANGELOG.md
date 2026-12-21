@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- `copyText` copies over plain http on an iPhone too: without the
+  clipboard API (or when it refuses) it copies from a hidden text area
+  selected as Safari accepts. `offerText(text, labels, opener)` shows text
+  that can't be copied in a sheet, selected, for the reader to copy.
+- `piperun-markdown`'s Copy button offers the code in that sheet when the
+  browser can't copy it. New optional labels: `copyTitle`, `copyHint`,
+  `close`.
+
 ## 0.24.0
 
 - `piperun-editor`'s suggestions show a suggestion's `detail` as a muted

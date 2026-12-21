@@ -5,6 +5,11 @@
 export type Labels = {
   copy: string;
   copied: string;
+  // copyTitle and copyHint head the sheet that shows a block's code when
+  // the browser can't copy it (an iPhone over plain http); close closes it.
+  copyTitle?: string;
+  copyHint?: string;
+  close?: string;
   note: string;
   tip: string;
   important: string;
@@ -39,6 +44,10 @@ export type AllLabels = Required<Labels>;
 export const englishLabels: AllLabels = {
   copy: "Copy",
   copied: "Copied",
+  copyTitle: "Copy the code",
+  copyHint:
+    "This browser can't copy from the page here. The code is selected: copy it from the box.",
+  close: "Close",
   note: "Note",
   tip: "Tip",
   important: "Important",

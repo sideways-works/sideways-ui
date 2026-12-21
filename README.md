@@ -99,7 +99,8 @@ them.
 
 The module also exports the helpers that go with them: `look` and
 `statuses` for the status set, `iconNames`, `iconAliases`, `flips`,
-`fileIcon`, `copyText`, `qrCode` (a QR code's modules, to draw elsewhere),
+`fileIcon`, `copyText` and `offerText` (copy, else show the text
+selected in a sheet), `qrCode` (a QR code's modules, to draw elsewhere),
 `forgeOf` and `fetchSigner` for markdown, `fitBar` (how many of a bar's
 entries fit, as the app shell fits them), and `tokens`, the names of every
 custom property in the tokens.
@@ -863,7 +864,11 @@ Beyond GitHub's syntax:
 
 The words the renderer writes (`Source`, the drawing names, footnotes,
 table of contents, snippet headings) are in `labels`, with English
-defaults. A page's CSP needs `worker-src 'self'`, and `'wasm-unsafe-eval'`
+defaults. A code block's Copy button copies through the clipboard API,
+else (over plain http, where an iPhone has no clipboard API) from a
+hidden text area; when the browser refuses both, a sheet shows the code
+selected for the reader to copy, headed by `labels.copyTitle` and
+`labels.copyHint`, closed by `labels.close`. A page's CSP needs `worker-src 'self'`, and `'wasm-unsafe-eval'`
 in `script-src` for highlighting (as before).
 
 An app that builds the package from its sources, through the `source`
