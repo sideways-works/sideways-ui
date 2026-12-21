@@ -1,4 +1,4 @@
-import { copyText } from "../clipboard";
+import { copyText, offerText } from "../clipboard";
 import type { BlockOptions } from "./blocks/index";
 import type { Theme } from "./blocks/theme";
 import { idPrefix } from "./ids";
@@ -69,13 +69,22 @@ function copyButtons(root: ParentNode, labels: AllLabels): void {
     button.className = "copy";
     button.textContent = labels.copy;
     button.addEventListener("click", async () => {
+      const text = pre.textContent ?? "";
       try {
-        await copyText(pre.textContent ?? "");
-        button.textContent = labels.copied;
-        setTimeout(() => {
-          button.textContent = labels.copy;
-        }, 2000);
-      } catch {}
+        await copyText(text);
+      } catch {
+        // No way to copy here: the reader copies the text from a sheet.
+        offerText(
+          text,
+          { title: labels.copyTitle, hint: labels.copyHint, close: labels.close },
+          button,
+        );
+        return;
+      }
+      button.textContent = labels.copied;
+      setTimeout(() => {
+        button.textContent = labels.copy;
+      }, 2000);
     });
     box.append(pre, button);
   }

@@ -61,6 +61,20 @@ test("code blocks get a copy button and alerts the page's words", { timeout: 60_
   expect(root.querySelector(".markdown-alert-title")?.textContent).toBe("Warnung");
 });
 
+test("a code block the browser can't copy is offered in a sheet", { timeout: 60_000 }, async () => {
+  const root = await show((el) => {
+    el.source = "```sh\necho hi\n```";
+    el.labels = { copy: "Kopieren", copyTitle: "Code kopieren", copyHint: "Hier kopieren." };
+  });
+  const button = root.querySelector<HTMLButtonElement>(".code button.copy");
+  button?.click();
+  await new Promise((r) => setTimeout(r, 0));
+  const sheet = root.querySelector("piperun-dialog.copy-sheet");
+  expect(sheet?.getAttribute("label")).toBe("Code kopieren");
+  expect(sheet?.querySelector("textarea")?.value).toBe("echo hi\n");
+  expect(button?.textContent).toBe("Kopieren");
+});
+
 test("a link to a heading finds it in the shadow root", { timeout: 60_000 }, async () => {
   const root = await show((el) => {
     el.source = "# Top\n\n[down](#far-below)\n\n## Far below";

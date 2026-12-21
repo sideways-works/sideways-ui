@@ -29,7 +29,7 @@ import { PiperunTooltip } from "./tooltip";
 export { adopt, define } from "./base";
 export type { ButtonVariant } from "./button";
 export type { Line, ZoomEvent } from "./chart";
-export { copyText } from "./clipboard";
+export { copyText, type OfferLabels, offerText } from "./clipboard";
 export {
   type DatePickerLabels,
   datePickerLabels,
