@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- `piperun-date-picker`: a date field in the house look, in place of
+  `input type="date"`. A month's calendar under the field on a desktop
+  and a sheet on a phone; `min` and `max`; the week starting on the
+  language's first day; month and weekday names from `Intl` in the
+  page's language and the host's words through `labels`; right to left;
+  every key of the WAI-ARIA date picker dialog. A form control with
+  `required`, range validity and reset, counted by `piperun-field`.
+  `DatePicker` in `./react` wraps it. See "Date picker" in the README.
+
 ## 0.22.0
 
 - `piperun-code-editor`: a source code editor (CodeMirror) with line

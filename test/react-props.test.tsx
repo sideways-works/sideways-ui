@@ -116,6 +116,7 @@ const samples: Record<string, unknown> = {
   "FlowEdge[]": [],
   FlowSelection: { nodes: [], edges: [] },
   "Partial<FlowLabels>": {},
+  "Partial<DatePickerLabels>": {},
   "Partial<MarkdownLabels>": {},
   'PiperunFlow["refuse"]': () => null,
   "PiperunFlow | null": null,

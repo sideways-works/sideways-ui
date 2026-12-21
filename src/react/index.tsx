@@ -12,6 +12,7 @@ import {
 } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { adopt } from "../base";
+import type { DatePickerLabels, PiperunDatePicker } from "../date-picker";
 import type { EditorLabels, Mode, Providers, Upload } from "../editor";
 import type { PiperunCodeEditor, PiperunEditor } from "../index";
 import type { ImageSigner, MarkdownContext, MarkdownLabels } from "../markdown";
@@ -249,6 +250,88 @@ export function Select({ value, defaultValue, onChange, onInput, ref, ...rest }:
   );
   return (
     <piperun-select
+      ref={attach}
+      onchange={changed}
+      oninput={onInput as ((e: Event) => void) | undefined}
+      {...rest}
+    />
+  );
+}
+
+// DateChangeEvent is the input or change a piperun-date-picker sends,
+// from the picker itself, so target.value is its new value (YYYY-MM-DD, or "").
+export type DateChangeEvent = Event & {
+  target: PiperunDatePicker;
+  currentTarget: PiperunDatePicker;
+};
+
+export type DatePickerProps = Omit<
+  PiperunElements["piperun-date-picker"],
+  "value" | "onchange" | "oninput" | "ref" | "labels"
+> & {
+  // value (YYYY-MM-DD, or "") makes it controlled: it shows value whatever
+  // the reader picks, until onChange changes it.
+  value?: string;
+  // defaultValue is where an uncontrolled picker starts, and what a form
+  // reset returns to.
+  defaultValue?: string;
+  // labels are the picker's own words in the page's language.
+  labels?: Partial<DatePickerLabels>;
+  onChange?: (e: DateChangeEvent) => void;
+  onInput?: (e: DateChangeEvent) => void;
+  ref?: Ref<PiperunDatePicker>;
+};
+
+// DatePicker is piperun-date-picker as a React form control, in place of
+// input type="date": value or defaultValue as YYYY-MM-DD, min and max,
+// and onChange with the picker as the event's target.
+export function DatePicker({
+  value,
+  defaultValue,
+  labels,
+  onChange,
+  onInput,
+  ref,
+  ...rest
+}: DatePickerProps) {
+  const el = useRef<PiperunDatePicker | null>(null);
+  const start = useRef(defaultValue);
+  const attach = useCallback(
+    (node: PiperunDatePicker | null) => {
+      el.current = node;
+      if (node && start.current !== undefined && !node.hasAttribute("value")) {
+        node.setAttribute("value", start.current);
+      }
+      if (typeof ref === "function") return ref(node);
+      if (ref) ref.current = node;
+    },
+    [ref],
+  );
+  useLayoutEffect(() => {
+    const node = el.current;
+    if (node && labels) node.labels = labels;
+  }, [labels]);
+  // A controlled picker shows its value again after every render, and
+  // after a change the app didn't take, as React does for an input.
+  const latest = useRef(value);
+  useLayoutEffect(() => {
+    latest.current = value;
+    const node = el.current;
+    if (node && value !== undefined && node.value !== value) node.value = value;
+  });
+  const changed = useCallback(
+    (e: Event) => {
+      onChange?.(e as DateChangeEvent);
+      queueMicrotask(() => {
+        const node = el.current;
+        const v = latest.current;
+        if (node && v !== undefined && node.value !== v) node.value = v;
+      });
+    },
+    [onChange],
+  );
+  return (
+    <piperun-date-picker
       ref={attach}
       onchange={changed}
       oninput={onInput as ((e: Event) => void) | undefined}

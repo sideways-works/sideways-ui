@@ -4,6 +4,7 @@ import "../src/index";
 import { createRoot } from "react-dom/client";
 import type { PageEvent } from "../src/index";
 import {
+  DatePicker,
   defineReactElement,
   type ElementProps,
   type Host,
@@ -498,6 +499,75 @@ describe("Select", () => {
     });
     expect(onchange).toHaveBeenCalledOnce();
     expect(el.value).toBe("a");
+    await act(async () => root.unmount());
+  });
+});
+
+// A due date that takes every change, recording what it saw.
+const due = { seen: [] as string[] };
+function Due() {
+  const [value, setValue] = useState("2026-12-21");
+  return (
+    <DatePicker
+      aria-label="Due"
+      value={value}
+      min="2026-01-01"
+      labels={{ today: "Heute" }}
+      onChange={(e) => {
+        due.seen.push(e.target.value);
+        setValue(e.target.value);
+      }}
+    />
+  );
+}
+
+describe("DatePicker", () => {
+  async function render(node: React.ReactNode) {
+    const into = document.createElement("div");
+    document.body.append(into);
+    const root = createRoot(into);
+    await act(async () => root.render(node));
+    const el = into.querySelector("piperun-date-picker");
+    if (!el) throw new Error("no piperun-date-picker");
+    return { el, root };
+  }
+  // pick opens the calendar and takes the day after the one it opens on.
+  const pick = async (el: Element) => {
+    const s = shadow(el);
+    await act(async () => {
+      (s.querySelector(".trigger") as HTMLElement).click();
+      for (const key of ["ArrowRight", "Enter"]) {
+        s.activeElement?.dispatchEvent(
+          new KeyboardEvent("keydown", { key, bubbles: true, composed: true, cancelable: true }),
+        );
+      }
+    });
+  };
+
+  it("is a controlled date: value in, onChange out, and back when it isn't taken", async () => {
+    due.seen.length = 0;
+    const { el, root } = await render(<Due />);
+    expect(el.value).toBe("2026-12-21");
+    expect(el.min).toBe("2026-01-01");
+    await pick(el);
+    expect(due.seen).toEqual(["2026-12-22"]);
+    expect(el.value).toBe("2026-12-22");
+    expect(shadow(el).querySelector(".today")?.textContent).toBe("Heute");
+    await act(async () => root.unmount());
+
+    const fixed = await render(
+      <DatePicker aria-label="Due" value="2026-12-21" onChange={() => {}} />,
+    );
+    await pick(fixed.el);
+    await act(async () => new Promise((done) => setTimeout(done, 0)));
+    expect(fixed.el.value).toBe("2026-12-21");
+    await act(async () => fixed.root.unmount());
+  });
+
+  it("starts on defaultValue, kept as the attribute for a reset", async () => {
+    const { el, root } = await render(<DatePicker aria-label="Due" defaultValue="2027-01-02" />);
+    expect(el.getAttribute("value")).toBe("2027-01-02");
+    expect(el.value).toBe("2027-01-02");
     await act(async () => root.unmount());
   });
 });
