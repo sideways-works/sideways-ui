@@ -369,25 +369,30 @@ test.describe("on a phone", () => {
     await accessible(page);
   });
 
-  test("the account follows the last row with no band", async ({ page }) => {
-    await open(page, "many");
-    await burger(page).click();
-    const sheet = shell(page).locator("piperun-menu-sheet .sheet");
-    await sheet.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
-    const [row, account] = await shell(page).evaluate((el) => {
-      const root = el.shadowRoot as ShadowRoot;
-      const menu = root.querySelector("piperun-menu-sheet")?.shadowRoot;
-      const row = root.querySelector("[part=new-row]")?.getBoundingClientRect();
-      return [row?.bottom ?? 0, menu?.querySelector(".account")?.getBoundingClientRect().top ?? -1];
+  for (const rows of ["few", "many"]) {
+    test(`the account follows the last row with no band, ${rows} rows`, async ({ page }) => {
+      await open(page, rows === "many" ? "many" : "");
+      await burger(page).click();
+      const sheet = shell(page).locator("piperun-menu-sheet .sheet");
+      await sheet.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+      const [row, account] = await shell(page).evaluate((el) => {
+        const root = el.shadowRoot as ShadowRoot;
+        const menu = root.querySelector("piperun-menu-sheet")?.shadowRoot;
+        const row = root.querySelector("[part=new-row]")?.getBoundingClientRect();
+        return [
+          row?.bottom ?? 0,
+          menu?.querySelector(".account")?.getBoundingClientRect().top ?? -1,
+        ];
+      });
+      // the account starts under New's rule, whether the menu fills the screen or not
+      expect(Math.abs((account ?? 0) - (row ?? 0))).toBeLessThan(1);
+      expect(
+        await shell(page)
+          .locator("piperun-menu-sheet .account")
+          .evaluate((el) => getComputedStyle(el).borderTopWidth),
+      ).toBe("0px");
     });
-    // a menu longer than the screen: the account starts under New's rule
-    expect(Math.abs((account ?? 0) - (row ?? 0))).toBeLessThan(1);
-    expect(
-      await shell(page)
-        .locator("piperun-menu-sheet .account")
-        .evaluate((el) => getComputedStyle(el).borderTopWidth),
-    ).toBe("0px");
-  });
+  }
 
   test("puts the account first when asked", async ({ page }) => {
     await open(page, "accountfirst");

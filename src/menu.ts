@@ -57,9 +57,9 @@ nav { display: flex; flex-direction: column; }
 }
 .primary { display: flex; flex-direction: column; margin-block: var(--space-4, 1rem); }
 /* The rows end in their own rule, so an account right after them draws
-   none and leaves no band: it starts under the last row's rule, or at the
-   bottom when there is room. After the primary action it has a rule. */
-.account { margin-top: auto; padding-top: var(--space-2, 0.5rem); }
+   none and leaves no band: it starts under the last row's rule, and any
+   room left is below it. After the primary action it has a rule. */
+.account { padding-top: var(--space-2, 0.5rem); }
 .primary:not([hidden]) + .account {
   padding-top: var(--space-4, 1rem); border-top: 2px solid var(--line);
 }

@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.26.0
+## Unreleased
 
 - `piperun-app-shell` no longer shows the phone menu's New row when
   `menu-new` is empty: the row's own display rule beat `hidden`, so a
@@ -13,10 +13,11 @@
   (`accountFirst` on `AppShell`): the account opens the phone menu, above
   the places, closed by a rule, and comes first in the focus order.
 - The phone menu's account no longer sits under an empty band and a
-  second rule after the last row: it starts right under the row's rule.
+  second rule after the last row, nor at the bottom of the screen: it
+  starts right under the last row's rule, and any room left is below it.
   After a primary action it keeps a rule above it. The sheet's slots no
   longer have a flex gap between them; the primary action has its own
-  margin.
+  margin. New's choices, open, end in a rule as the rows do.
 
 ## 0.25.0
 

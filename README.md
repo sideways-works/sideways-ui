@@ -605,7 +605,7 @@ rows, 48px high with their icons at 20px and the current one marked by a
 bar in the gutter before it, so nothing in its row moves; then New as a
 quiet row that opens its choices under it, as one row of buttons when
 every word fits its button and as a list when one doesn't; then
-`menu-primary`; then `menu-account` at the bottom. With the
+`menu-primary`; then `menu-account`. With the
 `account-first` attribute `menu-account` opens the menu instead, above the
 rows, and takes the first focus. Following a link in it closes it.
 
@@ -686,9 +686,8 @@ bar, a cross while its sheet is open. It is the button itself, with
 attribute names, and `label` gives its accessible name. The sheet covers
 the viewport below the toggle's `header` (or from `top`, in pixels). It
 holds the `places` slot, rows 56px high, then the `primary` action, then
-`account` at the bottom: right under the last row's rule when the rows
-fill the screen, with no rule of its own, and under a rule after the
-primary action. `account-first` puts `account` above the places, closed
+`account`: right under the last row's rule, with no rule of its own,
+or under a rule after the primary action; any room left is below it. `account-first` puts `account` above the places, closed
 by a rule, and first in the focus order. It keeps clear of the safe-area insets and mirrors
 right to left.
 

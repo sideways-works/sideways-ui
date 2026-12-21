@@ -165,6 +165,8 @@ slot[name="menu"]::slotted([data-heading]) {
   gap: 0.5rem; padding-block: 0.5rem;
 }
 .choices[data-layout="list"] { display: block; padding-block: 0.25rem; padding-inline-start: 2.25rem; }
+/* Open, the choices end in a rule as every row does, apart from what follows. */
+.new-row:has(> .choices:not([hidden])) { border-bottom: 2px solid var(--line) !important; }
 .choices[hidden] { display: none; }
 .choices[data-layout="across"] slot::slotted(*) {
   display: flex !important; flex-direction: column !important; align-items: center !important;
