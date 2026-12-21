@@ -7,6 +7,22 @@ import { licenceFile, markdownBuild } from "./markdown.vite.ts";
 
 const read = (name: string) => readFileSync(new URL(name, import.meta.url), "utf8");
 
+// The dependencies the showcase loads that the dependency scan can't see:
+// the Graphviz worker's (it doesn't follow workers) and every code block
+// grammar (named in a module made as the server starts). Found later, each
+// would be bundled while the browser tests run and reload whichever page is
+// open then.
+const grammars = join(
+  dirname(createRequire(import.meta.url).resolve("@wooorm/starry-night")),
+  "lang",
+);
+const unseen = [
+  "@viz-js/viz",
+  ...readdirSync(grammars)
+    .filter((f) => f.endsWith(".js"))
+    .map((f) => `@wooorm/starry-night/${f.slice(0, -3)}`),
+];
+
 // Vite serves the package, and the folder that holds node_modules when it links elsewhere.
 const modules = join(import.meta.dirname, "node_modules");
 const served = [
@@ -92,6 +108,7 @@ export default defineConfig(({ mode }) => ({
           },
         ],
   server: { fs: { allow: served } },
+  optimizeDeps: { include: unseen },
   test: {
     name: "ui",
     environment: "happy-dom",
