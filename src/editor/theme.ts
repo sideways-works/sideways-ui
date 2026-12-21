@@ -176,19 +176,29 @@ export const theme = EditorView.theme({
     padding: "0.375rem 0.75rem",
     minHeight: "var(--target, 2.75rem)",
     display: "flex",
-    alignItems: "center",
-    gap: "0.5rem",
+    flexWrap: "wrap",
+    alignItems: "baseline",
+    columnGap: "0.5rem",
   },
   ".cm-tooltip.cm-md-complete > ul > li[aria-selected]": {
     backgroundColor: "var(--sel)",
     color: "var(--fg)",
   },
   // a name reads in its own direction: @dana-k stays @dana-k in a Hebrew page
-  ".cm-completionLabel, .cm-completionDetail": { unicodeBidi: "plaintext" },
+  ".cm-completionLabel, .cm-md-name, .cm-completionDetail": { unicodeBidi: "plaintext" },
+  // the label takes the room left beside the value and wraps in it, or goes
+  // under a long value; the note keeps to the row's end
+  ".cm-md-name": { flex: "1 1 8rem", minWidth: "0" },
+  // words in the other direction line up where the row starts, as the
+  // rest of it does, not where their own direction starts
+  ".cm-md-name:dir(ltr)": { textAlign: "left" },
+  ".cm-md-name:dir(rtl)": { textAlign: "right" },
+  // the detail is a note of its own, muted and smaller, after the label
   ".cm-completionDetail": {
     color: "var(--muted)",
     fontStyle: "normal",
-    marginInlineStart: "0",
+    fontSize: "0.8125rem",
+    marginInlineStart: "auto",
     minWidth: "0",
   },
   // a number or a key stays whole on its line; the title beside it wraps
