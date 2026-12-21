@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.24.0
 
 - `piperun-editor`'s suggestions show a suggestion's `detail` as a muted
   note of its own after its `label`, instead of the label alone (or the
