@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.26.0
 
 - `piperun-app-shell` no longer shows the phone menu's New row when
   `menu-new` is empty: the row's own display rule beat `hidden`, so a
