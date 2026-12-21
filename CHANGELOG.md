@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.23.0
 
 - `piperun-date-picker`: a date field in the house look, in place of
   `input type="date"`. A month's calendar under the field on a desktop
