@@ -5,7 +5,9 @@
 // Japanese entry), empty (no entries: someone in no tenant), extra (pages
 // that stay under More), bp=<px> (the breakpoint), sticky=wide|none,
 // start=<page>, nonew (no New), longnew (New's words too long for buttons), crowded
-// (an account block that leaves the entries no room), switcher, theme=dark.
+// (an account block that leaves the entries no room), switcher, baricons (the
+// entries' icons in the bar too), accountfirst (the account above the menu's
+// places), theme=dark.
 import "./fonts";
 import "../../src/index";
 import { type ReactNode, StrictMode, useEffect, useState } from "react";
@@ -183,6 +185,8 @@ function App() {
         Link={Link}
         here={here}
         current={here}
+        barIcons={q.has("baricons")}
+        accountFirst={q.has("accountfirst")}
         breakpoint={q.has("bp") ? Number(q.get("bp")) : undefined}
         sticky={(q.get("sticky") as "wide" | "none" | null) ?? undefined}
         brand={
@@ -202,7 +206,7 @@ function App() {
         }
         entries={entries}
         status={
-          <a href="#status" aria-label="4 of 4 workers take work">
+          <a href="#status" aria-label="4/4 workers take work">
             <piperun-status status="passed">4/4</piperun-status>
           </a>
         }

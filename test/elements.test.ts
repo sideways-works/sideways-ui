@@ -1585,6 +1585,33 @@ describe("piperun-menu-sheet", () => {
     expect(document.activeElement?.textContent).toBe("Sign out");
   });
 
+  it("puts the account first when asked, in its look and its focus", async () => {
+    document.body.innerHTML = `<header>
+        <piperun-menu-toggle for="menu" label="Menu"></piperun-menu-toggle>
+      </header>
+      <piperun-menu-sheet id="menu" label="Menu" breakpoint="4000" account-first>
+        <a slot="places" href="#home">Home</a>
+        <button slot="primary">New</button>
+        <div slot="account"><button>Sign out</button></div>
+      </piperun-menu-sheet>`;
+    const sheet = document.querySelector("piperun-menu-sheet") as PiperunMenuSheet;
+    const order = () =>
+      [...(shadow(sheet).querySelector(".sheet")?.children ?? [])].map(
+        (el) => el.className || el.localName,
+      );
+    expect(order()).toEqual(["account", "nav", "primary"]);
+    sheet.show();
+    await frames();
+    expect(document.activeElement?.textContent).toBe("Sign out");
+    key("Tab");
+    expect(document.activeElement?.textContent).toBe("Home");
+    key("Tab");
+    expect(document.activeElement?.textContent).toBe("New");
+    sheet.close();
+    sheet.removeAttribute("account-first");
+    expect(order()).toEqual(["nav", "primary", "account"]);
+  });
+
   it("leaves the focus where the reader moved it, and gives up on an empty sheet", async () => {
     const { sheet } = parts();
     sheet.show();

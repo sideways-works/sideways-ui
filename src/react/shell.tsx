@@ -33,10 +33,11 @@ export type ShellEntry = {
   id: string;
   label: string;
   href: string;
-  // icon marks it in the phone menu, at 20 pixels.
+  // icon marks it in the phone menu, at 20 pixels, and in the bar, at 16,
+  // when the shell's barIcons is on.
   icon?: IconName;
-  // mark is drawn before the label under More and in the phone menu, in
-  // place of icon: a page's own logo.
+  // mark is drawn before the label under More and in the phone menu (and
+  // the bar, with barIcons), in place of icon: a page's own logo.
   mark?: ReactNode;
   // badge follows the label in the bar, such as a live count; it reads
   // var(--shell-fg) and var(--shell-bg) for the ground it is on.
@@ -86,11 +87,17 @@ export type AppShellProps = {
   actions?: ReactNode;
   // account ends the bar on a wide screen: the account's menu, or Sign in.
   account?: ReactNode;
-  // menuAccount ends the phone menu: who is signed in, the theme and language.
+  // menuAccount ends the phone menu: who is signed in, the theme and
+  // language; with accountFirst it opens it, above the places.
   menuAccount?: ReactNode;
+  accountFirst?: boolean;
   // menuPrimary is the phone menu's one primary action, such as Sign in.
   menuPrimary?: ReactNode;
   create?: ShellCreate;
+  // barIcons draws each entry's icon (or mark) before its label in the
+  // bar too; off, the bar shows words alone and icons only mark the
+  // phone menu's rows.
+  barIcons?: boolean;
   // breakpoint is the width, in pixels, from which the bar shows its
   // entries (900 unless set).
   breakpoint?: number;
@@ -123,6 +130,8 @@ export function AppShell({
   menuAccount,
   menuPrimary,
   create,
+  barIcons = false,
+  accountFirst = false,
   breakpoint,
   sticky,
   here,
@@ -178,6 +187,10 @@ export function AppShell({
       {text}
     </span>
   );
+  // In the bar an entry without one keeps no room for it: the words follow
+  // each other, not a column.
+  const barMark = (e: ShellEntry) =>
+    barIcons ? (e.mark ?? (e.icon ? <piperun-icon name={e.icon} size={16} /> : null)) : null;
   const bar = entries.filter((e) => e.where !== "menu");
   const menu = entries.filter((e) => e.where !== "bar");
   const row = (e: ShellEntry) => (
@@ -202,6 +215,7 @@ export function AppShell({
       new-menu-label={create?.menuLabel}
       breakpoint={breakpoint}
       sticky={sticky}
+      account-first={accountFirst || undefined}
       onpiperun-collapse={collapse}
       ontoggle={toggle}
     >
@@ -229,6 +243,7 @@ export function AppShell({
             data-label={e.label}
             data-note={e.note}
           >
+            {barMark(e)}
             {e.label}
             {e.badge}
           </Link>

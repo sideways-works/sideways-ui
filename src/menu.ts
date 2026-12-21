@@ -3,7 +3,8 @@ import { iconSVG } from "./icons";
 import { deepActive, focusablesIn, slotted } from "./sheet";
 
 // The slots in the order the sheet shows them, which is the focus order.
-const slots = ["places", "primary", "account"] as const;
+const lastAccount = ["places", "primary", "account"] as const;
+const firstAccount = ["account", "places", "primary"] as const;
 
 // How long an opening sheet waits for the app's content before it gives up
 // on placing the first focus, in milliseconds.
@@ -38,7 +39,7 @@ const sheetCSS = `
 :host { display: contents; }
 .sheet {
   position: fixed; inset-inline: 0; bottom: 0; top: var(--top, 0px); z-index: 50;
-  display: none; flex-direction: column; gap: var(--space-4, 1rem);
+  display: none; flex-direction: column;
   overflow-y: auto; overscroll-behavior: contain;
   background: var(--bg); color: var(--fg); border-top: var(--rule, 2px) solid var(--fg);
   padding-top: var(--space-2, 0.5rem);
@@ -54,8 +55,18 @@ nav { display: flex; flex-direction: column; }
   padding-inline: 0.25rem; border-bottom: 2px solid var(--line);
   font-size: 1.125rem; font-weight: 600; color: inherit; text-decoration: none;
 }
-.primary { display: flex; flex-direction: column; }
-.account { margin-top: auto; padding-top: var(--space-4, 1rem); border-top: 2px solid var(--line); }
+.primary { display: flex; flex-direction: column; margin-block: var(--space-4, 1rem); }
+/* The rows end in their own rule, so an account right after them draws
+   none and leaves no band: it starts under the last row's rule, or at the
+   bottom when there is room. After the primary action it has a rule. */
+.account { margin-top: auto; padding-top: var(--space-2, 0.5rem); }
+.primary:not([hidden]) + .account {
+  padding-top: var(--space-4, 1rem); border-top: 2px solid var(--line);
+}
+:host([account-first]) .account {
+  margin-top: 0; padding-top: 0; padding-bottom: var(--space-2, 0.5rem);
+  border-bottom: 2px solid var(--line);
+}
 .account[hidden], .primary[hidden] { display: none; }
 `;
 
@@ -73,9 +84,9 @@ nav { display: flex; flex-direction: column; }
 // opens has arrived: a frame later, or as it comes, for half a second at
 // most. Above breakpoint (768 pixels unless set) it closes, and its
 // toggle hides. top sets where it starts, in pixels; else it starts below
-// the toggle's header.
+// the toggle's header. account-first puts the account above the places.
 export class PiperunMenuSheet extends Base {
-  static observedAttributes = ["open", "label", "breakpoint", "top"];
+  static observedAttributes = ["open", "label", "breakpoint", "top", "account-first"];
   #sheet = h("div", { class: "sheet", part: "sheet", role: "dialog", "aria-modal": "true" });
   #primary = h("div", { class: "primary", part: "primary" }, h("slot", { name: "primary" }));
   #account = h("div", { class: "account", part: "account" }, h("slot", { name: "account" }));
@@ -178,7 +189,7 @@ export class PiperunMenuSheet extends Base {
 
   #inside(): HTMLElement[] {
     const found: HTMLElement[] = [];
-    for (const name of slots) {
+    for (const name of this.#first ? firstAccount : lastAccount) {
       const slot = this.root.querySelector<HTMLSlotElement>(`slot[name="${name}"]`);
       for (const el of slotted(slot)) found.push(...focusablesIn(el));
     }
@@ -248,7 +259,18 @@ export class PiperunMenuSheet extends Base {
     this.#sheet.style.setProperty("--top", `${bottom}px`);
   }
 
+  get #first(): boolean {
+    return this.hasAttribute("account-first");
+  }
+
   protected render(): void {
+    // account-first puts the account above the rows, where it is read and
+    // focused first.
+    if (this.#first && this.#sheet.firstElementChild !== this.#account) {
+      this.#sheet.prepend(this.#account);
+    } else if (!this.#first && this.#sheet.lastElementChild !== this.#account) {
+      this.#sheet.append(this.#account);
+    }
     const label = this.getAttribute("label");
     if (label) this.#sheet.setAttribute("aria-label", label);
     else this.#sheet.removeAttribute("aria-label");

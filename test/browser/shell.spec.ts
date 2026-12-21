@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
 // The app shell in its showcase page, driven through the React wrapper as an
@@ -34,6 +35,18 @@ const shown = (page: Page, selector: string) =>
       }),
     selector,
   );
+
+// axe checks the shell alone, the bar and an open menu with it: the page
+// around it is the showcase's.
+async function accessible(page: Page) {
+  // past the menu's slide in, which fades its words in from nothing
+  const sheet = shell(page).locator("piperun-menu-sheet .sheet");
+  if (await sheet.isVisible()) {
+    await sheet.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+  }
+  const { violations } = await new AxeBuilder({ page }).include("piperun-app-shell").analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
+}
 
 const reloaded = (page: Page) =>
   page.evaluate(() => (window as unknown as { shellPage?: string }).shellPage !== "loaded");
@@ -194,6 +207,52 @@ test.describe("on a wide screen", () => {
     expect(Math.abs(panel.x + panel.width - (button.x + button.width))).toBeLessThan(2);
   });
 
+  test("shows no New with nothing to offer", async ({ page }) => {
+    await open(page, "nonew");
+    await expect(shell(page).locator(".new")).toBeHidden();
+    await expect(page.locator("#account")).toBeVisible();
+    await accessible(page);
+  });
+
+  test("draws no icons in the bar unless asked", async ({ page }) => {
+    await open(page);
+    await expect(page.locator('piperun-app-shell > [slot="nav"] piperun-icon')).toHaveCount(0);
+    await accessible(page);
+  });
+
+  for (const dir of ["ltr", "rtl"]) {
+    test(`draws the entries' icons before their words when asked, ${dir}`, async ({ page }) => {
+      await open(page, `baricons&many&dir=${dir}`);
+      const entry = page.locator('piperun-app-shell > [slot="nav"]').nth(1);
+      await expect(entry.locator("piperun-icon")).toHaveAttribute("name", "clock");
+      const [icon, words, line] = await entry.evaluate((el) => {
+        const r = (el.querySelector("piperun-icon") as Element).getBoundingClientRect();
+        const text = document.createRange();
+        const node = [...el.childNodes].find((n) => n.nodeType === Node.TEXT_NODE);
+        if (node) text.selectNode(node);
+        const w = text.getBoundingClientRect();
+        return [r, w, el.getBoundingClientRect()].map((b) => ({
+          left: b.left,
+          right: b.right,
+          mid: b.top + b.height / 2,
+        }));
+      });
+      if (!icon || !words || !line) throw new Error("no entry");
+      if (dir === "rtl") expect(icon.left).toBeGreaterThanOrEqual(words.right - 0.5);
+      else expect(icon.right).toBeLessThanOrEqual(words.left + 0.5);
+      // on the words' line, in the middle of the entry
+      expect(Math.abs(icon.mid - line.mid)).toBeLessThan(2);
+      // what doesn't fit still goes under More, by its words
+      await expect(moreButton(page)).toBeVisible();
+      await moreButton(page).click();
+      await expect(morePanel(page).locator(".item").first()).toHaveText(/\S/);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+        page.viewportSize()?.width,
+      );
+      await accessible(page);
+    });
+  }
+
   test("shows no nav and no More with no entries", async ({ page }) => {
     await open(page, "empty");
     await expect(shell(page).locator(".nav")).toBeHidden();
@@ -285,6 +344,71 @@ test.describe("on a phone", () => {
     const shadow = await row.evaluate((el) => getComputedStyle(el).boxShadow);
     // the mark sits past the row's right edge, in the gutter
     expect(shadow).toMatch(/\b20px 0px 0px -8px/);
+  });
+
+  test("with nothing to offer, the menu has no New row", async ({ page }) => {
+    await open(page, "nonew");
+    await burger(page).click();
+    await expect(menuRow(page, "Home")).toBeFocused();
+    const row = shell(page).locator("[part=new-row]");
+    await expect(row).toBeHidden();
+    expect(await row.evaluate((el) => el.getClientRects().length)).toBe(0);
+    // Tab goes from the last row to the account, past no New
+    const rows = await page.locator('piperun-app-shell > [slot="menu"]').count();
+    for (let i = 1; i < rows; i++) await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await expect(page.locator('[slot="menu-account"] button')).toBeFocused();
+    await accessible(page);
+  });
+
+  test("the menu with New passes axe", async ({ page }) => {
+    await open(page);
+    await burger(page).click();
+    await shell(page).locator(".new-toggle").click();
+    await expect(shell(page).locator(".choices")).toBeVisible();
+    await accessible(page);
+  });
+
+  test("the account follows the last row with no band", async ({ page }) => {
+    await open(page, "many");
+    await burger(page).click();
+    const sheet = shell(page).locator("piperun-menu-sheet .sheet");
+    await sheet.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+    const [row, account] = await shell(page).evaluate((el) => {
+      const root = el.shadowRoot as ShadowRoot;
+      const menu = root.querySelector("piperun-menu-sheet")?.shadowRoot;
+      const row = root.querySelector("[part=new-row]")?.getBoundingClientRect();
+      return [row?.bottom ?? 0, menu?.querySelector(".account")?.getBoundingClientRect().top ?? -1];
+    });
+    // a menu longer than the screen: the account starts under New's rule
+    expect(Math.abs((account ?? 0) - (row ?? 0))).toBeLessThan(1);
+    expect(
+      await shell(page)
+        .locator("piperun-menu-sheet .account")
+        .evaluate((el) => getComputedStyle(el).borderTopWidth),
+    ).toBe("0px");
+  });
+
+  test("puts the account first when asked", async ({ page }) => {
+    await open(page, "accountfirst");
+    await burger(page).click();
+    await shell(page)
+      .locator("piperun-menu-sheet .sheet")
+      .evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+    const signOut = page.locator('[slot="menu-account"] button');
+    await expect(signOut).toBeFocused();
+    const [account, home] = await Promise.all([
+      shell(page).locator("piperun-menu-sheet .account").boundingBox(),
+      menuRow(page, "Home").boundingBox(),
+    ]);
+    if (!account || !home) throw new Error("no menu");
+    expect(account.y + account.height).toBeLessThanOrEqual(home.y + 0.5);
+    await page.keyboard.press("Tab");
+    await expect(menuRow(page, "Home")).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+      page.viewportSize()?.width,
+    );
+    await accessible(page);
   });
 
   test("the menu holds the account with no entries", async ({ page }) => {
