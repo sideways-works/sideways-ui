@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.27.0
 
 - The phone menu's account is a disclosure when the app gives a profile:
   `piperun-menu-sheet` takes a `profile` slot and `account-label`, and
