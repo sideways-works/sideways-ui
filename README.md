@@ -536,7 +536,7 @@ parts `summary` and `body` style the row and the content.
 
 ```html
 <piperun-app-shell label="Main" menu-label="Menu" more-label="More" close-label="Close"
-    new-label="New" new-menu-label="Create new" breakpoint="900">
+    new-label="New" new-menu-label="Create new" account-label="Account menu" breakpoint="900">
   <a slot="brand" href="/" aria-label="piperun, home">…logo and wordmark…</a>
   <button slot="switcher">mara-k/platform</button>
 
@@ -553,7 +553,8 @@ parts `summary` and `body` style the row and the content.
   <a slot="menu" href="/" aria-current="page"><piperun-icon name="pipeline" size="20"></piperun-icon>Pipelines</a>
   <a slot="menu" href="/queue"><piperun-icon name="clock" size="20"></piperun-icon>Queue <span>3 waiting</span></a>
   <a slot="menu-new" href="/new" aria-label="New repository"><piperun-icon name="repo" size="20"></piperun-icon>Repository</a>
-  <div slot="menu-account">…who is signed in, the theme, the language, Sign out…</div>
+  <div slot="menu-profile"><img src="/avatar/mara" alt=""><b>mara</b> Mara K</div>
+  <div slot="menu-account">…the account's links, the theme, the language, Sign out…</div>
 </piperun-app-shell>
 <main id="main">…</main>
 ```
@@ -577,7 +578,8 @@ the page, before the main content.
 | `menu` | the phone menu's rows: links or buttons, and `data-heading` elements over a group | the phone menu |
 | `menu-new` | New's links as the phone menu shows them, an icon and a short word, `aria-label` the full name (optional; without them there is no New row) | under the New row |
 | `menu-primary` | one primary action, such as Sign in | below the rows |
-| `menu-account` | who is signed in, the tenant and its switch, the theme and the language | the bottom of the phone menu |
+| `menu-profile` | who is signed in: avatar, name, handle, with nothing to press in it (optional; leave it out signed out) | the phone menu's account button |
+| `menu-account` | the account's links, the tenant and its switch, the theme and the language, Sign out | the bottom of the phone menu, under `menu-profile` when there is one |
 
 A light-DOM element sits in one slot only, so what shows both in the bar
 and in the phone menu (the entries, New, the account) is given twice, once
@@ -607,7 +609,11 @@ quiet row that opens its choices under it, as one row of buttons when
 every word fits its button and as a list when one doesn't; then
 `menu-primary`; then `menu-account`. With the
 `account-first` attribute `menu-account` opens the menu instead, above the
-rows, and takes the first focus. Following a link in it closes it.
+rows, and takes the first focus. Following a link in it closes it. With
+a `menu-profile` the account is a disclosure: the profile is a button
+with a chevron, named by `account-label` and the profile's words
+("Account menu, mara Mara K"), and `menu-account` opens in place under
+it. See `piperun-menu-sheet` below.
 
 More and New in the bar are menus under their buttons, headed by their
 name and an X. They open with a click, or ArrowDown and ArrowUp on the
@@ -630,6 +636,8 @@ under More and in the phone menu, so the same badge reads on both.
 | `menu-label` | names the burger and the phone menu |
 | `more-label`, `close-label` | More's word, and the X's name |
 | `new-label`, `new-menu-label` | New's word, and its menu's name ("Create new"), which follows the word for a screen reader |
+| `account-first` | the phone menu opens on the account, above the places |
+| `account-label` | names the phone menu's profile button ("Account menu"), before the profile's words |
 | `breakpoint` | the width in pixels from which the bar shows its entries; 900 unless set |
 | `sticky` | `always` (the default), `wide` (only while the bar is unfolded) or `none` |
 | `open` | the phone menu is open; `show()` and `close()` too, and `close()` closes More and New as well |
@@ -690,6 +698,23 @@ holds the `places` slot, rows 56px high, then the `primary` action, then
 or under a rule after the primary action; any room left is below it. `account-first` puts `account` above the places, closed
 by a rule, and first in the focus order. It keeps clear of the safe-area insets and mirrors
 right to left.
+
+With something in its `profile` slot (who is signed in: an avatar, the
+name and the handle, with nothing in it to press, since it renders inside
+a button), the account is a disclosure. The profile is a button in the
+sheet (part `account-toggle`) with a chevron at its end and
+`aria-expanded`; its accessible name is `account-label`, a comma, then the
+profile's words, so mark an avatar's initials `aria-hidden`. Shut, the
+`account` slot is hidden and inert, and with `account-first` the places
+follow straight after the profile's rule. A press opens the account's
+entries in place under it (part `account-items`), pushing what follows
+down, in 180 ms (at once under reduced motion); where the account ends
+the menu, the menu scrolls to show it. A second press closes it; so does
+Escape while the focus is on the profile or in its entries (the focus goes
+back to the profile; Escape again closes the menu), and closing the menu,
+which opens again with the account shut. `accountOpen` says whether it is
+open. Without a profile (signed out) the account shows as it is, with no
+button.
 
 When the sheet opens, the focus goes to the first thing in it, in the
 order of the slots. The sheet waits for content the app renders as it
@@ -1196,7 +1221,8 @@ const Link: ShellLink = ({ href, ...rest }) => <RouterLink to={href} {...rest} /
   ]}
   status={<CrewPill />}
   account={<Account />}
-  menuAccount={<Account accordion />}
+  menuProfile={<><Avatar who={me} aria-hidden="true" /><b>{me.name}</b> {me.handle}</>}
+  menuAccount={<AccountItems />}
   onCollapse={setFolded}
 />;
 ```
@@ -1213,9 +1239,12 @@ heading in the phone menu; `where: "menu"` shows an entry only in the
 phone menu (Home, Search) and `where: "bar"` only in the bar. `create`
 (`{ label, menuLabel, links }`, each link with its `short` word and
 `icon` for the phone menu) adds New. `switcher`, `status`, `actions`,
-`account`, `menuPrimary` and `menuAccount` are rendered into their slots
-as they are; `accountFirst` puts `menuAccount` at the top of the phone
-menu. A change of `here` closes the menus, as on the browser's
+`account`, `menuPrimary`, `menuProfile` and `menuAccount` are rendered
+into their slots as they are; `accountFirst` puts the account at the top
+of the phone menu. Given `menuProfile`, the profile is the button that
+opens `menuAccount` in place under it, named by `labels.account` and the
+profile's words; leave it out signed out, and `menuAccount` shows as it
+is. A change of `here` closes the menus, as on the browser's
 Back; `onCollapse` and `onToggle` hear the bar fold and the menu open.
 
 It also has what a plugin needs to write its own elements in React:

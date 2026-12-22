@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- The phone menu's account is a disclosure when the app gives a profile:
+  `piperun-menu-sheet` takes a `profile` slot and `account-label`, and
+  `piperun-app-shell` a `menu-profile` slot and `account-label`
+  (`menuProfile` and `labels.account` on `AppShell`). The profile (avatar,
+  name, handle) is a button with a chevron and `aria-expanded`, named
+  "<account-label>, <the profile's words>"; the account's entries open in
+  place under it with a short ease (none under reduced motion) and close
+  on a second press, on Escape from inside the account, and when the menu
+  closes. Shut, the places follow straight after the profile. Without a
+  profile (signed out) the account shows as before. The bar's account is
+  unchanged.
+
 ## 0.26.0
 
 - `piperun-app-shell` no longer shows the phone menu's New row when

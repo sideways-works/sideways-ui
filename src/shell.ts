@@ -146,6 +146,12 @@ slot[name="menu"]::slotted([data-heading]) {
   font-size: 0.875rem !important; font-weight: 600 !important; color: var(--muted) !important;
 }
 
+/* The profile fills the account's button, up to its chevron. */
+slot[name="menu-profile"]::slotted(*) {
+  display: flex !important; align-items: center !important; gap: 0.75rem !important;
+  flex: 1 1 auto !important; min-width: 0 !important; margin: 0 !important; overflow-wrap: anywhere;
+}
+
 .new-row {
   display: flex !important; flex-direction: column; min-height: 0 !important;
   padding: 0 !important; border: 0 !important; font-size: 1rem !important; font-weight: 400 !important;
@@ -300,6 +306,7 @@ class Pop {
 //   <a slot="nav" href="/pulls" aria-current="page">Pull requests</a>…
 //   <div slot="account">…</div>
 //   <a slot="menu" href="/pulls" aria-current="page">…</a>…
+//   <div slot="menu-profile">…</div>
 //   <div slot="menu-account">…</div>
 // </piperun-app-shell>
 // The app's top bar, sticky at the top of the page, and its phone menu.
@@ -321,6 +328,7 @@ export class PiperunAppShell extends Base {
     "sticky",
     "open",
     "account-first",
+    "account-label",
   ];
   #id = `piperun-shell-${++next}`;
   #bar = h("header", { class: "bar", part: "bar" });
@@ -396,6 +404,7 @@ export class PiperunAppShell extends Base {
       h("slot", { name: "menu", slot: "places", class: "sheet-slot" }),
       this.#newRow,
       h("slot", { name: "menu-primary", slot: "primary", class: "sheet-slot" }),
+      h("slot", { name: "menu-profile", slot: "profile", class: "sheet-slot" }),
       h("slot", { name: "menu-account", slot: "account", class: "sheet-slot" }),
     );
     this.#sheet.addEventListener("toggle", (e) => this.#sheetToggled(e as ToggleEvent));
@@ -736,6 +745,7 @@ export class PiperunAppShell extends Base {
     reflect(this.#toggle, "label", menu);
     reflect(this.#sheet, "label", menu);
     this.#sheet.toggleAttribute("account-first", this.hasAttribute("account-first"));
+    reflect(this.#sheet, "account-label", this.getAttribute("account-label"));
     this.#layout();
     if (this.#sheet.open !== this.open) {
       this.#sheet.open = this.open;

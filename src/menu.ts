@@ -68,11 +68,39 @@ nav { display: flex; flex-direction: column; }
   border-bottom: 2px solid var(--line);
 }
 .account[hidden], .primary[hidden] { display: none; }
+
+/* With a profile the account is a disclosure: the profile is a button
+   that opens the account's entries in place under it. The entries' row
+   eases open from no height; clipped only while it moves, so their
+   focus rings stay whole. Under reduced motion it opens at once. */
+.who {
+  display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 56px;
+  padding-inline: 0.25rem; text-align: start; cursor: pointer;
+}
+.who .chevron { flex: none; margin-inline-start: auto; rotate: 90deg; transition: rotate 160ms ease-out; }
+.who[aria-expanded="true"] .chevron { rotate: -90deg; }
+.items { display: grid; grid-template-rows: 1fr; }
+.account[data-disclosure] .items { transition: grid-template-rows 180ms ease-out; }
+/* Shown at once on opening, so the entries take the focus right away;
+   hidden only once closing is over. */
+.account[data-disclosure]:not([data-open]) .items {
+  grid-template-rows: 0fr; visibility: hidden;
+  transition: grid-template-rows 180ms ease-out, visibility 0s 180ms;
+}
+.clip { min-height: 0; }
+.account[data-disclosure]:not([data-open]) .clip, .items[data-moving] .clip { overflow: hidden; }
+.account[data-disclosure] .inner { padding-bottom: var(--space-2, 0.5rem); }
+:host([account-first]) .account[data-disclosure] { padding-bottom: 0; }
+.sr {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  white-space: nowrap;
+}
 `;
 
-// <piperun-menu-sheet id="menu" label="Menu">
+// <piperun-menu-sheet id="menu" label="Menu" account-label="Account menu">
 //   <a slot="places" href="/">Home</a>…
 //   <piperun-button slot="primary" variant="primary">New</piperun-button>
+//   <div slot="profile">…avatar, name, handle…</div>
 //   <div slot="account">…</div>
 // </piperun-menu-sheet>
 // The phone menu: a sheet over the whole viewport below the top bar,
@@ -85,11 +113,44 @@ nav { display: flex; flex-direction: column; }
 // most. Above breakpoint (768 pixels unless set) it closes, and its
 // toggle hides. top sets where it starts, in pixels; else it starts below
 // the toggle's header. account-first puts the account above the places.
+// With a profile (who is signed in, nothing to press in it) the account
+// is a disclosure: the profile is its button, named by account-label
+// and the profile's words, and the account's entries open in place under
+// it. A second press, Escape from inside it and closing the menu close it.
 export class PiperunMenuSheet extends Base {
-  static observedAttributes = ["open", "label", "breakpoint", "top", "account-first"];
+  static observedAttributes = [
+    "open",
+    "label",
+    "breakpoint",
+    "top",
+    "account-first",
+    "account-label",
+  ];
   #sheet = h("div", { class: "sheet", part: "sheet", role: "dialog", "aria-modal": "true" });
+  #places = h("nav", { part: "places" }, h("slot", { name: "places" }));
   #primary = h("div", { class: "primary", part: "primary" }, h("slot", { name: "primary" }));
-  #account = h("div", { class: "account", part: "account" }, h("slot", { name: "account" }));
+  #whoLabel = h("span", { class: "sr" });
+  #who = h(
+    "button",
+    {
+      type: "button",
+      class: "who",
+      part: "account-toggle",
+      "aria-expanded": "false",
+      "aria-controls": "account-items",
+      hidden: true,
+    },
+    this.#whoLabel,
+    h("slot", { name: "profile" }),
+  );
+  #itemsSlot = h("slot", { name: "account" });
+  #items = h(
+    "div",
+    { class: "items", id: "account-items", part: "account-items" },
+    h("div", { class: "clip" }, h("div", { class: "inner" }, this.#itemsSlot)),
+  );
+  #account = h("div", { class: "account", part: "account" }, this.#who, this.#items);
+  #accountOpen = false;
   #wide: MediaQueryList | null = null;
   #was = false;
   #overflow = "";
@@ -100,11 +161,11 @@ export class PiperunMenuSheet extends Base {
 
   constructor() {
     super(sheetCSS);
-    this.#sheet.append(
-      h("nav", { part: "places" }, h("slot", { name: "places" })),
-      this.#primary,
-      this.#account,
-    );
+    const chevron = iconSVG("chevron", 16);
+    chevron.classList.add("chevron");
+    this.#who.append(chevron);
+    this.#who.addEventListener("click", () => this.#flipAccount(!this.#accountOpen));
+    this.#sheet.append(this.#places, this.#primary, this.#account);
     this.root.append(this.#sheet);
     for (const s of this.root.querySelectorAll("slot")) {
       s.addEventListener("slotchange", () => {
@@ -176,7 +237,59 @@ export class PiperunMenuSheet extends Base {
     const filled = (name: string) =>
       slotted(this.root.querySelector<HTMLSlotElement>(`slot[name="${name}"]`)).length > 0;
     this.#primary.hidden = !filled("primary");
-    this.#account.hidden = !filled("account");
+    const profile = filled("profile");
+    this.#account.hidden = !filled("account") && !profile;
+    this.#who.hidden = !profile;
+    this.#account.toggleAttribute("data-disclosure", profile);
+    if (!profile) this.#accountOpen = false;
+    this.#showAccount();
+  }
+
+  // accountOpen says whether the account's entries are open under the
+  // profile; with no profile they always show.
+  get accountOpen(): boolean {
+    return this.#accountOpen;
+  }
+
+  // flipAccount opens the account's entries or closes them. Opening keeps
+  // them in view where the account ends the menu.
+  #flipAccount(open: boolean): void {
+    if (open === this.#accountOpen || this.#who.hidden) return;
+    this.#accountOpen = open;
+    this.#showAccount();
+    this.#items.setAttribute("data-moving", "");
+    const runs = this.#items.getAnimations?.() ?? [];
+    void Promise.allSettled(runs.map((a) => a.finished)).then(() => {
+      if (this.#accountOpen !== open) return;
+      this.#items.removeAttribute("data-moving");
+      if (open) this.#reveal();
+    });
+  }
+
+  // inAccount says whether el is the profile's button or in the entries.
+  #inAccount(el: Element | null): boolean {
+    if (!el) return false;
+    return el === this.#who || slotted(this.#itemsSlot).some((item) => item.contains(el));
+  }
+
+  #showAccount(): void {
+    const open = this.#accountOpen;
+    this.#account.toggleAttribute("data-open", open);
+    this.#who.setAttribute("aria-expanded", String(open));
+    this.#items.toggleAttribute("inert", !this.#who.hidden && !open);
+  }
+
+  // reveal scrolls the menu so the open account shows whole, its profile
+  // first where it can't.
+  #reveal(): void {
+    const box = this.#sheet.getBoundingClientRect();
+    const account = this.#account.getBoundingClientRect();
+    const below = account.bottom - box.bottom;
+    const by = Math.min(below, account.top - box.top);
+    if (below <= 0 || by <= 0) return;
+    const smooth =
+      typeof matchMedia === "function" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    this.#sheet.scrollBy?.({ top: by, behavior: smooth ? "smooth" : "auto" });
   }
 
   // focusables are what Tab moves between while open: the toggle, then the
@@ -190,6 +303,11 @@ export class PiperunMenuSheet extends Base {
   #inside(): HTMLElement[] {
     const found: HTMLElement[] = [];
     for (const name of this.#first ? firstAccount : lastAccount) {
+      if (name === "account" && !this.#who.hidden) {
+        found.push(this.#who);
+        // Shut, the entries are inert, which an element in them can't see.
+        if (!this.#accountOpen) continue;
+      }
       const slot = this.root.querySelector<HTMLSlotElement>(`slot[name="${name}"]`);
       for (const el of slotted(slot)) found.push(...focusablesIn(el));
     }
@@ -223,6 +341,12 @@ export class PiperunMenuSheet extends Base {
   #key = (e: KeyboardEvent): void => {
     if (e.key === "Escape") {
       e.preventDefault();
+      // From inside an open account, Escape closes the account first.
+      if (this.#accountOpen && this.#inAccount(deepActive())) {
+        this.#flipAccount(false);
+        this.#who.focus();
+        return;
+      }
       this.close();
       return;
     }
@@ -274,6 +398,9 @@ export class PiperunMenuSheet extends Base {
     const label = this.getAttribute("label");
     if (label) this.#sheet.setAttribute("aria-label", label);
     else this.#sheet.removeAttribute("aria-label");
+    // The profile's own words follow in the button's name.
+    const who = this.getAttribute("account-label");
+    this.#whoLabel.textContent = who ? `${who}, ` : "";
     if (this.isConnected && this.#wide?.media !== `(min-width: ${breakpointOf(this)}px)`) {
       this.#watch();
     }
@@ -290,6 +417,9 @@ export class PiperunMenuSheet extends Base {
       this.#focusFirst();
     } else {
       this.#unlock();
+      this.#accountOpen = false;
+      this.#items.removeAttribute("data-moving");
+      this.#showAccount();
       if (this.#returnFocus) this.toggles.find((t) => !t.hidden)?.focus();
     }
     const states = { oldState: open ? "closed" : "open", newState: open ? "open" : "closed" };

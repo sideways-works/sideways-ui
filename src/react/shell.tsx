@@ -70,6 +70,9 @@ export type AppShellLabels = {
   more: string;
   // close names the X that closes the bar's menus.
   close: string;
+  // account names the phone menu's profile button ("Account menu"); the
+  // profile's words follow it.
+  account?: string;
 };
 
 export type AppShellProps = {
@@ -87,9 +90,13 @@ export type AppShellProps = {
   actions?: ReactNode;
   // account ends the bar on a wide screen: the account's menu, or Sign in.
   account?: ReactNode;
-  // menuAccount ends the phone menu: who is signed in, the theme and
-  // language; with accountFirst it opens it, above the places.
+  // menuAccount ends the phone menu: the account's links, the theme and
+  // language, Sign out; with accountFirst it opens it, above the places.
   menuAccount?: ReactNode;
+  // menuProfile is who is signed in (avatar, name, handle), with nothing
+  // to press in it. Given, it is the button that opens menuAccount in
+  // place under it; signed out, leave it out and menuAccount shows as is.
+  menuProfile?: ReactNode;
   accountFirst?: boolean;
   // menuPrimary is the phone menu's one primary action, such as Sign in.
   menuPrimary?: ReactNode;
@@ -128,6 +135,7 @@ export function AppShell({
   actions,
   account,
   menuAccount,
+  menuProfile,
   menuPrimary,
   create,
   barIcons = false,
@@ -211,6 +219,7 @@ export function AppShell({
       menu-label={labels.menu}
       more-label={labels.more}
       close-label={labels.close}
+      account-label={labels.account}
       new-label={create?.label}
       new-menu-label={create?.menuLabel}
       breakpoint={breakpoint}
@@ -274,6 +283,7 @@ export function AppShell({
         </Link>
       ))}
       {menuPrimary && <div slot="menu-primary">{menuPrimary}</div>}
+      {menuProfile && <div slot="menu-profile">{menuProfile}</div>}
       {menuAccount && <div slot="menu-account">{menuAccount}</div>}
     </piperun-app-shell>
   );
