@@ -7,7 +7,7 @@
 // start=<page>, nonew (no New), longnew (New's words too long for buttons), crowded
 // (an account block that leaves the entries no room), switcher, baricons (the
 // entries' icons in the bar too), accountfirst (the account above the menu's
-// places), theme=dark.
+// places), signedout (Sign in, no profile), theme=dark.
 import "./fonts";
 import "../../src/index";
 import { type ReactNode, StrictMode, useEffect, useState } from "react";
@@ -47,6 +47,10 @@ const words = rtl
       group: "קבוצה חדשה",
       groupShort: "קבוצה",
       signOut: "יציאה",
+      account: "תפריט החשבון",
+      signIn: "כניסה",
+      profile: "הפרופיל שלך",
+      theme: "ערכת צבעים",
       addPage: "הוספת דף",
       badge: "תג",
     }
@@ -72,6 +76,10 @@ const words = rtl
       group: "New group",
       groupShort: "Group",
       signOut: "Sign out",
+      account: "Account menu",
+      signIn: "Sign in",
+      profile: "Your profile",
+      theme: "Theme",
       addPage: "Add a page",
       badge: "Badge",
     };
@@ -129,6 +137,7 @@ function App() {
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [crowded, setCrowded] = useState(q.has("crowded"));
+  const signedOut = q.has("signedout");
 
   const at = (id: string) => `shell/${id}`;
   const many = q.has("many");
@@ -181,7 +190,13 @@ function App() {
   return (
     <>
       <AppShell
-        labels={{ nav: words.nav, menu: words.menu, more: words.more, close: words.close }}
+        labels={{
+          nav: words.nav,
+          menu: words.menu,
+          more: words.more,
+          close: words.close,
+          account: words.account,
+        }}
         Link={Link}
         here={here}
         current={here}
@@ -250,15 +265,42 @@ function App() {
               : "mara · admin · Acme"}
           </button>
         }
+        menuPrimary={
+          signedOut ? (
+            <a href="#sign-in" className="bar-button sign-in">
+              {words.signIn}
+            </a>
+          ) : undefined
+        }
+        menuProfile={
+          signedOut ? undefined : (
+            <>
+              <span className="avatar" aria-hidden="true">
+                MA
+              </span>
+              <span className="who">
+                <b>mara</b>
+                <small>mara · admin · Acme</small>
+              </span>
+            </>
+          )
+        }
         menuAccount={
-          <div className="who">
-            <p>
-              <b>mara</b>
-              <small>mara · admin · Acme</small>
-            </p>
-            <button type="button" className="bar-button" style={{ borderColor: "var(--fg)" }}>
-              {words.signOut}
-            </button>
+          <div className="account-items">
+            {!signedOut && <Link href={at("profile")}>{words.profile}</Link>}
+            <label>
+              {words.theme}
+              <select defaultValue="system">
+                <option value="system">System</option>
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+              </select>
+            </label>
+            {!signedOut && (
+              <button type="button" className="bar-button" style={{ borderColor: "var(--fg)" }}>
+                {words.signOut}
+              </button>
+            )}
           </div>
         }
         onToggle={setOpen}

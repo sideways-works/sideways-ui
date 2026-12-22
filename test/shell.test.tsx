@@ -296,6 +296,27 @@ describe("AppShell", () => {
     expect(sheet(plain.shell)?.hasAttribute("account-first")).toBe(false);
   });
 
+  it("makes the profile the phone menu's account button, named by the app", async () => {
+    const { root, shell } = await render({
+      ...props,
+      breakpoint: 4000,
+      labels: { ...props.labels, account: "Account menu" },
+      menuProfile: <b>mara</b>,
+    });
+    const sheet = shadow(shell).querySelector("piperun-menu-sheet") as Element;
+    expect(sheet.getAttribute("account-label")).toBe("Account menu");
+    expect(slotted(shell, "menu-profile")[0]?.textContent).toBe("mara");
+    const who = shadow(sheet).querySelector<HTMLButtonElement>(".who");
+    expect(who?.hidden).toBe(false);
+    expect(who?.textContent).toContain("Account menu, ");
+    // signed out there is no profile, and the account shows as it is
+    await act(async () => root.render(<AppShell {...props} breakpoint={4000} />));
+    await new Promise((r) => setTimeout(r));
+    expect(slotted(shell, "menu-profile")).toHaveLength(0);
+    expect(who?.hidden).toBe(true);
+    expect(sheet.hasAttribute("account-label")).toBe(false);
+  });
+
   it("closes the menu when the address changes", async () => {
     const { root, shell } = await render({ ...props, breakpoint: 4000, here: "/queue" });
     await act(async () => shell.show());

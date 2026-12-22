@@ -154,6 +154,7 @@ export type PiperunElements = {
       breakpoint?: number;
       top?: number;
       "account-first"?: boolean;
+      "account-label"?: string;
       ontoggle?: (e: ToggleEvent) => void;
     }
   >;
@@ -173,6 +174,7 @@ export type PiperunElements = {
       breakpoint?: number;
       sticky?: "always" | "wide" | "none";
       "account-first"?: boolean;
+      "account-label"?: string;
       open?: boolean;
       ontoggle?: (e: ToggleEvent) => void;
       "onpiperun-collapse"?: (e: CollapseEvent) => void;

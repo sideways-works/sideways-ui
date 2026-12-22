@@ -11,6 +11,7 @@ import {
   PiperunTable,
   tokens,
 } from "../src/index";
+import { deepActive } from "../src/sheet";
 
 const shadow = (el: Element) => {
   if (!el.shadowRoot) throw new Error(`${el.localName} has no shadow root`);
@@ -1610,6 +1611,94 @@ describe("piperun-menu-sheet", () => {
     sheet.close();
     sheet.removeAttribute("account-first");
     expect(order()).toEqual(["nav", "primary", "account"]);
+  });
+
+  const profiled = (first = true) => {
+    document.body.innerHTML = `<header>
+        <piperun-menu-toggle for="menu" label="Menu"></piperun-menu-toggle>
+      </header>
+      <piperun-menu-sheet id="menu" label="Menu" breakpoint="4000" account-label="Account menu"
+        ${first ? "account-first" : ""}>
+        <a slot="places" href="#home">Home</a>
+        <div slot="profile"><span aria-hidden="true">MA</span> <b>mara</b> <small>Mara K</small></div>
+        <div slot="account"><a href="#settings">Settings</a><button>Sign out</button></div>
+      </piperun-menu-sheet>`;
+    const sheet = document.querySelector("piperun-menu-sheet") as PiperunMenuSheet;
+    const who = shadow(sheet).querySelector<HTMLButtonElement>(".who");
+    const items = shadow(sheet).querySelector<HTMLElement>(".items");
+    if (!who || !items) throw new Error("no account disclosure");
+    return { sheet, who, items };
+  };
+
+  it("makes a profile the button that opens the account in place", async () => {
+    const { sheet, who, items } = profiled();
+    expect(who.hidden).toBe(false);
+    expect(who.getAttribute("aria-expanded")).toBe("false");
+    expect(who.getAttribute("aria-controls")).toBe(items.id);
+    expect(shadow(sheet).getElementById(items.id)).toBe(items);
+    expect(shadow(sheet).querySelector(".sr")?.textContent).toBe("Account menu, ");
+    expect(items.hasAttribute("inert")).toBe(true);
+    sheet.show();
+    await frames();
+    // shut, the profile is first and the places follow it
+    expect(deepActive()).toBe(who);
+    key("Tab");
+    expect(document.activeElement?.textContent).toBe("Home");
+    key("Tab", true);
+    expect(deepActive()).toBe(who);
+    who.click();
+    expect(sheet.accountOpen).toBe(true);
+    expect(who.getAttribute("aria-expanded")).toBe("true");
+    expect(items.hasAttribute("inert")).toBe(false);
+    // open, its entries come between it and the places
+    key("Tab");
+    expect(document.activeElement?.textContent).toBe("Settings");
+    key("Tab");
+    expect(document.activeElement?.textContent).toBe("Sign out");
+    key("Tab");
+    expect(document.activeElement?.textContent).toBe("Home");
+    // a second press closes it
+    who.click();
+    expect(sheet.accountOpen).toBe(false);
+    expect(who.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("closes the account with Escape from inside it, then the menu", async () => {
+    const { sheet, who } = profiled();
+    sheet.show();
+    await frames();
+    who.click();
+    (sheet.querySelector("button") as HTMLElement).focus();
+    key("Escape");
+    expect(sheet.accountOpen).toBe(false);
+    expect(sheet.open).toBe(true);
+    expect(deepActive()).toBe(who);
+    key("Escape");
+    expect(sheet.open).toBe(false);
+  });
+
+  it("closes the account with the menu, and on Escape from a place", async () => {
+    const { sheet, who } = profiled(false);
+    sheet.show();
+    await frames();
+    who.click();
+    (sheet.querySelector("a") as HTMLElement).focus();
+    key("Escape");
+    expect(sheet.open).toBe(false);
+    expect(sheet.accountOpen).toBe(false);
+    sheet.show();
+    expect(who.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("shows the account as it is without a profile", async () => {
+    const { sheet, who, items } = profiled();
+    sheet.querySelector('[slot="profile"]')?.remove();
+    await new Promise((r) => setTimeout(r));
+    expect(who.hidden).toBe(true);
+    expect(items.hasAttribute("inert")).toBe(false);
+    sheet.show();
+    await frames();
+    expect(document.activeElement?.textContent).toBe("Settings");
   });
 
   it("leaves the focus where the reader moved it, and gives up on an empty sheet", async () => {
