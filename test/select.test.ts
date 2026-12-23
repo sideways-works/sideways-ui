@@ -534,6 +534,16 @@ describe("piperun-select", () => {
     expect(text?.classList.contains("mono")).toBe(true);
   });
 
+  it("gives each description the direction of its own words", async () => {
+    const el = await mount(
+      "",
+      `<option value="a" data-description="ענף ברירת המחדל">a</option><option value="b">b</option>`,
+    );
+    const [a, b] = rows(el);
+    expect(a?.querySelector(".desc")?.getAttribute("dir")).toBe("auto");
+    expect(b?.querySelector(".desc")).toBeNull();
+  });
+
   it("opens as a sheet from the bottom on a narrow screen, holding the page still", async () => {
     const el = await mount('breakpoint="4000"');
     trigger(el).click();

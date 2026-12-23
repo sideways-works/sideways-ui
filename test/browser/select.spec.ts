@@ -33,3 +33,54 @@ for (const dir of ["ltr", "rtl"] as const) {
     for (const gap of ends) expect(gap).toBeLessThanOrEqual(1);
   });
 }
+
+for (const dir of ["ltr", "rtl"] as const) {
+  test(`a description in other words reads in their direction and lines up where the list starts, ${dir}`, async ({
+    page,
+  }) => {
+    await page.goto("select.html");
+    const got = await page.evaluate(async (d) => {
+      document.documentElement.dir = d;
+      const words =
+        d === "rtl"
+          ? "Last commit: fix the release notes for version 2 and the links in every page of the guide"
+          : "הקומיט האחרון: תיקון הערות השחרור לגרסה 2 ותיקון הקישורים בכל עמוד ועמוד של המדריך כולו";
+      const box = document.createElement("div");
+      box.style.width = "240px";
+      box.innerHTML = `<piperun-select aria-label="x"><option value="a" data-description="${words}">main</option></piperun-select>`;
+      document.body.prepend(box);
+      await customElements.whenDefined("piperun-select");
+      const el = box.querySelector("piperun-select") as HTMLElement & { showPicker(): void };
+      el.showPicker();
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const desc = el.shadowRoot?.querySelector(".row .desc") as HTMLElement;
+      const text = desc.parentElement as HTMLElement;
+      const t = text.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(desc);
+      // A line of mixed words is several boxes (the number is a run of its
+      // own): each line's start is the outermost of its boxes.
+      const starts = new Map<number, number>();
+      for (const r of range.getClientRects()) {
+        const top = Math.round(r.top);
+        const at = d === "rtl" ? r.right : r.left;
+        const was = starts.get(top);
+        starts.set(
+          top,
+          was === undefined ? at : d === "rtl" ? Math.max(was, at) : Math.min(was, at),
+        );
+      }
+      return {
+        direction: getComputedStyle(desc).direction,
+        lines: starts.size,
+        // how far each line sits from the text box's start edge
+        gaps: [...starts.values()].map((at) =>
+          Math.round(d === "rtl" ? t.right - at : at - t.left),
+        ),
+      };
+    }, dir);
+    expect(got.direction).toBe(dir === "rtl" ? "ltr" : "rtl");
+    expect(got.lines).toBeGreaterThan(1);
+    for (const gap of got.gaps) expect(gap).toBeLessThanOrEqual(1);
+  });
+}
