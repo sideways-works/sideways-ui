@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.28.0
 
 - New `piperun-switch` (and `Switch` in `./react`): a switch for a
   setting that takes effect at once, named by its words, with a `hint`
