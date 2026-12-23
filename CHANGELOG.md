@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.29.0
 
 - New `piperun-terminal` (and `Terminal` in `./react`): a terminal
   screen on xterm.js 6 (with its fit and web-links addons), loaded with
