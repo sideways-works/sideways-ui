@@ -9,6 +9,7 @@ import { PiperunDisclosure } from "./disclosure";
 import { PiperunEditor } from "./editor";
 import { PiperunEmpty } from "./empty";
 import { PiperunField } from "./field";
+import { PiperunFieldset } from "./fieldset";
 import { PiperunFileIcon } from "./file-icon";
 import { PiperunIcon } from "./icon";
 import { PiperunMarkdown } from "./markdown";
@@ -22,6 +23,7 @@ import { PiperunAppShell } from "./shell";
 import { PiperunSkeleton } from "./skeleton";
 import { PiperunSpark } from "./spark";
 import { PiperunStatus } from "./status";
+import { PiperunSwitch } from "./switch";
 import { PiperunTable } from "./table";
 import { PiperunTabs } from "./tabs";
 import { PiperunTooltip } from "./tooltip";
@@ -73,7 +75,12 @@ export type { SelectLook, SelectTone } from "./select";
 export type { CollapseEvent } from "./shell";
 export { type ShowsEvent, shows, showsEvent } from "./shows";
 export type { SkeletonShape } from "./skeleton";
-export { label as labelTable, stackCSS } from "./table";
+export {
+  type Fold as TableFold,
+  keysOf as tableKeys,
+  label as labelTable,
+  stackCSS,
+} from "./table";
 export type { SelectEvent } from "./tabs";
 export {
   PiperunAppShell,
@@ -86,6 +93,7 @@ export {
   PiperunEditor,
   PiperunEmpty,
   PiperunField,
+  PiperunFieldset,
   PiperunFileIcon,
   PiperunIcon,
   PiperunMarkdown,
@@ -99,6 +107,7 @@ export {
   PiperunSkeleton,
   PiperunSpark,
   PiperunStatus,
+  PiperunSwitch,
   PiperunTable,
   PiperunTabs,
   PiperunTooltip,
@@ -132,6 +141,7 @@ export const elements = {
   "piperun-editor": PiperunEditor,
   "piperun-empty": PiperunEmpty,
   "piperun-field": PiperunField,
+  "piperun-fieldset": PiperunFieldset,
   "piperun-file-icon": PiperunFileIcon,
   "piperun-icon": PiperunIcon,
   "piperun-markdown": PiperunMarkdown,
@@ -146,6 +156,7 @@ export const elements = {
   "piperun-skeleton": PiperunSkeleton,
   "piperun-spark": PiperunSpark,
   "piperun-status": PiperunStatus,
+  "piperun-switch": PiperunSwitch,
   "piperun-table": PiperunTable,
   "piperun-tabs": PiperunTabs,
   "piperun-tooltip": PiperunTooltip,
@@ -162,6 +173,7 @@ declare global {
     "piperun-editor": PiperunEditor;
     "piperun-empty": PiperunEmpty;
     "piperun-field": PiperunField;
+    "piperun-fieldset": PiperunFieldset;
     "piperun-file-icon": PiperunFileIcon;
     "piperun-icon": PiperunIcon;
     "piperun-markdown": PiperunMarkdown;
@@ -176,6 +188,7 @@ declare global {
     "piperun-skeleton": PiperunSkeleton;
     "piperun-spark": PiperunSpark;
     "piperun-status": PiperunStatus;
+    "piperun-switch": PiperunSwitch;
     "piperun-table": PiperunTable;
     "piperun-tabs": PiperunTabs;
     "piperun-tooltip": PiperunTooltip;

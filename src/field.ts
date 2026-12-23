@@ -8,6 +8,7 @@ const chevron =
 const css = `
 :host { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.875rem; line-height: calc(1.25 / 0.875); }
 .label { font-weight: 600; cursor: default; }
+.required { font-size: 0.8125rem; font-weight: 400; color: var(--muted); }
 .hint { font-size: 12.5px; color: var(--muted); }
 .error { font-weight: 600; color: var(--fg); border-inline-start: 4px solid var(--fail); padding-inline-start: 0.5rem; }
 ::slotted(input), ::slotted(select), ::slotted(textarea) {
@@ -26,15 +27,29 @@ const css = `
 `;
 
 const controls =
-  "input, select, textarea, piperun-select, piperun-date-picker, piperun-editor, piperun-code-editor";
+  "input, select, textarea, piperun-select, piperun-date-picker, piperun-editor, piperun-code-editor, piperun-switch";
 
 // <piperun-field label="Name" hint="Shown on the nodes page"><input></piperun-field>:
 // a labelled input, select, piperun-select, piperun-editor or textarea. The control stays the caller's (so
 // forms and events work as ever); the field names it, describes it with
-// hint or error, and marks it invalid while error is set.
+// hint or error, and marks it invalid while error is set. required marks
+// the field as one to fill in: a mark after the label (required-label, the
+// app's word, else a star) and aria-required on the control.
+// It doesn't make the control required: give the control required too
+// for the form to hold it back.
 export class PiperunField extends Base {
-  static observedAttributes = ["label", "hint", "error"];
-  #label = h("span", { class: "label", part: "label", "aria-hidden": "true" });
+  static observedAttributes = ["label", "hint", "error", "required", "required-label"];
+  // bdi: words in another direction than the page's keep the mark after them.
+  #words = h("bdi");
+  #required = h("bdi", { class: "required", part: "required" });
+  #label = h(
+    "span",
+    { class: "label", part: "label", "aria-hidden": "true" },
+    this.#words,
+    // A space, not a margin: the mark may run in another direction than its words.
+    " ",
+    this.#required,
+  );
   #hint = h("span", { class: "hint", part: "hint" });
   #error = h("span", { class: "error", part: "error", role: "alert" });
   #slot = h("slot");
@@ -46,8 +61,7 @@ export class PiperunField extends Base {
     this.#label.addEventListener("click", () => this.control?.focus());
   }
 
-  // control is the input, select, piperun-select, piperun-editor or
-  // textarea the field labels.
+  // control is the input, select, textarea or piperun-* control the field labels.
   get control():
     | HTMLInputElement
     | HTMLSelectElement
@@ -67,7 +81,11 @@ export class PiperunField extends Base {
     const label = this.getAttribute("label") ?? "";
     const hint = this.getAttribute("hint") ?? "";
     const error = this.getAttribute("error") ?? "";
-    this.#label.textContent = label;
+    const required = this.hasAttribute("required");
+    this.#words.textContent = label;
+    // A star unless the app gives its word: the package brings no words.
+    this.#required.textContent = required ? this.getAttribute("required-label") || "*" : "";
+    this.#required.hidden = !required;
     this.#label.hidden = !label;
     this.#hint.textContent = hint;
     this.#hint.hidden = !hint;
@@ -89,5 +107,13 @@ export class PiperunField extends Base {
     else c.removeAttribute("aria-description");
     if (error) c.setAttribute("aria-invalid", "true");
     else c.removeAttribute("aria-invalid");
+    // aria-required goes away only where the field put it.
+    if (required && !c.hasAttribute("aria-required")) {
+      c.setAttribute("aria-required", "true");
+      c.dataset.piperunRequired = "on";
+    } else if (!required && c.dataset.piperunRequired === "on") {
+      c.removeAttribute("aria-required");
+      delete c.dataset.piperunRequired;
+    }
   }
 }

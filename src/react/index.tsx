@@ -18,6 +18,7 @@ import type { PiperunCodeEditor, PiperunEditor } from "../index";
 import type { ImageSigner, MarkdownContext, MarkdownLabels } from "../markdown";
 import type { PiperunSelect } from "../select";
 import { shows } from "../shows";
+import type { PiperunSwitch } from "../switch";
 import type { PiperunElements } from "./elements";
 
 export { type ShowsEvent, shows, showsEvent } from "../shows";
@@ -250,6 +251,69 @@ export function Select({ value, defaultValue, onChange, onInput, ref, ...rest }:
   );
   return (
     <piperun-select
+      ref={attach}
+      onchange={changed}
+      oninput={onInput as ((e: Event) => void) | undefined}
+      {...rest}
+    />
+  );
+}
+
+// SwitchChangeEvent is the input or change a piperun-switch sends, from the
+// switch itself, so target.checked is where it is now.
+export type SwitchChangeEvent = Event & { target: PiperunSwitch; currentTarget: PiperunSwitch };
+
+export type SwitchProps = Omit<
+  PiperunElements["piperun-switch"],
+  "checked" | "defaultChecked" | "onchange" | "oninput" | "ref"
+> & {
+  // checked makes it controlled: it shows checked whatever the reader does,
+  // until onChange changes it.
+  checked?: boolean;
+  // defaultChecked is where an uncontrolled switch starts, and what a form
+  // reset returns to.
+  defaultChecked?: boolean;
+  onChange?: (e: SwitchChangeEvent) => void;
+  onInput?: (e: SwitchChangeEvent) => void;
+  ref?: Ref<PiperunSwitch>;
+};
+
+// Switch is piperun-switch as a React form control: its words as children,
+// checked or defaultChecked, and onChange with the switch as the event's
+// target.
+export function Switch({ checked, defaultChecked, onChange, onInput, ref, ...rest }: SwitchProps) {
+  const el = useRef<PiperunSwitch | null>(null);
+  const start = useRef(defaultChecked);
+  const attach = useCallback(
+    (node: PiperunSwitch | null) => {
+      el.current = node;
+      if (node && start.current && !node.hasAttribute("checked"))
+        node.toggleAttribute("checked", true);
+      if (typeof ref === "function") return ref(node);
+      if (ref) ref.current = node;
+    },
+    [ref],
+  );
+  const latest = useRef(checked);
+  useLayoutEffect(() => {
+    latest.current = checked;
+    const node = el.current;
+    if (node && checked !== undefined && node.checked !== checked) node.checked = checked;
+  });
+  const changed = useCallback(
+    (e: Event) => {
+      onChange?.(e as SwitchChangeEvent);
+      // A change the app didn't take is turned back, as React does for a checkbox.
+      queueMicrotask(() => {
+        const node = el.current;
+        const v = latest.current;
+        if (node && v !== undefined && node.checked !== v) node.checked = v;
+      });
+    },
+    [onChange],
+  );
+  return (
+    <piperun-switch
       ref={attach}
       onchange={changed}
       oninput={onInput as ((e: Event) => void) | undefined}

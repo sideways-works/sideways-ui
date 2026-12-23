@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Switches, groups, required fields and cards</title>
+    <link rel="stylesheet" href="/tokens.css">
+    <link rel="stylesheet" href="/status.css">
+    <link rel="stylesheet" href="./showcase.css">
+    <script type="module" src="./parts.ts"></script>
+  </head>
+  <body>
+    <header class="bar">
+      <h1>Form parts</h1>
+      <a href="./">Showcase</a>
+      <form class="switches" aria-label="View">
+        <label>Theme
+          <select name="theme"><option>light</option><option>dark</option></select>
+        </label>
+        <label>Direction
+          <select name="dir"><option>ltr</option><option>rtl</option></select>
+        </label>
+        <label>Text
+          <select name="text"><option value="100">100%</option><option value="200">200%</option></select>
+        </label>
+      </form>
+    </header>
+
+    <main>
+      <section>
+        <h2>Switches</h2>
+        <form class="stack" id="switches">
+          <piperun-switch name="live" id="live">Live updates</piperun-switch>
+          <piperun-switch name="native" checked hint="Runs on the host itself, outside any sandbox, with the node's own tools and network">Run natively</piperun-switch>
+          <piperun-switch name="off" disabled>Locked off</piperun-switch>
+          <piperun-switch name="on" disabled checked>Locked on</piperun-switch>
+          <piperun-switch name="he" lang="he" hint="רק לסביבות בדיקה">הפעלה אוטומטית של כל הבדיקות אחרי כל דחיפה לענף הראשי של המאגר</piperun-switch>
+          <piperun-switch name="long">Keep every artifact of every build of every branch, including the ones nobody downloaded in the last ninety days</piperun-switch>
+          <piperun-switch name="terms" required>I have read the terms</piperun-switch>
+          <div class="row">
+            <piperun-button type="submit" variant="primary">Save</piperun-button>
+            <piperun-button type="reset">Reset</piperun-button>
+          </div>
+          <output id="sent" class="note"></output>
+        </form>
+      </section>
+
+      <section>
+        <h2>Groups and required fields</h2>
+        <form class="stack" id="groups">
+          <piperun-fieldset legend="Where it runs" hint="The service is reached at this address from every node.">
+            <piperun-field label="Host" required hint="A name or an address"><input name="host" required></piperun-field>
+            <piperun-field label="Port"><input name="port" inputmode="numeric"></piperun-field>
+          </piperun-fieldset>
+          <piperun-fieldset legend="Signing in" columns="2">
+            <piperun-field label="User" required required-label="(required)"><input name="user" required></piperun-field>
+            <piperun-field label="Secret" required required-label="(required)">
+              <piperun-select name="secret" required placeholder="Pick a secret">
+                <option value="ci-token">ci-token</option>
+                <option value="deploy-key">deploy-key</option>
+              </piperun-select>
+            </piperun-field>
+            <piperun-field label="Realm"><input name="realm"></piperun-field>
+            <piperun-field label="Timeout"><input name="timeout" value="30s"></piperun-field>
+          </piperun-fieldset>
+          <piperun-fieldset legend="אפשרויות מתקדמות לחיבור ולאימות מול השירות החיצוני" lang="he">
+            <piperun-field label="מספר ניסיונות" required required-label="(חובה)"><input name="tries" required></piperun-field>
+            <piperun-switch name="verify" checked>בדיקת תעודה</piperun-switch>
+          </piperun-fieldset>
+        </form>
+      </section>
+
+      <section>
+        <h2>Cards on a phone</h2>
+        <h3>card-columns="2", keys="all"</h3>
+        <piperun-table keys="all" card-columns="2" more="More" less="Less">
+          <table>
+            <thead><tr><th>Setting</th><th>Type</th><th>Default</th><th>Needed</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">host</th><td>string</td><td>""</td><td>yes</td><td data-wide>Where the service listens, a name or an address</td></tr>
+              <tr><th scope="row">retries_before_giving_up_on_the_upstream</th><td>integer</td><td>3</td><td>no</td><td data-wide>How often a failed call is tried again before the step fails</td></tr>
+              <tr><th scope="row">regions</th><td>string[]</td><td><bdi dir="ltr">["eu-central-1", "eu-west-1"]</bdi></td><td>no</td><td data-wide><span dir="auto">האזורים שבהם השירות זמין</span></td></tr>
+            </tbody>
+          </table>
+        </piperun-table>
+        <h3>Key columns from the header, the rest behind More</h3>
+        <piperun-table more="More" less="Less">
+          <table>
+            <thead><tr><th key>Node</th><th>Kind</th><th key>State</th><th>Version</th><th><span class="sr-only">Actions</span></th></tr></thead>
+            <tbody>
+              <tr><td>worker-1</td><td>linux/amd64</td><td>online</td><td>0.28.0</td><td><piperun-button size="small">Drain</piperun-button></td></tr>
+              <tr><td>worker-2</td><td>linux/arm64</td><td>away</td><td>0.27.0</td><td><piperun-button size="small">Drain</piperun-button></td></tr>
+            </tbody>
+          </table>
+        </piperun-table>
+      </section>
+    </main>
+  </body>
+</html>
