@@ -19,6 +19,7 @@ import type { ImageSigner, MarkdownContext, MarkdownLabels } from "../markdown";
 import type { PiperunSelect } from "../select";
 import { shows } from "../shows";
 import type { PiperunSwitch } from "../switch";
+import type { PiperunTerminal } from "../terminal";
 import type { PiperunElements } from "./elements";
 
 export { type ShowsEvent, shows, showsEvent } from "../shows";
@@ -317,6 +318,29 @@ export function Switch({ checked, defaultChecked, onChange, onInput, ref, ...res
       ref={attach}
       onchange={changed}
       oninput={onInput as ((e: Event) => void) | undefined}
+      {...rest}
+    />
+  );
+}
+
+export type TerminalProps = Omit<
+  PiperunElements["piperun-terminal"],
+  "onpiperun-terminal-data" | "onpiperun-terminal-resize" | "ref"
+> & {
+  // onData gets what is typed into a live terminal, to send to the other end.
+  onData?: (data: string) => void;
+  // onResize gets the terminal's size in columns and rows as its box changes.
+  onResize?: (size: { cols: number; rows: number }) => void;
+  ref?: Ref<PiperunTerminal>;
+};
+
+// Terminal is piperun-terminal for React: output goes in through the ref's
+// write(), typing comes out through onData, the size through onResize.
+export function Terminal({ onData, onResize, ...rest }: TerminalProps) {
+  return (
+    <piperun-terminal
+      onpiperun-terminal-data={onData && ((e) => onData(e.detail.data))}
+      onpiperun-terminal-resize={onResize && ((e) => onResize(e.detail))}
       {...rest}
     />
   );

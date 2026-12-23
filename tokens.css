@@ -95,6 +95,27 @@
   --syn-literal: #a34f00;
   --syn-comment: #6b5f53;
   --syn-ref: #b3431b;
+  /* A terminal's colours, on --term in both themes: the cursor, the
+     selection and the sixteen ANSI colours, each but black at least 4.5:1
+     on the ground. */
+  --term-cursor: #fed700;
+  --term-selection: #4a3f2c;
+  --term-black: #3d3630;
+  --term-red: #ff5fa2;
+  --term-green: #8fd400;
+  --term-yellow: #fed700;
+  --term-blue: #5bb8f0;
+  --term-magenta: #b49bf7;
+  --term-cyan: #4fd6c8;
+  --term-white: #e6d8c2;
+  --term-bright-black: #9a8e81;
+  --term-bright-red: #ff8cc0;
+  --term-bright-green: #b4ec4a;
+  --term-bright-yellow: #ffe866;
+  --term-bright-blue: #8fd0ff;
+  --term-bright-magenta: #cfbfff;
+  --term-bright-cyan: #8ff0e4;
+  --term-bright-white: #fff4e2;
   color-scheme: light;
 }
 

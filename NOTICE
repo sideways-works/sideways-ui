@@ -20,6 +20,13 @@ The markdown editor (src/editor/) is built on CodeMirror 6 and Lezer,
 https://codemirror.net, Copyright (C) 2018-2021 by Marijn Haverbeke and
 others, MIT licence; dist/LICENSES.txt carries their texts with the rest.
 
+The terminal (src/terminal/) is built on xterm.js, @xterm/xterm,
+@xterm/addon-fit and @xterm/addon-web-links,
+https://github.com/xtermjs/xterm.js, Copyright (c) 2017-2019 the xterm.js
+authors, (c) 2014-2016 SourceLair Private Company, (c) 2012-2013
+Christopher Jeffrey, MIT licence; dist/LICENSES.txt carries their texts
+with the rest.
+
 The file icons (src/generated/file-glyphs.ts, written by
 tools/file-icons.ts) draw on these sources:
 

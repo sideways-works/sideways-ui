@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>piperun-terminal</title>
+    <link rel="stylesheet" href="/tokens.css">
+    <link rel="stylesheet" href="/status.css">
+    <link rel="stylesheet" href="./showcase.css">
+    <script type="module" src="./terminal.ts"></script>
+  </head>
+  <body>
+    <header class="bar">
+      <h1>Terminal</h1>
+      <a href="./">Showcase</a>
+      <form class="switches" aria-label="View">
+        <label>Theme
+          <select name="theme"><option>light</option><option>dark</option></select>
+        </label>
+        <label>Direction
+          <select name="dir"><option>ltr</option><option>rtl</option></select>
+        </label>
+      </form>
+    </header>
+
+    <main>
+      <section>
+        <h2>A build's log</h2>
+        <piperun-terminal id="log" label="Build log" style="--terminal-height: 16rem"></piperun-terminal>
+      </section>
+      <section>
+        <h2>A console</h2>
+        <piperun-terminal id="console" label="Console" live style="--terminal-height: 14rem"></piperun-terminal>
+        <p class="note">Sent: <output id="sent"></output> · Size: <output id="size"></output></p>
+      </section>
+      <section>
+        <piperun-disclosure>
+          <span slot="summary">A terminal shown later</span>
+          <piperun-terminal id="later" label="Later" style="--terminal-height: 8rem"></piperun-terminal>
+        </piperun-disclosure>
+      </section>
+    </main>
+  </body>
+</html>
