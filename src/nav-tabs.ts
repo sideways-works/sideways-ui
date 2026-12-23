@@ -46,7 +46,10 @@ nav[data-fade] {
 // marks the current one aria-current="page". The row never wraps and never
 // scrolls up or down: tabs wider than it scroll sideways, an end with more
 // tabs past it fades out, and the current tab is kept clear of the fade by
-// moving the row alone, never the page. sticky keeps the row under the
+// moving the row alone, never the page. It stays in view as the tabs take
+// their final widths (fonts, icons and counts arriving late) and as the row
+// resizes, until the reader scrolls the row themselves; a new current tab
+// is followed again. sticky keeps the row under the
 // app shell's bar as the page scrolls (top: var(--bar-h)), and keeps
 // --tabs-h on the page's root at its height, for what sticks below it.
 export class PiperunNavTabs extends Base {
@@ -56,6 +59,11 @@ export class PiperunNavTabs extends Base {
   #watch: MutationObserver | null = null;
   #shown: Element | null = null;
   #words = "";
+  // follow is whether the row keeps the current tab in view as sizes
+  // change: until the reader scrolls it, then again for a new current tab.
+  #follow = true;
+  #sized = new Set<Element>();
+  #fonts = () => this.#keep();
   // published is whether this row set --tabs-h, so only it takes it away.
   #published = false;
 
@@ -63,18 +71,32 @@ export class PiperunNavTabs extends Base {
     super(css);
     this.root.append(this.#nav);
     this.#nav.addEventListener("scroll", () => this.#measure(), { passive: true });
+    const stop = () => {
+      this.#follow = false;
+    };
+    for (const type of ["pointerdown", "wheel", "touchstart"])
+      this.#nav.addEventListener(type, stop, { passive: true });
     this.#nav.querySelector("slot")?.addEventListener("slotchange", () => this.#update());
   }
 
   override connectedCallback(): void {
     super.connectedCallback();
     if (typeof ResizeObserver === "function" && !this.#resize) {
+      // The tabs are watched one by one: a tab growing inside a row of a set
+      // width changes how far the row scrolls, not the row's own box.
       this.#resize = new ResizeObserver(() => {
         this.#publish();
-        this.#measure();
+        this.#keep();
       });
       this.#resize.observe(this);
       this.#resize.observe(this.#nav);
+      this.#sized.clear();
+      this.#watchTabs();
+    }
+    const fonts = document.fonts;
+    if (fonts) {
+      fonts.addEventListener?.("loadingdone", this.#fonts);
+      void fonts.ready?.then(() => this.isConnected && this.#keep());
     }
     if (typeof MutationObserver === "function" && !this.#watch) {
       this.#watch = new MutationObserver(() => this.#update());
@@ -91,6 +113,8 @@ export class PiperunNavTabs extends Base {
   disconnectedCallback(): void {
     this.#resize?.disconnect();
     this.#resize = null;
+    this.#sized.clear();
+    document.fonts?.removeEventListener?.("loadingdone", this.#fonts);
     this.#watch?.disconnect();
     this.#watch = null;
     if (this.#published) document.documentElement.style.removeProperty("--tabs-h");
@@ -111,14 +135,42 @@ export class PiperunNavTabs extends Base {
   // update scrolls the current tab into view when it, or the tabs' words,
   // changed: reading the layout on every draw would slow a long page.
   #update(): void {
+    this.#watchTabs();
     const current = this.current ?? null;
     const words = this.textContent ?? "";
+    if (current !== this.#shown) this.#follow = true;
     if (current !== this.#shown || words !== this.#words) {
       this.#shown = current;
       this.#words = words;
       this.#reveal(current);
     }
     this.#measure();
+  }
+
+  // keep brings the current tab back into view after a change of size,
+  // unless the reader has scrolled the row.
+  #keep(): void {
+    if (this.#follow) this.#reveal(this.current ?? null);
+    this.#measure();
+  }
+
+  // watchTabs has the size watcher follow the tabs there are now.
+  #watchTabs(): void {
+    const sizes = this.#resize;
+    if (!sizes) return;
+    const tabs = new Set<Element>(this.tabs);
+    for (const t of this.#sized) {
+      if (!tabs.has(t)) {
+        sizes.unobserve(t);
+        this.#sized.delete(t);
+      }
+    }
+    for (const t of tabs) {
+      if (!this.#sized.has(t)) {
+        sizes.observe(t);
+        this.#sized.add(t);
+      }
+    }
   }
 
   // reveal scrolls the row, and only the row, so the tab sits clear of the fades.
