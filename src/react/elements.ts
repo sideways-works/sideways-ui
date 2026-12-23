@@ -1,6 +1,7 @@
 import type { DetailedHTMLProps, HTMLAttributes } from "react";
 import type { ButtonVariant } from "../button";
 import type { Line, ZoomEvent } from "../chart";
+import type { DatePickerLabels } from "../date-picker";
 import type { CloseEvent } from "../dialog";
 import type { Mode } from "../editor";
 import type { FileKind } from "../file-icon";
@@ -29,6 +30,7 @@ import type {
   PiperunButton,
   PiperunChart,
   PiperunCodeEditor,
+  PiperunDatePicker,
   PiperunDialog,
   PiperunDisclosure,
   PiperunEditor,
@@ -151,6 +153,8 @@ export type PiperunElements = {
       label?: string;
       breakpoint?: number;
       top?: number;
+      "account-first"?: boolean;
+      "account-label"?: string;
       ontoggle?: (e: ToggleEvent) => void;
     }
   >;
@@ -169,6 +173,8 @@ export type PiperunElements = {
       "new-menu-label"?: string;
       breakpoint?: number;
       sticky?: "always" | "wide" | "none";
+      "account-first"?: boolean;
+      "account-label"?: string;
       open?: boolean;
       ontoggle?: (e: ToggleEvent) => void;
       "onpiperun-collapse"?: (e: CollapseEvent) => void;
@@ -235,6 +241,25 @@ export type PiperunElements = {
       readonly?: boolean;
       required?: boolean;
       "required-message"?: string;
+      form?: string;
+      oninput?: (e: Event) => void;
+      onchange?: (e: Event) => void;
+    }
+  >;
+  "piperun-date-picker": PiperunProps<
+    PiperunDatePicker,
+    {
+      name?: string;
+      value?: string;
+      min?: string;
+      max?: string;
+      disabled?: boolean;
+      required?: boolean;
+      placeholder?: string;
+      breakpoint?: number;
+      "first-day"?: number;
+      "required-message"?: string;
+      labels?: Partial<DatePickerLabels>;
       form?: string;
       oninput?: (e: Event) => void;
       onchange?: (e: Event) => void;

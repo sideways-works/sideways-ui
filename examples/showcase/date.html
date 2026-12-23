@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en-US">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>piperun-date-picker on messy data</title>
+    <link rel="stylesheet" href="/tokens.css">
+    <link rel="stylesheet" href="/status.css">
+    <link rel="stylesheet" href="./showcase.css">
+    <script type="module" src="./date.ts"></script>
+  </head>
+  <body>
+    <header class="bar">
+      <h1>piperun-date-picker</h1>
+      <a href="./">Showcase</a>
+      <form class="switches" aria-label="View">
+        <piperun-select name="theme" aria-label="Theme" look="button">
+          <option value="light" data-icon="sun">Light</option>
+          <option value="dark" data-icon="moon">Dark</option>
+        </piperun-select>
+        <piperun-select name="lang" aria-label="Language" look="button" id="langs"></piperun-select>
+        <piperun-select name="text" aria-label="Text size" look="button">
+          <option value="100">100%</option>
+          <option value="200">200%</option>
+        </piperun-select>
+      </form>
+    </header>
+
+    <main>
+      <section>
+        <h2>A form</h2>
+        <form class="stack" id="form">
+          <label class="label" for="due">Due date (empty, a placeholder)</label>
+          <piperun-date-picker id="due" name="due" placeholder="No due date"></piperun-date-picker>
+
+          <piperun-field label="Starts (required, from today to the end of next month)" hint="Days outside the range can't be picked">
+            <piperun-date-picker name="starts" id="starts" required></piperun-date-picker>
+          </piperun-field>
+
+          <piperun-field label="Released (a value, min and max across a month's edge)">
+            <piperun-date-picker name="released" value="2026-03-31" min="2026-03-29" max="2026-04-03"></piperun-date-picker>
+          </piperun-field>
+
+          <piperun-field label="Retention ends (out of range from code)" error="Choose a date on or after 1 January 2027">
+            <piperun-date-picker name="retention" value="2026-12-01" min="2027-01-01"></piperun-date-picker>
+          </piperun-field>
+
+          <label class="label wrapped">Week starts on Saturday (first-day="6")
+            <piperun-date-picker name="sat" first-day="6" value="2026-02-28"></piperun-date-picker>
+          </label>
+
+          <piperun-date-picker aria-label="Disabled" disabled value="2026-12-21"></piperun-date-picker>
+
+          <div class="row">
+            <piperun-button type="submit" variant="primary">Save</piperun-button>
+            <piperun-button type="reset">Reset</piperun-button>
+          </div>
+          <p class="note">Last event: <output id="log">none</output></p>
+        </form>
+      </section>
+
+      <section>
+        <h2>In a box that clips</h2>
+        <p class="note">The calendar opens in the top layer, so the box's overflow doesn't cut it.</p>
+        <div class="clip">
+          <piperun-date-picker aria-label="Clipped" value="2026-12-21"></piperun-date-picker>
+        </div>
+      </section>
+
+      <section>
+        <h2>In a dialog</h2>
+        <piperun-button id="open-dialog">Open the dialog</piperun-button>
+        <piperun-dialog id="dialog" label="Set the cycle">
+          <h3>Set the cycle</h3>
+          <piperun-field label="Ends">
+            <piperun-date-picker id="dialog-date" value="2027-01-15"></piperun-date-picker>
+          </piperun-field>
+          <piperun-button slot="actions" data-close>Close</piperun-button>
+        </piperun-dialog>
+      </section>
+
+      <section class="last">
+        <h2>Near the bottom</h2>
+        <p class="note">With little room below, the calendar opens above.</p>
+        <piperun-date-picker aria-label="Milestone date" id="bottom"></piperun-date-picker>
+      </section>
+    </main>
+  </body>
+</html>

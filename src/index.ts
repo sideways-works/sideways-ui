@@ -3,6 +3,7 @@ import { define } from "./base";
 import { PiperunButton } from "./button";
 import { PiperunChart } from "./chart";
 import { PiperunCodeEditor } from "./code-editor";
+import { PiperunDatePicker } from "./date-picker";
 import { PiperunDialog } from "./dialog";
 import { PiperunDisclosure } from "./disclosure";
 import { PiperunEditor } from "./editor";
@@ -28,7 +29,12 @@ import { PiperunTooltip } from "./tooltip";
 export { adopt, define } from "./base";
 export type { ButtonVariant } from "./button";
 export type { Line, ZoomEvent } from "./chart";
-export { copyText } from "./clipboard";
+export { copyText, type OfferLabels, offerText } from "./clipboard";
+export {
+  type DatePickerLabels,
+  datePickerLabels,
+  firstDayOf,
+} from "./date-picker";
 export type { CloseEvent } from "./dialog";
 export {
   type Command as EditorCommand,
@@ -74,6 +80,7 @@ export {
   PiperunButton,
   PiperunChart,
   PiperunCodeEditor,
+  PiperunDatePicker,
   PiperunDialog,
   PiperunDisclosure,
   PiperunEditor,
@@ -119,6 +126,7 @@ export const elements = {
   "piperun-button": PiperunButton,
   "piperun-chart": PiperunChart,
   "piperun-code-editor": PiperunCodeEditor,
+  "piperun-date-picker": PiperunDatePicker,
   "piperun-dialog": PiperunDialog,
   "piperun-disclosure": PiperunDisclosure,
   "piperun-editor": PiperunEditor,
@@ -148,6 +156,7 @@ declare global {
     "piperun-button": PiperunButton;
     "piperun-chart": PiperunChart;
     "piperun-code-editor": PiperunCodeEditor;
+    "piperun-date-picker": PiperunDatePicker;
     "piperun-dialog": PiperunDialog;
     "piperun-disclosure": PiperunDisclosure;
     "piperun-editor": PiperunEditor;

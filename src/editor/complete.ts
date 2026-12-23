@@ -9,9 +9,20 @@ import type { EditorView } from "@codemirror/view";
 import { inCode } from "./commands";
 
 // Suggestion is what a provider offers for what was typed: value is what
-// goes into the text (a login, an issue number, an item key), label and
-// detail what the list shows beside it.
+// goes into the text (a login, an issue number, an item key), label the
+// words the list shows beside it (a person's name, an issue's title), and
+// detail a muted note after those (a role, a state, a repository).
 export type Suggestion = { value: string; label?: string; detail?: string };
+
+// Option is a list entry with the suggestion's label as its name, drawn
+// between the value and the detail.
+type Option = Completion & { name?: string };
+
+// words are a suggestion's label and detail as the list shows them.
+const words = (s: Suggestion): Pick<Option, "name" | "detail"> => ({
+  name: s.label || undefined,
+  detail: s.detail || undefined,
+});
 
 export type Provider = (query: string, signal: AbortSignal) => Promise<Suggestion[]>;
 
@@ -85,9 +96,9 @@ export async function references(ctx: CompletionContext): Promise<CompletionResu
       from: mention.from,
       filter: false,
       options: found.map(
-        (s): Completion => ({
+        (s): Option => ({
           label: `@${s.value}`,
-          detail: s.label ?? s.detail,
+          ...words(s),
           apply: `@${s.value} `,
           type: "mention",
         }),
@@ -109,9 +120,9 @@ export async function references(ctx: CompletionContext): Promise<CompletionResu
       from: named.from,
       filter: false,
       options: found.map(
-        (s): Completion => ({
+        (s): Option => ({
           label: `#${s.value}`,
-          detail: s.label ?? s.detail,
+          ...words(s),
           apply: `${repository}#${s.value}`,
           type: "reference",
         }),
@@ -126,9 +137,9 @@ export async function references(ctx: CompletionContext): Promise<CompletionResu
       from: issue.from,
       filter: false,
       options: found.map(
-        (s): Completion => ({
+        (s): Option => ({
           label: `#${s.value}`,
-          detail: s.label ?? s.detail,
+          ...words(s),
           apply: `#${s.value}`,
           type: "reference",
         }),
@@ -143,9 +154,9 @@ export async function references(ctx: CompletionContext): Promise<CompletionResu
       from: key.from,
       filter: false,
       options: found.map(
-        (s): Completion => ({
+        (s): Option => ({
           label: s.value,
-          detail: s.label ?? s.detail,
+          ...words(s),
           apply: s.value,
           type: "key",
         }),
@@ -184,6 +195,15 @@ export function slash(ctx: CompletionContext): CompletionResult | null {
   };
 }
 
+function name(c: Completion): Node | null {
+  const text = (c as Option).name;
+  if (!text) return null;
+  const el = document.createElement("span");
+  el.className = "cm-md-name";
+  el.textContent = text;
+  return el;
+}
+
 export function completion(): Extension {
   return autocompletion({
     override: [slash, references],
@@ -191,5 +211,7 @@ export function completion(): Extension {
     activateOnTypingDelay: 150,
     tooltipClass: () => "cm-md-complete",
     optionClass: (c) => (c.type ? `cm-md-${c.type}` : ""),
+    // the label goes between the value (50) and the muted detail (80)
+    addToOptions: [{ render: name, position: 60 }],
   });
 }

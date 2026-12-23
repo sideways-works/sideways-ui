@@ -1,5 +1,67 @@
 # Changelog
 
+## 0.27.0
+
+- The phone menu's account is a disclosure when the app gives a profile:
+  `piperun-menu-sheet` takes a `profile` slot and `account-label`, and
+  `piperun-app-shell` a `menu-profile` slot and `account-label`
+  (`menuProfile` and `labels.account` on `AppShell`). The profile (avatar,
+  name, handle) is a button with a chevron and `aria-expanded`, named
+  "<account-label>, <the profile's words>"; the account's entries open in
+  place under it with a short ease (none under reduced motion) and close
+  on a second press, on Escape from inside the account, and when the menu
+  closes. Shut, the places follow straight after the profile. Without a
+  profile (signed out) the account shows as before. The bar's account is
+  unchanged.
+
+## 0.26.0
+
+- `piperun-app-shell` no longer shows the phone menu's New row when
+  `menu-new` is empty: the row's own display rule beat `hidden`, so a
+  toggle with no words stood in the menu. Apps that hid
+  `[part=new-row]` themselves can drop that.
+- `AppShell` takes `barIcons`: each entry's `icon` (or `mark`) before its
+  label in the bar too, at 16 pixels. Off by default, so the bar looks as
+  it did; icons mark the phone menu's rows either way.
+- `piperun-menu-sheet` and `piperun-app-shell` take `account-first`
+  (`accountFirst` on `AppShell`): the account opens the phone menu, above
+  the places, closed by a rule, and comes first in the focus order.
+- The phone menu's account no longer sits under an empty band and a
+  second rule after the last row, nor at the bottom of the screen: it
+  starts right under the last row's rule, and any room left is below it.
+  After a primary action it keeps a rule above it. The sheet's slots no
+  longer have a flex gap between them; the primary action has its own
+  margin. New's choices, open, end in a rule as the rows do.
+
+## 0.25.0
+
+- `copyText` copies over plain http on an iPhone too: without the
+  clipboard API (or when it refuses) it copies from a hidden text area
+  selected as Safari accepts. `offerText(text, labels, opener)` shows text
+  that can't be copied in a sheet, selected, for the reader to copy.
+- `piperun-markdown`'s Copy button offers the code in that sheet when the
+  browser can't copy it. New optional labels: `copyTitle`, `copyHint`,
+  `close`.
+
+## 0.24.0
+
+- `piperun-editor`'s suggestions show a suggestion's `detail` as a muted
+  note of its own after its `label`, instead of the label alone (or the
+  detail where there was no label). The label is now set in the text's
+  colour, and a long label wraps beside the value, the note kept at
+  the row's end.
+
+## 0.23.0
+
+- `piperun-date-picker`: a date field in the house look, in place of
+  `input type="date"`. A month's calendar under the field on a desktop
+  and a sheet on a phone; `min` and `max`; the week starting on the
+  language's first day; month and weekday names from `Intl` in the
+  page's language and the host's words through `labels`; right to left;
+  every key of the WAI-ARIA date picker dialog. A form control with
+  `required`, range validity and reset, counted by `piperun-field`.
+  `DatePicker` in `./react` wraps it. See "Date picker" in the README.
+
 ## 0.22.0
 
 - `piperun-code-editor`: a source code editor (CodeMirror) with line

@@ -37,7 +37,7 @@ That file holds no secret, only the variable, so commit it as it is. Then:
 
 ```sh
 export NODE_AUTH_TOKEN=$(gh auth token)   # needs read:packages
-npm install @sideways-works/sideways-ui@0.22.0 --save-exact
+npm install @sideways-works/sideways-ui@0.27.0 --save-exact
 ```
 
 Locally your GitHub token needs `read:packages` (`gh auth refresh -h
@@ -53,7 +53,7 @@ Each release also carries its package as a file on the tag's GitHub
 release, which installs without a token:
 
 ```sh
-npm install https://github.com/sideways-works/sideways-ui/releases/download/v0.22.0/sideways-works-sideways-ui-0.22.0.tgz
+npm install https://github.com/sideways-works/sideways-ui/releases/download/v0.27.0/sideways-works-sideways-ui-0.27.0.tgz
 ```
 
 Pin an exact version and upgrade on purpose.
@@ -99,7 +99,8 @@ them.
 
 The module also exports the helpers that go with them: `look` and
 `statuses` for the status set, `iconNames`, `iconAliases`, `flips`,
-`fileIcon`, `copyText`, `qrCode` (a QR code's modules, to draw elsewhere),
+`fileIcon`, `copyText` and `offerText` (copy, else show the text
+selected in a sheet), `qrCode` (a QR code's modules, to draw elsewhere),
 `forgeOf` and `fetchSigner` for markdown, `fitBar` (how many of a bar's
 entries fit, as the app shell fits them), and `tokens`, the names of every
 custom property in the tokens.
@@ -366,6 +367,103 @@ the list appears without motion.
 The parts `trigger`, `value`, `popup`, `panel`, `head`, `close`, `handle`,
 `filter`, `listbox`, `option`, `group-label` and `empty` style its pieces.
 
+### Date picker
+
+```html
+<label for="due">Due date</label>
+<piperun-date-picker id="due" name="due" min="2026-01-01" placeholder="No due date"></piperun-date-picker>
+```
+
+Use it wherever a page would use `input type="date"`: browsers draw that
+one their own way, and it never matches the house look. Its value is the
+date as `YYYY-MM-DD`, or empty, as a date input's is; anything else set as
+`value` makes it empty. The trigger shows the date in the page's language
+(`dateStyle: "medium"`), and opens a month's calendar.
+
+| Attribute | What it does |
+| --- | --- |
+| `name`, `disabled`, `required` | as on a date input |
+| `value` | the starting date, which a form reset returns to |
+| `min`, `max` | the first and last dates that can be picked (`YYYY-MM-DD`); the days outside show but can't be picked or reached with the keys |
+| `placeholder` | shown while there is no date |
+| `first-day` | the day weeks start on, `0` (Sunday) to `6` (Saturday); the language's own unless set |
+| `required-message` | the message for a required picker left empty; the browser's own unless set (or `labels.required`) |
+| `breakpoint` | below this width in pixels (768 unless set) the calendar opens as a sheet |
+
+The language is the closest `lang` around the picker, else the
+document's. Month and weekday names, the digits and the order of the
+words come from the browser's `Intl` in that language, and the week
+starts on that language's first day (Sunday in English, Hebrew, Japanese,
+Korean and Portuguese; Monday in German, Spanish, French, Italian, Polish,
+Russian and Chinese; a region in the tag, or `-u-fw-`, decides where it
+is given). When the document's `lang` changes, the date is shown again in
+the new language. The calendar is always Gregorian.
+
+The few words the browser can't supply come from the host, in the page's
+language, through the `labels` property (English for anything not
+given):
+
+```js
+picker.labels = {
+  choose: "Datum auswählen",       // the calendar's name when the picker has none
+  previous: "Vorheriger Monat",
+  next: "Nächster Monat",
+  today: "Heute",
+  clear: "Leeren",
+  close: "Schließen",               // the sheet's close button
+  required: "Bitte ein Datum wählen.",
+  tooEarly: "Frühestens {date}.",   // {date} is min, in the page's language
+  tooLate: "Spätestens {date}.",
+};
+```
+
+`required`, `tooEarly` and `tooLate` left empty use the browser's own
+message. `datePickerLabels` holds the English defaults.
+
+The properties `value`, `valueAsDate` (midnight UTC, as on a date input),
+`min`, `max`, `open` and `labels` work as their names say;
+`showPicker()` and `close()` open and close the calendar. It takes part
+in its form under `name`: the form sends its value, `required`, `min`,
+`max` and `setCustomValidity()` hold the form back (`valueMissing`,
+`rangeUnderflow`, `rangeOverflow`, `customError`), a reset returns it to
+its `value` attribute, and a disabled `fieldset` disables it. When the
+reader picks or clears a date it sends `input` and then `change`. It is
+named as a select is: a `label`, `aria-label`, `aria-labelledby` or a
+`piperun-field` around it, which also gives it its hint, its error and
+`aria-invalid`.
+
+It is the WAI-ARIA date picker dialog. The trigger is a combobox that
+opens a dialog; its days are a grid, and the focus moves onto the picked
+day, or today (kept within `min` and `max`) when there is none. Today is
+outlined and the picked day filled.
+
+| Key | Where | What it does |
+| --- | --- | --- |
+| Enter, Space, Down, Up | trigger | opens the calendar |
+| Left, Right | days | a day back or on (mirrored right to left) |
+| Up, Down | days | a week back or on |
+| Home, End | days | the first or last day of the week |
+| PageUp, PageDown | days | a month back or on |
+| Shift+PageUp, Shift+PageDown | days | a year back or on |
+| Enter, Space | days | picks the day and closes |
+| Escape | calendar | closes without a change, the focus back on the trigger |
+| Tab | calendar | goes round the month buttons, the day, Today and Clear (and the close button in a sheet) |
+
+Today picks today; Clear empties the value and is there only when the
+picker has a value and isn't `required`. On a fine pointer the calendar
+opens under the trigger in the top layer (above where there is more room
+there), its start edge on the trigger's, and keeps inside the viewport.
+On a touch screen, or a screen narrower than `breakpoint`, it is a sheet
+from the bottom, as the select's is: a handle and the picker's name at
+the top, a close button, days 44px high with the digits at least 16px.
+A tap on the shade, the close button, a drag down from the handle or
+Escape closes it. In forced colours the picked day takes the system's
+highlight, and the days outside the range are `GrayText`.
+
+The parts `trigger`, `value`, `popup`, `panel`, `head`, `close`, `handle`,
+`body`, `nav`, `previous`, `next`, `month`, `grid`, `day`, `foot`, `today`
+and `clear` style its pieces.
+
 ### Tooltips
 
 ```html
@@ -438,7 +536,7 @@ parts `summary` and `body` style the row and the content.
 
 ```html
 <piperun-app-shell label="Main" menu-label="Menu" more-label="More" close-label="Close"
-    new-label="New" new-menu-label="Create new" breakpoint="900">
+    new-label="New" new-menu-label="Create new" account-label="Account menu" breakpoint="900">
   <a slot="brand" href="/" aria-label="piperun, home">…logo and wordmark…</a>
   <button slot="switcher">mara-k/platform</button>
 
@@ -455,7 +553,8 @@ parts `summary` and `body` style the row and the content.
   <a slot="menu" href="/" aria-current="page"><piperun-icon name="pipeline" size="20"></piperun-icon>Pipelines</a>
   <a slot="menu" href="/queue"><piperun-icon name="clock" size="20"></piperun-icon>Queue <span>3 waiting</span></a>
   <a slot="menu-new" href="/new" aria-label="New repository"><piperun-icon name="repo" size="20"></piperun-icon>Repository</a>
-  <div slot="menu-account">…who is signed in, the theme, the language, Sign out…</div>
+  <div slot="menu-profile"><img src="/avatar/mara" alt=""><b>mara</b> Mara K</div>
+  <div slot="menu-account">…the account's links, the theme, the language, Sign out…</div>
 </piperun-app-shell>
 <main id="main">…</main>
 ```
@@ -477,9 +576,10 @@ the page, before the main content.
 | `new` | New's links (optional; without them there is no New) | New's menu in the bar |
 | `account` | the account's menu, or Sign in | the bar's end, from the breakpoint up |
 | `menu` | the phone menu's rows: links or buttons, and `data-heading` elements over a group | the phone menu |
-| `menu-new` | New's links as the phone menu shows them, an icon and a short word, `aria-label` the full name | under the New row |
+| `menu-new` | New's links as the phone menu shows them, an icon and a short word, `aria-label` the full name (optional; without them there is no New row) | under the New row |
 | `menu-primary` | one primary action, such as Sign in | below the rows |
-| `menu-account` | who is signed in, the tenant and its switch, the theme and the language | the bottom of the phone menu |
+| `menu-profile` | who is signed in: avatar, name, handle, with nothing to press in it (optional; leave it out signed out) | the phone menu's account button |
+| `menu-account` | the account's links, the tenant and its switch, the theme and the language, Sign out | the bottom of the phone menu, under `menu-profile` when there is one |
 
 A light-DOM element sits in one slot only, so what shows both in the bar
 and in the phone menu (the entries, New, the account) is given twice, once
@@ -507,8 +607,13 @@ rows, 48px high with their icons at 20px and the current one marked by a
 bar in the gutter before it, so nothing in its row moves; then New as a
 quiet row that opens its choices under it, as one row of buttons when
 every word fits its button and as a list when one doesn't; then
-`menu-primary`; then `menu-account` at the bottom. Following a link in
-it closes it.
+`menu-primary`; then `menu-account`. With the
+`account-first` attribute `menu-account` opens the menu instead, above the
+rows, and takes the first focus. Following a link in it closes it. With
+a `menu-profile` the account is a disclosure: the profile is a button
+with a chevron, named by `account-label` and the profile's words
+("Account menu, mara Mara K"), and `menu-account` opens in place under
+it. See `piperun-menu-sheet` below.
 
 More and New in the bar are menus under their buttons, headed by their
 name and an X. They open with a click, or ArrowDown and ArrowUp on the
@@ -531,6 +636,8 @@ under More and in the phone menu, so the same badge reads on both.
 | `menu-label` | names the burger and the phone menu |
 | `more-label`, `close-label` | More's word, and the X's name |
 | `new-label`, `new-menu-label` | New's word, and its menu's name ("Create new"), which follows the word for a screen reader |
+| `account-first` | the phone menu opens on the account, above the places |
+| `account-label` | names the phone menu's profile button ("Account menu"), before the profile's words |
 | `breakpoint` | the width in pixels from which the bar shows its entries; 900 unless set |
 | `sticky` | `always` (the default), `wide` (only while the bar is unfolded) or `none` |
 | `open` | the phone menu is open; `show()` and `close()` too, and `close()` closes More and New as well |
@@ -587,8 +694,27 @@ bar, a cross while its sheet is open. It is the button itself, with
 attribute names, and `label` gives its accessible name. The sheet covers
 the viewport below the toggle's `header` (or from `top`, in pixels). It
 holds the `places` slot, rows 56px high, then the `primary` action, then
-`account` at the bottom. It keeps clear of the safe-area insets and mirrors
+`account`: right under the last row's rule, with no rule of its own,
+or under a rule after the primary action; any room left is below it. `account-first` puts `account` above the places, closed
+by a rule, and first in the focus order. It keeps clear of the safe-area insets and mirrors
 right to left.
+
+With something in its `profile` slot (who is signed in: an avatar, the
+name and the handle, with nothing in it to press, since it renders inside
+a button), the account is a disclosure. The profile is a button in the
+sheet (part `account-toggle`) with a chevron at its end and
+`aria-expanded`; its accessible name is `account-label`, a comma, then the
+profile's words, so mark an avatar's initials `aria-hidden`. Shut, the
+`account` slot is hidden and inert, and with `account-first` the places
+follow straight after the profile's rule. A press opens the account's
+entries in place under it (part `account-items`), pushing what follows
+down, in 180 ms (at once under reduced motion); where the account ends
+the menu, the menu scrolls to show it. A second press closes it; so does
+Escape while the focus is on the profile or in its entries (the focus goes
+back to the profile; Escape again closes the menu), and closing the menu,
+which opens again with the account shut. `accountOpen` says whether it is
+open. Without a profile (signed out) the account shows as it is, with no
+button.
 
 When the sheet opens, the focus goes to the first thing in it, in the
 order of the slots. The sheet waits for content the app renders as it
@@ -766,7 +892,11 @@ Beyond GitHub's syntax:
 
 The words the renderer writes (`Source`, the drawing names, footnotes,
 table of contents, snippet headings) are in `labels`, with English
-defaults. A page's CSP needs `worker-src 'self'`, and `'wasm-unsafe-eval'`
+defaults. A code block's Copy button copies through the clipboard API,
+else (over plain http, where an iPhone has no clipboard API) from a
+hidden text area; when the browser refuses both, a sheet shows the code
+selected for the reader to copy, headed by `labels.copyTitle` and
+`labels.copyHint`, closed by `labels.close`. A page's CSP needs `worker-src 'self'`, and `'wasm-unsafe-eval'`
 in `script-src` for highlighting (as before).
 
 An app that builds the package from its sources, through the `source`
@@ -815,7 +945,7 @@ differs, so the cursor and the undo history stay.
 | --- | --- |
 | `value`, `defaultValue`, `mode` | as the attributes |
 | `labels` | the words it shows and says, in the reader's language (`editorLabels` has the English ones and every key) |
-| `providers` | `{ mentions, references, keys, repositoryReferences }`: async lookups for `@`, `#` and `KEY-12` completion, each `(query, signal) => Promise<{ value, label?, detail? }[]>`; `repositoryReferences(repository, query, signal)` answers `owner/name#` (nested names too) |
+| `providers` | `{ mentions, references, keys, repositoryReferences }`: async lookups for `@`, `#` and `KEY-12` completion, each `(query, signal) => Promise<{ value, label?, detail? }[]>`: the list shows `value`, then `label` (a name, a title), then `detail` muted after it (a role, a state); `repositoryReferences(repository, query, signal)` answers `owner/name#` (nested names too) |
 | `upload` | `(file) => Promise<{ url, name? }>`: takes a pasted, dropped or picked file; without it, files aren't taken and the image button is hidden |
 | `context`, `signer`, `markdownLabels` | passed to the `piperun-markdown` that draws math, diagrams and images |
 | `run(command)`, `toggleMode()` | carry out a toolbar command (`"bold"`, `"table"`, …) or switch modes |
@@ -1038,6 +1168,18 @@ import { Select } from "@sideways-works/sideways-ui/react";
 </Select>;
 ```
 
+`DatePicker` is `piperun-date-picker` as a React form control, in place
+of `input type="date"`. It takes `value` (`YYYY-MM-DD` or `""`;
+controlled, as `Select`'s) or `defaultValue`, `min`, `max`, `labels`, and
+`onChange` and `onInput` with the picker as the event's `target`:
+
+```tsx
+import { DatePicker } from "@sideways-works/sideways-ui/react";
+
+<DatePicker aria-label={t("Due date")} value={due} min={today}
+  labels={dateWords} onChange={(e) => setDue(e.target.value)} />;
+```
+
 `MarkdownEditor` is `piperun-editor` as a React form control, in place of
 a textarea for markdown. It takes `value` (controlled: an app value that
 differs changes only what differs) or `defaultValue`, `onChange` with the
@@ -1079,21 +1221,30 @@ const Link: ShellLink = ({ href, ...rest }) => <RouterLink to={href} {...rest} /
   ]}
   status={<CrewPill />}
   account={<Account />}
-  menuAccount={<Account accordion />}
+  menuProfile={<><Avatar who={me} aria-hidden="true" /><b>{me.name}</b> {me.handle}</>}
+  menuAccount={<AccountItems />}
   onCollapse={setFolded}
 />;
 ```
 
 An entry's `icon` (or its `mark`, such as a page's logo) marks it in the
-phone menu; `badge` follows its label in the bar, and `note`, the badge in
+phone menu, at 20 pixels. The bar shows the entries' words alone unless
+`barIcons` is set: then it draws each entry's icon (or mark) before its
+label, at 16 pixels, and an entry with neither keeps no room for one.
+Rows under More for entries that didn't fit stay words alone. `badge`
+follows its label in the bar, and `note`, the badge in
 words, stands in for it under More and in the phone menu. `more: true`
 keeps an entry under More, and in a group of its own under the More
 heading in the phone menu; `where: "menu"` shows an entry only in the
 phone menu (Home, Search) and `where: "bar"` only in the bar. `create`
 (`{ label, menuLabel, links }`, each link with its `short` word and
 `icon` for the phone menu) adds New. `switcher`, `status`, `actions`,
-`account`, `menuPrimary` and `menuAccount` are rendered into their slots
-as they are. A change of `here` closes the menus, as on the browser's
+`account`, `menuPrimary`, `menuProfile` and `menuAccount` are rendered
+into their slots as they are; `accountFirst` puts the account at the top
+of the phone menu. Given `menuProfile`, the profile is the button that
+opens `menuAccount` in place under it, named by `labels.account` and the
+profile's words; leave it out signed out, and `menuAccount` shows as it
+is. A change of `here` closes the menus, as on the browser's
 Back; `onCollapse` and `onToggle` hear the bar fold and the menu open.
 
 It also has what a plugin needs to write its own elements in React:

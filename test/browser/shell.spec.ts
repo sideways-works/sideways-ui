@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
 // The app shell in its showcase page, driven through the React wrapper as an
@@ -22,6 +23,18 @@ const barEntry = (page: Page, name: string) =>
   page.locator('piperun-app-shell > [slot="nav"]', { hasText: name });
 const menuRow = (page: Page, name: string) =>
   page.locator('piperun-app-shell > [slot="menu"]', { hasText: name });
+// who is the phone menu's profile, the button that opens the account.
+const who = (page: Page) => shell(page).locator("piperun-menu-sheet .who");
+const signOut = (page: Page) => page.locator('[slot="menu-account"] button');
+// settled waits out the menu's slide in and the account's opening.
+const settled = (page: Page) =>
+  shell(page)
+    .locator("piperun-menu-sheet")
+    .evaluate((el) =>
+      Promise.all(
+        (el.shadowRoot as ShadowRoot).getAnimations().map((a) => a.finished.catch(() => null)),
+      ),
+    );
 
 // shown says whether an element takes room on the screen and is seen.
 const shown = (page: Page, selector: string) =>
@@ -34,6 +47,18 @@ const shown = (page: Page, selector: string) =>
       }),
     selector,
   );
+
+// axe checks the shell alone, the bar and an open menu with it: the page
+// around it is the showcase's.
+async function accessible(page: Page) {
+  // past the menu's slide in, which fades its words in from nothing
+  const sheet = shell(page).locator("piperun-menu-sheet .sheet");
+  if (await sheet.isVisible()) {
+    await sheet.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+  }
+  const { violations } = await new AxeBuilder({ page }).include("piperun-app-shell").analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
+}
 
 const reloaded = (page: Page) =>
   page.evaluate(() => (window as unknown as { shellPage?: string }).shellPage !== "loaded");
@@ -194,6 +219,52 @@ test.describe("on a wide screen", () => {
     expect(Math.abs(panel.x + panel.width - (button.x + button.width))).toBeLessThan(2);
   });
 
+  test("shows no New with nothing to offer", async ({ page }) => {
+    await open(page, "nonew");
+    await expect(shell(page).locator(".new")).toBeHidden();
+    await expect(page.locator("#account")).toBeVisible();
+    await accessible(page);
+  });
+
+  test("draws no icons in the bar unless asked", async ({ page }) => {
+    await open(page);
+    await expect(page.locator('piperun-app-shell > [slot="nav"] piperun-icon')).toHaveCount(0);
+    await accessible(page);
+  });
+
+  for (const dir of ["ltr", "rtl"]) {
+    test(`draws the entries' icons before their words when asked, ${dir}`, async ({ page }) => {
+      await open(page, `baricons&many&dir=${dir}`);
+      const entry = page.locator('piperun-app-shell > [slot="nav"]').nth(1);
+      await expect(entry.locator("piperun-icon")).toHaveAttribute("name", "clock");
+      const [icon, words, line] = await entry.evaluate((el) => {
+        const r = (el.querySelector("piperun-icon") as Element).getBoundingClientRect();
+        const text = document.createRange();
+        const node = [...el.childNodes].find((n) => n.nodeType === Node.TEXT_NODE);
+        if (node) text.selectNode(node);
+        const w = text.getBoundingClientRect();
+        return [r, w, el.getBoundingClientRect()].map((b) => ({
+          left: b.left,
+          right: b.right,
+          mid: b.top + b.height / 2,
+        }));
+      });
+      if (!icon || !words || !line) throw new Error("no entry");
+      if (dir === "rtl") expect(icon.left).toBeGreaterThanOrEqual(words.right - 0.5);
+      else expect(icon.right).toBeLessThanOrEqual(words.left + 0.5);
+      // on the words' line, in the middle of the entry
+      expect(Math.abs(icon.mid - line.mid)).toBeLessThan(2);
+      // what doesn't fit still goes under More, by its words
+      await expect(moreButton(page)).toBeVisible();
+      await moreButton(page).click();
+      await expect(morePanel(page).locator(".item").first()).toHaveText(/\S/);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+        page.viewportSize()?.width,
+      );
+      await accessible(page);
+    });
+  }
+
   test("shows no nav and no More with no entries", async ({ page }) => {
     await open(page, "empty");
     await expect(shell(page).locator(".nav")).toBeHidden();
@@ -223,7 +294,8 @@ test.describe("on a phone", () => {
     for (let i = 0; i < rows; i++) await page.keyboard.press("Tab");
     await expect(shell(page).locator(".new-toggle")).toBeFocused();
     await page.keyboard.press("Tab");
-    await expect(page.locator('[slot="menu-account"] button')).toBeFocused();
+    // shut, the account is its profile alone
+    await expect(who(page)).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(burger(page)).toBeFocused();
     await page.keyboard.press("Tab");
@@ -287,11 +359,197 @@ test.describe("on a phone", () => {
     expect(shadow).toMatch(/\b20px 0px 0px -8px/);
   });
 
+  test("with nothing to offer, the menu has no New row", async ({ page }) => {
+    await open(page, "nonew");
+    await burger(page).click();
+    await expect(menuRow(page, "Home")).toBeFocused();
+    const row = shell(page).locator("[part=new-row]");
+    await expect(row).toBeHidden();
+    expect(await row.evaluate((el) => el.getClientRects().length)).toBe(0);
+    // Tab goes from the last row to the account, past no New
+    const rows = await page.locator('piperun-app-shell > [slot="menu"]').count();
+    for (let i = 1; i < rows; i++) await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await expect(who(page)).toBeFocused();
+    await accessible(page);
+  });
+
+  test("the menu with New passes axe", async ({ page }) => {
+    await open(page);
+    await burger(page).click();
+    await shell(page).locator(".new-toggle").click();
+    await expect(shell(page).locator(".choices")).toBeVisible();
+    await accessible(page);
+  });
+
+  for (const rows of ["few", "many"]) {
+    test(`the account follows the last row with no band, ${rows} rows`, async ({ page }) => {
+      await open(page, rows === "many" ? "many" : "");
+      await burger(page).click();
+      const sheet = shell(page).locator("piperun-menu-sheet .sheet");
+      await sheet.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+      const [row, account] = await shell(page).evaluate((el) => {
+        const root = el.shadowRoot as ShadowRoot;
+        const menu = root.querySelector("piperun-menu-sheet")?.shadowRoot;
+        const row = root.querySelector("[part=new-row]")?.getBoundingClientRect();
+        return [
+          row?.bottom ?? 0,
+          menu?.querySelector(".account")?.getBoundingClientRect().top ?? -1,
+        ];
+      });
+      // the account starts under New's rule, whether the menu fills the screen or not
+      expect(Math.abs((account ?? 0) - (row ?? 0))).toBeLessThan(1);
+      expect(
+        await shell(page)
+          .locator("piperun-menu-sheet .account")
+          .evaluate((el) => getComputedStyle(el).borderTopWidth),
+      ).toBe("0px");
+    });
+  }
+
+  test("puts the account first when asked", async ({ page }) => {
+    await open(page, "accountfirst");
+    await burger(page).click();
+    await shell(page)
+      .locator("piperun-menu-sheet .sheet")
+      .evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+    await expect(who(page)).toBeFocused();
+    const [account, home] = await Promise.all([
+      shell(page).locator("piperun-menu-sheet .account").boundingBox(),
+      menuRow(page, "Home").boundingBox(),
+    ]);
+    if (!account || !home) throw new Error("no menu");
+    expect(account.y + account.height).toBeLessThanOrEqual(home.y + 0.5);
+    await page.keyboard.press("Tab");
+    await expect(menuRow(page, "Home")).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+      page.viewportSize()?.width,
+    );
+    await accessible(page);
+  });
+
   test("the menu holds the account with no entries", async ({ page }) => {
     await open(page, "empty&nonew");
     await burger(page).click();
-    await expect(page.locator('piperun-app-shell > [slot="menu-account"]')).toBeVisible();
-    await expect(page.locator('piperun-app-shell > [slot="menu-account"] button')).toBeFocused();
+    await expect(who(page)).toBeVisible();
+    await expect(who(page)).toBeFocused();
+  });
+
+  for (const dir of ["ltr", "rtl"]) {
+    test(`the profile opens the account in place and closes it again, ${dir}`, async ({ page }) => {
+      await open(page, `accountfirst${dir === "rtl" ? "&dir=rtl" : ""}`);
+      await burger(page).click();
+      await settled(page);
+      const home = menuRow(page, dir === "rtl" ? "בית" : "Home");
+      await expect(who(page)).toBeFocused();
+      await expect(who(page)).toHaveAttribute("aria-expanded", "false");
+      await expect(who(page)).toHaveAccessibleName(
+        dir === "rtl"
+          ? "תפריט החשבון, mara mara · admin · Acme"
+          : "Account menu, mara mara · admin · Acme",
+      );
+      await expect(signOut(page)).toBeHidden();
+      // shut, the places follow straight after the profile and its rule
+      const [row, first] = await Promise.all([who(page).boundingBox(), home.boundingBox()]);
+      if (!row || !first) throw new Error("no menu");
+      expect(first.y - (row.y + row.height)).toBeGreaterThanOrEqual(0);
+      expect(first.y - (row.y + row.height)).toBeLessThan(3);
+      // the chevron ends the row, at its end edge
+      const [chevron, avatar] = await Promise.all([
+        who(page).locator(".chevron").boundingBox(),
+        page.locator('piperun-app-shell > [slot="menu-profile"] .avatar').boundingBox(),
+      ]);
+      if (!chevron || !avatar) throw new Error("no profile");
+      if (dir === "rtl") expect(chevron.x).toBeLessThan(avatar.x);
+      else expect(chevron.x).toBeGreaterThan(avatar.x);
+      await accessible(page);
+
+      await who(page).click();
+      await expect(who(page)).toHaveAttribute("aria-expanded", "true");
+      await settled(page);
+      await expect(signOut(page)).toBeVisible();
+      const [out, below] = await Promise.all([signOut(page).boundingBox(), home.boundingBox()]);
+      if (!out || !below) throw new Error("no account");
+      // the entries open under the profile, pushing the places down
+      expect(out.y).toBeGreaterThan(row.y + row.height);
+      expect(out.y + out.height).toBeLessThanOrEqual(below.y);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+        page.viewportSize()?.width,
+      );
+      await accessible(page);
+
+      // a second tap closes it
+      await who(page).click();
+      await expect(who(page)).toHaveAttribute("aria-expanded", "false");
+      await expect(signOut(page)).toBeHidden();
+    });
+  }
+
+  test("Escape closes the account, then the menu, which opens again shut", async ({ page }) => {
+    await open(page, "accountfirst");
+    await burger(page).click();
+    await expect(who(page)).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(who(page)).toHaveAttribute("aria-expanded", "true");
+    // open, Tab goes through the account's entries before the places
+    await page.keyboard.press("Tab");
+    await expect(page.locator('[slot="menu-account"] a')).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.locator('[slot="menu-account"] select')).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(signOut(page)).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(menuRow(page, "Home")).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(signOut(page)).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(who(page)).toHaveAttribute("aria-expanded", "false");
+    await expect(who(page)).toBeFocused();
+    await expect(shell(page).locator("piperun-menu-sheet .sheet")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(shell(page).locator("piperun-menu-sheet .sheet")).toBeHidden();
+
+    // closing the menu with the account open shuts it too
+    await burger(page).click();
+    await expect(who(page)).toHaveAttribute("aria-expanded", "false");
+    await who(page).click();
+    await burger(page).click();
+    await burger(page).click();
+    await expect(who(page)).toHaveAttribute("aria-expanded", "false");
+    await expect(signOut(page)).toBeHidden();
+  });
+
+  test("the account opens at once under reduced motion", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await open(page, "accountfirst");
+    await burger(page).click();
+    await who(page).click();
+    const running = await shell(page)
+      .locator("piperun-menu-sheet .items")
+      .evaluate((el) => el.getAnimations().length);
+    expect(running).toBe(0);
+    await expect(signOut(page)).toBeVisible();
+  });
+
+  test("an account that ends a long menu comes into view as it opens", async ({ page }) => {
+    await open(page, "many&long");
+    await burger(page).click();
+    await settled(page);
+    await who(page).click();
+    await settled(page);
+    await expect(signOut(page)).toBeInViewport();
+    await expect(who(page)).toBeInViewport();
+  });
+
+  test("signed out, Sign in shows with no profile to open", async ({ page }) => {
+    await open(page, "accountfirst&signedout");
+    await burger(page).click();
+    await settled(page);
+    await expect(who(page)).toBeHidden();
+    await expect(page.locator('[slot="menu-primary"] .sign-in')).toBeVisible();
+    await expect(page.locator('[slot="menu-account"] select')).toBeVisible();
+    await expect(page.locator('[slot="menu-account"] select')).toBeFocused();
+    await accessible(page);
   });
 });
 
