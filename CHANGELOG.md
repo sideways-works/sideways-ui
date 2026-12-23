@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- `piperun-nav-tabs` keeps the current tab in view after the first look:
+  it watches each tab's size and the page's fonts, so tabs that take their
+  final width late (a web font, an icon, a count) or a row that resizes
+  bring the current tab back clear of the fades. Once the reader scrolls
+  the row themselves it stays where they put it, until another tab
+  becomes current. Its row already scrolled sideways only (overflow-y
+  hidden, overscroll-behavior-x contain, since 0.15.0); a browser test now
+  holds it to that. Apps that kept the current tab in view themselves (a
+  hook on the row's shadow `nav`) can drop that.
+
 - `piperun-select` sets each option's description (`data-description`)
   in the direction of its own words (`dir="auto"`), so a Hebrew
   description in an English list, or an English one in a Hebrew list,
