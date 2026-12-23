@@ -681,7 +681,8 @@ export class PiperunAppShell extends Base {
       row.entry = el;
       row.append(h("span", {}, label(el)));
       const note = el.getAttribute("data-note");
-      if (note) row.append(h("span", { class: "note" }, note));
+      // bdi: the note's words in their own direction, its place the row's.
+      if (note) row.append(h("span", { class: "note" }, h("bdi", {}, note)));
       row.addEventListener("click", (e) => {
         if (href !== null && !plainClick(e)) return;
         e.preventDefault();

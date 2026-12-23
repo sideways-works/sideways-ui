@@ -86,8 +86,8 @@ const css = `
    they line up where the select starts, as everything around them does,
    not where their own direction starts. (match-parent would say it, but
    Chromium reads it as start.) */
-:host(:dir(rtl)) .text > bdi { text-align: right; }
-:host(:dir(ltr)) .text > bdi { text-align: left; }
+:host(:dir(rtl)) .text > bdi, :host(:dir(rtl)) .desc { text-align: right; }
+:host(:dir(ltr)) .text > bdi, :host(:dir(ltr)) .desc { text-align: left; }
 .desc { font-size: 0.8125rem; line-height: 1.35; font-weight: 400; color: var(--muted); }
 .tick { flex-shrink: 0; visibility: hidden; }
 .row[aria-selected="true"] .tick { visibility: visible; }
@@ -630,7 +630,9 @@ export class PiperunSelect extends Base {
     const el = h("div", { class: "row", part: "option", role: "option", id }, text);
     if (this.hasAttribute("mono")) text.firstElementChild?.classList.add("mono");
     if (description) {
-      text.append(h("span", { class: "desc", id: `${id}-d` }, description));
+      // A description is often in words of its own (a branch's last commit,
+      // a person's name), so its direction is its own too.
+      text.append(h("span", { class: "desc", id: `${id}-d`, dir: "auto" }, description));
       el.setAttribute("aria-describedby", `${id}-d`);
     }
     const icon = o.dataset.icon ?? null;

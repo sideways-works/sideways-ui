@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `piperun-select` sets each option's description (`data-description`)
+  in the direction of its own words (`dir="auto"`), so a Hebrew
+  description in an English list, or an English one in a Hebrew list,
+  reads in order; it still lines up where the list starts. The notes on
+  `piperun-app-shell`'s More rows (`data-note`) keep their words'
+  direction the same way. The editor's suggestions already did.
 - The optional peer dependency on `@sideways-works/prx` is
   `^0.3.0 || ^0.4.0 || ^0.5.0`, so an app on prx 0.5 installs without npm
   stopping on ERESOLVE. The adapter (`initPrx`, `initPrxFrame`,

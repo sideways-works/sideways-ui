@@ -172,7 +172,10 @@ test.describe("on a wide screen", () => {
     );
     await page.locator("#badge").click();
     await moreButton(page).click();
-    await expect(morePanel(page).locator(".item", { hasText: "Nodes" })).toContainText("2 offline");
+    const nodes = morePanel(page).locator(".item", { hasText: "Nodes" });
+    await expect(nodes).toContainText("2 offline");
+    // the note keeps its words' own direction, apart from the row's
+    await expect(nodes.locator(".note > bdi")).toHaveText("2 offline");
   });
 
   test("New lists its links in a menu of its own", async ({ page }) => {
