@@ -105,6 +105,26 @@ jobs:
         args:
         - -euc
         - |
+          # The cloud workers' broker (pipelinegen memory serve, on the
+          # worker's gateway at 7480) hands out their memory and cores to
+          # every pipeline's tasks: the browsers ask it for what they use
+          # (about 2 cores, at most 3 GB), so other pipelines' tasks don't
+          # start into them. One line of JSON each way; a broker that can't
+          # be reached lets the task start. The grant outlasts the
+          # connection: it holds until its lease ends or the trap releases
+          # it. The broker releases only the grants asked from this task's
+          # own address, and "who" names the task's container for the log.
+          broker() {
+            # the default route's gateway, little-endian hex in /proc/net/route
+            local h gw
+            h=$(awk '$2 == "00000000" { print $3; exit }' /proc/net/route)
+            [ -n "$h" ] || return 0
+            gw=$(printf '%d.%d.%d.%d' "0x${h:6:2}" "0x${h:4:2}" "0x${h:2:2}" "0x${h:0:2}")
+            (exec 3<>"/dev/tcp/$gw/7480" && printf '%s\n' "$1" >&3 && timeout 3600 head -n 1 <&3) 2>/dev/null || echo "the worker's broker could not be reached: starting without it"
+          }
+          who="sideways-ui browsers ${HOSTNAME:-task}"
+          trap 'broker "{\"release\": true, \"who\": \"$who\"}" >/dev/null' EXIT
+          broker "{\"mb\": 3072, \"wait_seconds\": 1800, \"who\": \"$who\", \"cpu\": true, \"cores\": 2, \"lease_seconds\": 2700, \"anyway\": true}"
           export npm_config_cache=$PWD/../cache/npm
           npm ci --no-audit --no-fund
           npm run -s test:browser
