@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- The optional peer dependency on `@sideways-works/prx` is
+  `^0.3.0 || ^0.4.0 || ^0.5.0`, so an app on prx 0.5 installs without npm
+  stopping on ERESOLVE. The adapter (`initPrx`, `initPrxFrame`,
+  `piperun-plugin-frame`) is built and tested against prx's v0.5.1
+  release. Nothing to change in apps.
+
 ## 0.27.0
 
 - The phone menu's account is a disclosure when the app gives a profile:
