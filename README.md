@@ -93,6 +93,7 @@ load it don't collide: an element already defined is kept.
 | `piperun-menu-sheet`, `piperun-menu-toggle` | the phone menu over the page, and the top bar's button that opens it |
 | `piperun-chart`, `piperun-spark` | uPlot charts that read at a glance, and sparklines |
 | `piperun-markdown` | markdown as GitHub renders it |
+| `piperun-terminal` | a terminal screen: a program's log, or a live console with the keys a phone lacks |
 
 Every word an element shows comes from the caller, as attributes or
 content. The elements keep their `piperun-` names, their `Piperun*`
@@ -1052,6 +1053,50 @@ edge. The completion lists stay inside the editor's card.
 The editor itself (CodeMirror 6) is a chunk of its own that loads with
 the first editor on the page. Until it arrives, or if it can't load, the
 element is a plain textarea that keeps working.
+### Terminal
+
+```html
+<piperun-terminal id="log" label="Build log"></piperun-terminal>
+<piperun-terminal id="console" label="Console" live></piperun-terminal>
+```
+
+`piperun-terminal` is a terminal screen (xterm.js), dark in both themes,
+drawn in the `--term-*` tokens: the ground, the words, the cursor, the
+selection and the sixteen ANSI colours, each of them but black at least
+4.5:1 on the ground (and a colour a program picks is lifted to that
+contrast). `write(data)` and `writeln(text)` put a program's output on
+it, escape sequences included; `clear()` and `reset()` start it afresh.
+Text stays left to right in a right-to-left page. `--terminal-height`
+sets its box (`min(70vh, 30rem)`); its size in columns and rows goes out
+as `piperun-terminal-resize` (`{ cols, rows }`) as the box changes, and
+`cols` and `rows` read it. `scrollback` (5000 lines), `font-size` (13) and
+`screen-reader` (xterm.js's mode that reads the output out) are
+attributes. Links in the output open in a new tab, http and https only.
+
+By itself it is a log: it takes the focus, scrolls with the arrows, the
+page keys, Home and End, and Tab moves on. `live` makes it a console:
+what is typed goes out as `piperun-terminal-data` (`{ data }`), for the
+app to send to the other end, and Escape, then Tab, leaves it. On a touch
+screen a console has a row of the keys a phone's keyboard lacks: Esc,
+Tab, Ctrl (held for the next key typed) and the arrows, which keep the
+focus and the keyboard in the terminal. Their names come from `labels`
+(`keys`, `escape`, `tab`, `control`, `up`, `down`, `left`, `right`;
+English `terminalLabels` unless given). The page doesn't zoom in when a
+phone's keyboard opens, and the terminal comes back into view above it.
+
+xterm.js loads with the first terminal shown (a lazy chunk of about
+350 kB); what is written before then, or while the terminal is hidden,
+waits for it. In React, `Terminal` takes `onData(data)` and
+`onResize({ cols, rows })`, and its ref is the element:
+
+```tsx
+import { Terminal } from "@sideways-works/sideways-ui/react";
+
+const term = useRef<PiperunTerminal>(null);
+socket.onmessage = (m) => term.current?.write(new Uint8Array(m.data));
+<Terminal ref={term} label={t("console")} live labels={keyWords} onData={(d) => socket.send(d)} onResize={resize} />;
+```
+
 ### Source code editor
 
 `piperun-code-editor` edits a file's text: line numbers, the colours of

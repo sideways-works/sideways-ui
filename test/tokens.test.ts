@@ -167,3 +167,25 @@ describe("the state looks", () => {
     }
   });
 });
+
+describe("the terminal's colours", () => {
+  const ansi = ["red", "green", "yellow", "blue", "magenta", "cyan", "white"];
+  const names = [
+    ...ansi.map((n) => `--term-${n}`),
+    "--term-bright-black",
+    ...ansi.map((n) => `--term-bright-${n}`),
+    "--term-fg",
+    "--term-cursor",
+  ];
+
+  for (const dark of [false, true]) {
+    it(`read on the terminal's ground, ${dark ? "dark" : "light"}`, () => {
+      const t = theme(dark);
+      for (const name of names)
+        expect(contrast(t(name), t("--term")), name).toBeGreaterThanOrEqual(4.5);
+      // the selection stands apart from the ground, the words still read on it
+      expect(contrast(t("--term-selection"), t("--term"))).toBeGreaterThanOrEqual(1.5);
+      expect(contrast(t("--term-fg"), t("--term-selection"))).toBeGreaterThanOrEqual(7);
+    });
+  }
+});

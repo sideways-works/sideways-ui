@@ -53,6 +53,7 @@ import type {
   PiperunSwitch,
   PiperunTable,
   PiperunTabs,
+  PiperunTerminal,
   PiperunTooltip,
   SkeletonShape,
 } from "../index";
@@ -67,6 +68,8 @@ import type { PageEvent } from "../pager";
 import type { QrLevel } from "../qr";
 import type { SelectLook, SelectTone } from "../select";
 import type { SelectEvent } from "../tabs";
+import type { TerminalDataEvent, TerminalResizeEvent } from "../terminal";
+import type { TerminalLabels } from "../terminal/keys";
 
 // Props of a piperun-* element in JSX: the element's own attributes and
 // properties, React's usual ones, and its events as on<event-name>, which
@@ -318,6 +321,19 @@ export type PiperunElements = {
   "piperun-table": PiperunProps<
     PiperunTable,
     { keys?: string; more?: string; less?: string; "card-columns"?: number | string }
+  >;
+  "piperun-terminal": PiperunProps<
+    PiperunTerminal,
+    {
+      label?: string;
+      live?: boolean;
+      scrollback?: number;
+      "font-size"?: number;
+      "screen-reader"?: boolean;
+      labels?: Partial<TerminalLabels>;
+      "onpiperun-terminal-data"?: (e: TerminalDataEvent) => void;
+      "onpiperun-terminal-resize"?: (e: TerminalResizeEvent) => void;
+    }
   >;
   "piperun-switch": PiperunProps<
     PiperunSwitch,

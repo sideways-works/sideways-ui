@@ -26,6 +26,7 @@ import { PiperunStatus } from "./status";
 import { PiperunSwitch } from "./switch";
 import { PiperunTable } from "./table";
 import { PiperunTabs } from "./tabs";
+import { PiperunTerminal } from "./terminal";
 import { PiperunTooltip } from "./tooltip";
 
 export { adopt, define } from "./base";
@@ -82,6 +83,13 @@ export {
   stackCSS,
 } from "./table";
 export type { SelectEvent } from "./tabs";
+export type { TerminalDataEvent, TerminalResizeEvent } from "./terminal";
+export {
+  keyData as terminalKeyData,
+  type TerminalKey,
+  type TerminalLabels,
+  terminalLabels,
+} from "./terminal/keys";
 export {
   PiperunAppShell,
   PiperunButton,
@@ -110,6 +118,7 @@ export {
   PiperunSwitch,
   PiperunTable,
   PiperunTabs,
+  PiperunTerminal,
   PiperunTooltip,
 };
 
@@ -159,6 +168,7 @@ export const elements = {
   "piperun-switch": PiperunSwitch,
   "piperun-table": PiperunTable,
   "piperun-tabs": PiperunTabs,
+  "piperun-terminal": PiperunTerminal,
   "piperun-tooltip": PiperunTooltip,
 } as const;
 
@@ -191,6 +201,7 @@ declare global {
     "piperun-switch": PiperunSwitch;
     "piperun-table": PiperunTable;
     "piperun-tabs": PiperunTabs;
+    "piperun-terminal": PiperunTerminal;
     "piperun-tooltip": PiperunTooltip;
   }
 }

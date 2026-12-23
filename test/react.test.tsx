@@ -11,6 +11,7 @@ import {
   HostLink,
   Select,
   Switch,
+  Terminal,
   useLang,
   usePiperun,
 } from "../src/react";
@@ -418,6 +419,20 @@ function Live({ seen }: { seen: boolean[] }) {
     </Switch>
   );
 }
+
+describe("Terminal", () => {
+  it("gives what is typed to onData", async () => {
+    const into = document.createElement("div");
+    document.body.append(into);
+    const root = createRoot(into);
+    const onData = vi.fn();
+    await act(async () => root.render(<Terminal label="Console" live onData={onData} />));
+    const el = into.querySelector("piperun-terminal");
+    (el?.shadowRoot?.querySelector('[data-key="tab"]') as HTMLButtonElement | null)?.click();
+    expect(onData).toHaveBeenCalledWith("\t");
+    await act(async () => root.unmount());
+  });
+});
 
 describe("Switch", () => {
   const press = (el: Element) => el.shadowRoot?.querySelector("button")?.click();

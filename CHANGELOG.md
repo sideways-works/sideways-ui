@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+- New `piperun-terminal` (and `Terminal` in `./react`): a terminal
+  screen on xterm.js 6 (with its fit and web-links addons), loaded with
+  the first one shown. A log by itself (focus, keyboard scrolling, Tab
+  moves on); with `live`, a console that sends what is typed as
+  `piperun-terminal-data`, left with Escape then Tab, and on a touch
+  screen a row of Esc, Tab, Ctrl and the arrows named by `labels`. Sends
+  its size as `piperun-terminal-resize`. Left to right in any page;
+  links open in a new tab (http and https only).
+- New tokens for it: `--term-cursor`, `--term-selection` and the sixteen
+  ANSI colours `--term-black` to `--term-bright-white`, on `--term`.
+- An app with its own xterm.js terminal can use `Terminal` instead: its
+  ref is the element (`write`), `onData` gets what is typed, `onResize`
+  gets `{ cols, rows }`, and the app's own @xterm dependencies and
+  `xterm.css` import can go.
+
 ## 0.28.0
 
 - New `piperun-switch` (and `Switch` in `./react`): a switch for a
