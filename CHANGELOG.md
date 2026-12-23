@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- New `piperun-switch` (and `Switch` in `./react`): a switch for a
+  setting that takes effect at once, named by its words, with a `hint`
+  line, in its form as a checkbox (`name`, `value`, `checked`, `required`,
+  reset), turned by a press, Space or Enter, mirrored in right to left.
+- `piperun-field` takes `required` and `required-label`: the app's word
+  (else a star) after the label, and `aria-required` on the control.
+  `piperun-select` and `piperun-date-picker` pass an `aria-required` on
+  them to their trigger. The field counts `piperun-switch` as a control.
+- New `piperun-fieldset`: a group of fields in an ink rule with its
+  `legend` set in the rule and a `hint` under it, a group for readers;
+  `columns="2"` sets the fields two across where it is wide enough.
+- `piperun-table` shows more on a phone's cards: `keys="all"` keeps every
+  column on them (no More), header cells marked `key` name the keys when
+  the attribute doesn't, and `card-columns="2"` sets the cells two across
+  under their names (the first cell, `data-wide` cells, actions and More
+  across the card).
+
 - `piperun-nav-tabs` keeps the current tab in view after the first look:
   it watches each tab's size and the page's fonts, so tabs that take their
   final width late (a web font, an icon, a count) or a row that resizes

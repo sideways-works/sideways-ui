@@ -4,7 +4,7 @@
 
 // focusable finds what Tab reaches, the elements' own controls included.
 export const focusable =
-  'a[href], area[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), piperun-button:not([disabled]), piperun-search, piperun-select:not([disabled]), piperun-date-picker:not([disabled])';
+  'a[href], area[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), piperun-button:not([disabled]), piperun-search, piperun-select:not([disabled]), piperun-date-picker:not([disabled]), piperun-switch:not([disabled])';
 
 // deepActive is the focused element, looked for inside shadow roots too.
 export const deepActive = (): Element | null => {

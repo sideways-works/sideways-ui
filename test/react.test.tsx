@@ -10,6 +10,7 @@ import {
   type Host,
   HostLink,
   Select,
+  Switch,
   useLang,
   usePiperun,
 } from "../src/react";
@@ -401,6 +402,67 @@ function Listed() {
     </Select>
   );
 }
+
+// Live is a switch the app keeps in its state.
+function Live({ seen }: { seen: boolean[] }) {
+  const [on, setOn] = useState(false);
+  return (
+    <Switch
+      checked={on}
+      onChange={(e) => {
+        seen.push(e.target.checked);
+        setOn(e.target.checked);
+      }}
+    >
+      Live
+    </Switch>
+  );
+}
+
+describe("Switch", () => {
+  const press = (el: Element) => el.shadowRoot?.querySelector("button")?.click();
+  async function render(node: React.ReactNode) {
+    const into = document.createElement("div");
+    document.body.append(into);
+    const root = createRoot(into);
+    await act(async () => root.render(node));
+    const el = into.querySelector("piperun-switch");
+    if (!el) throw new Error("no piperun-switch");
+    return { el, root };
+  }
+
+  it("is a controlled switch: checked in, onChange out with the switch as target", async () => {
+    const seen: boolean[] = [];
+    const { el, root } = await render(<Live seen={seen} />);
+    expect(el.checked).toBe(false);
+    await act(async () => press(el));
+    expect(seen).toEqual([true]);
+    expect(el.checked).toBe(true);
+    await act(async () => root.unmount());
+  });
+
+  it("turns back when the change isn't taken", async () => {
+    const onChange = vi.fn();
+    const { el, root } = await render(
+      <Switch checked={false} onChange={onChange}>
+        Live
+      </Switch>,
+    );
+    await act(async () => press(el));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(el.checked).toBe(false);
+    await act(async () => root.unmount());
+  });
+
+  it("starts where defaultChecked says, and is the reader's after that", async () => {
+    const { el, root } = await render(<Switch defaultChecked>Live</Switch>);
+    expect(el.hasAttribute("checked")).toBe(true);
+    expect(el.checked).toBe(true);
+    await act(async () => press(el));
+    expect(el.checked).toBe(false);
+    await act(async () => root.unmount());
+  });
+});
 
 describe("Select", () => {
   const press = (el: Element, key: string) => {

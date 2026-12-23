@@ -36,6 +36,7 @@ import type {
   PiperunEditor,
   PiperunEmpty,
   PiperunField,
+  PiperunFieldset,
   PiperunFileIcon,
   PiperunIcon,
   PiperunMarkdown,
@@ -49,6 +50,7 @@ import type {
   PiperunSkeleton,
   PiperunSpark,
   PiperunStatus,
+  PiperunSwitch,
   PiperunTable,
   PiperunTabs,
   PiperunTooltip,
@@ -125,7 +127,20 @@ export type PiperunElements = {
     { open?: boolean; ontoggle?: (e: ToggleEvent) => void }
   >;
   "piperun-empty": PiperunProps<PiperunEmpty, { loading?: boolean; delay?: number }>;
-  "piperun-field": PiperunProps<PiperunField, { label?: string; hint?: string; error?: string }>;
+  "piperun-field": PiperunProps<
+    PiperunField,
+    {
+      label?: string;
+      hint?: string;
+      error?: string;
+      required?: boolean;
+      "required-label"?: string;
+    }
+  >;
+  "piperun-fieldset": PiperunProps<
+    PiperunFieldset,
+    { legend?: string; hint?: string; columns?: number | string }
+  >;
   "piperun-file-icon": PiperunProps<
     PiperunFileIcon,
     { name?: string; type?: FileKind; open?: boolean; size?: number }
@@ -300,7 +315,25 @@ export type PiperunElements = {
     PiperunStatus,
     { status?: string; shape?: "chip" | "box"; label?: string }
   >;
-  "piperun-table": PiperunProps<PiperunTable, { keys?: string; more?: string; less?: string }>;
+  "piperun-table": PiperunProps<
+    PiperunTable,
+    { keys?: string; more?: string; less?: string; "card-columns"?: number | string }
+  >;
+  "piperun-switch": PiperunProps<
+    PiperunSwitch,
+    {
+      checked?: boolean;
+      defaultChecked?: boolean;
+      disabled?: boolean;
+      required?: boolean;
+      name?: string;
+      value?: string;
+      hint?: string;
+      form?: string;
+      oninput?: (e: Event) => void;
+      onchange?: (e: Event) => void;
+    }
+  >;
   "piperun-flow": PiperunProps<
     PiperunFlow,
     {

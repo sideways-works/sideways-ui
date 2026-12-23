@@ -222,6 +222,7 @@ export class PiperunSelect extends Base {
     "aria-label",
     "aria-labelledby",
     "aria-description",
+    "aria-required",
     "aria-invalid",
     "filter-label",
     "filter-placeholder",
@@ -1081,7 +1082,8 @@ export class PiperunSelect extends Base {
       this.#trigger.removeAttribute("aria-disabled");
       this.#trigger.tabIndex = 0;
     }
-    if (this.required) this.#trigger.setAttribute("aria-required", "true");
+    if (this.required || this.getAttribute("aria-required") === "true")
+      this.#trigger.setAttribute("aria-required", "true");
     else this.#trigger.removeAttribute("aria-required");
     for (const a of ["aria-description", "aria-invalid"]) {
       const v = this.getAttribute(a);

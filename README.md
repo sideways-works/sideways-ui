@@ -73,12 +73,14 @@ load it don't collide: an element already defined is kept.
 | Element | What it is |
 | --- | --- |
 | `piperun-button` | a native button in the house look, with `variant`, `size="small"`, `pressed` and `busy` |
-| `piperun-field` | a label, a hint and an error around the caller's input |
+| `piperun-field` | a label, a hint, an error and a required mark around the caller's input |
+| `piperun-fieldset` | a group of fields under its name, in an ink rule with the name set in it |
+| `piperun-switch` | a switch for a setting that takes effect at once, in a form like a checkbox |
 | `piperun-search` | a search and filter field with its label, a magnifier and a clear button |
 | `piperun-select` | a select in the house look, in a form like a select, with a filter for long lists |
 | `piperun-disclosure` | a native details and summary with a touch-sized row and the house chevron |
 | `piperun-status` | a state as a colour, a glyph and a word |
-| `piperun-table` | the caller's table, read as cards on a phone, its `keys` columns on every card |
+| `piperun-table` | the caller's table, read as cards on a phone, its `keys` columns on every card, one or two across |
 | `piperun-dialog` | a modal dialog with a close button, closed by a tap on its shade, and a sheet from the bottom on phones |
 | `piperun-tabs` | tabs and their panels, in a row that scrolls sideways when it is too wide |
 | `piperun-pager`, `piperun-empty`, `piperun-icon` | what their names say |
@@ -464,6 +466,66 @@ The parts `trigger`, `value`, `popup`, `panel`, `head`, `close`, `handle`,
 `body`, `nav`, `previous`, `next`, `month`, `grid`, `day`, `foot`, `today`
 and `clear` style its pieces.
 
+### Switches
+
+```html
+<piperun-switch name="native" checked hint="Runs on the host itself">Run natively</piperun-switch>
+```
+
+A switch for a setting that takes effect as it changes; a choice sent
+with a form stays a checkbox. The words inside name it, and `hint` adds a
+muted line under them that describes it. It takes part in its form as a
+checkbox does: `value` (`"on"` unless set) goes under `name` while it is
+on, `required` holds the form back while it is off, and a reset returns
+it to where the `checked` attribute started it. The `checked` property is
+where it is now; `toggle(force?)` turns it from code. A press, Space or
+Enter turns it and sends `input` then `change`; code sends nothing. The
+track sits at the start, its knob at the start while off and at the end,
+on a filled track, while on, mirrored in right to left; disabled ones
+turn muted and keep their place, and forced colours draw it in the
+system's colours. In a `piperun-field` it takes the field's label as its
+name.
+
+### Required fields and groups
+
+```html
+<piperun-fieldset legend="Where it runs" hint="Every node reaches the service here.">
+  <piperun-field label="Host" required required-label="(required)"><input name="host" required></piperun-field>
+  <piperun-field label="Port"><input name="port" inputmode="numeric"></piperun-field>
+</piperun-fieldset>
+```
+
+`required` on `piperun-field` marks it as one to fill in: the app's word
+(`required-label`, such as "(required)" in the page's language, else a
+star) after the label, and `aria-required` on its control, which
+`piperun-select`, `piperun-date-picker` and `piperun-switch` pass on to
+their own control. It doesn't make the control required: give the control
+`required` too, for the form to hold it back.
+
+`piperun-fieldset` is a group of fields under its name: an ink rule
+around them, the `legend` set in the rule, and `hint` under it. Readers
+hear a group named by the legend and described by the hint. `columns="2"`
+puts the fields two across where the group is at least 40rem wide. The
+fields stay the caller's, in the caller's form; the group doesn't disable
+them (for that, put them in a `fieldset disabled` of the caller's own
+with `display: contents`).
+
+### Tables on a phone
+
+```html
+<piperun-table keys="all" card-columns="2" more="More" less="Less">
+  <table>…</table>
+</piperun-table>
+```
+
+Below 640 pixels each row is a card, each cell under its column's name.
+`keys` names the columns every card shows (`"1 3"`), or `all`; without
+it, the header cells marked `key` are the keys, else the first three. The
+rest fold behind each card's More. `card-columns="2"` sets a card's
+cells two across, so a card shows more columns in the same height: its
+first cell, a cell marked `data-wide`, a cell without a column name
+(actions) and More take the whole width.
+
 ### Tooltips
 
 ```html
@@ -669,7 +731,9 @@ place's own pages under its header; the page marks the current one with
 `aria-current="page"`. The row never wraps and never scrolls up or down:
 tabs wider than it scroll sideways, an end with more tabs past it fades
 out, and the current tab is kept clear of the fade by moving the row
-alone, never the page. `sticky` keeps it under the app shell's bar as the
+alone, never the page. It stays in view as the tabs take their final
+widths (a late font, an icon, a count) and as the row resizes, until the
+reader scrolls the row; a new current tab is followed again. `sticky` keeps it under the app shell's bar as the
 page scrolls (at `top: var(--bar-h)`) and keeps `--tabs-h` on the page's
 root at its height, so `calc(var(--bar-h) + var(--tabs-h))` is where the
 page's own sticky parts start.
@@ -1167,6 +1231,11 @@ import { Select } from "@sideways-works/sideways-ui/react";
   {languages.map((l) => <option key={l} value={l} lang={l}>{names[l]}</option>)}
 </Select>;
 ```
+
+`Switch` is `piperun-switch` as a React form control: its words as
+children, `checked` (controlled, as `Select`'s `value`) or
+`defaultChecked`, and `onChange` and `onInput` with the switch as the
+event's `target`, so `e.target.checked` is where it is now.
 
 `DatePicker` is `piperun-date-picker` as a React form control, in place
 of `input type="date"`. It takes `value` (`YYYY-MM-DD` or `""`;
